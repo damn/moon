@@ -4075,42 +4075,7 @@
 (def explored-tile-corners (atom nil))
 (def tiled-map* (atom nil))
 (def content-grid (atom nil))
-(def handle-txs! (fn [{:keys [play-sound!
-                              show-modal!
-                              set-item!
-                              remove-item!
-                              toggle-inventory-visible!
-                              set-skill!]} 
-                      txs]
-                   (let [k->txs {
-                                 :tx/swap swap!
-                                 :tx/spawn-entity 
-                                 (fn [entity]
-                                   (spawn-entity! entity-ids @content-grid @grid entity minimum-size z-orders))
-                                 :tx/update-position
-                                 (fn [eid]
-                                   (update-entity-position! @content-grid @grid eid))
-                                 :tx/remove-entity
-                                 (fn [eid]
-                                   (remove-entity!* entity-ids @content-grid @grid eid))
-                                 :tx/modal show-modal!
-                                 :tx/set-item 
-                                 (fn [cell item]
-                                   (set-item! cell (:entity/image item) (item-info-text item)))
-                                 :tx/sound play-sound! 
-                                 :tx/remove-item remove-item!
-                                 :tx/toggle-inventory-visible toggle-inventory-visible!
-                                 :tx/show-message
-                                 (fn [message]
-                                   (reset! player-message {:text message :counter 0}))
-                                 :tx/set-skill set-skill!
-                                 }]
-                     (doseq [[k & params] txs]
-                       (try (apply (safe-get k->txs k) params)
-                            (catch Throwable t
-                              (throw (ex-info "handle-txs! error" 
-                                              {:k k :params params}
-                                              t))))))))
+
 (def potential-field-cache (atom nil))
 (def entity-tick-txs (fn [eid delta-time]
                        (mapcat (fn [component]
@@ -4401,7 +4366,7 @@
                                  generate-id!
                                  create-timer*)]
     (set-cursor! (safe-get *cursors* cursor-key))
-    (handle-txs! capabilities txs)))
+    (handle-txs! txs)))
 
 (def ^:dynamic *viewport*)
 
@@ -4433,6 +4398,45 @@
                            :set-skill! actionbar-add-skill!
                            :world-mouse-position world-mouse-position
                            })
+
+(def handle-txs! (fn [txs]
+                   (let [{:keys [play-sound!
+                                 show-modal!
+                                 set-item!
+                                 remove-item!
+                                 toggle-inventory-visible!
+                                 set-skill!]} capabilities
+                         k->txs {
+                                 :tx/swap swap!
+                                 :tx/spawn-entity 
+                                 (fn [entity]
+                                   (spawn-entity! entity-ids @content-grid @grid entity minimum-size z-orders))
+                                 :tx/update-position
+                                 (fn [eid]
+                                   (update-entity-position! @content-grid @grid eid))
+                                 :tx/remove-entity
+                                 (fn [eid]
+                                   (remove-entity!* entity-ids @content-grid @grid eid))
+                                 :tx/modal show-modal!
+                                 :tx/set-item 
+                                 (fn [cell item]
+                                   (set-item! cell (:entity/image item) (item-info-text item)))
+                                 :tx/sound play-sound! 
+                                 :tx/remove-item remove-item!
+                                 :tx/toggle-inventory-visible toggle-inventory-visible!
+                                 :tx/show-message
+                                 (fn [message]
+                                   (reset! player-message {:text message :counter 0}))
+                                 :tx/set-skill set-skill!
+                                 }]
+                     (doseq [[k & params] txs]
+                       (try (apply (safe-get k->txs k) params)
+                            (catch Throwable t
+                              (throw (ex-info "handle-txs! error" 
+                                              {:k k :params params}
+                                              t))))))))
+
+
              (def draw-capabilities {
                                 :draw-line! draw-line!
                                 :filled-rect! filled-rect!
@@ -4463,7 +4467,7 @@
                                                  (color/float-bits 0.6 0 0 0.8))]
                                      (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
              (def on-click-cell (fn [_event cell]
-                             (handle-txs! capabilities (handle-clicked-inventory-cell (player-eid) cell))))
+                             (handle-txs! (handle-clicked-inventory-cell (player-eid) cell))))
              (def ->inventory-cell (fn [slot & {:keys [position]}]
                                 (let [cell [slot (or position [0 0])]
                                       background-drawable (slot->drawable slot)]
@@ -4604,8 +4608,7 @@
                                                :entity/free-skill-points 3
                                                :entity/clickable {:type :clickable/player}
                                                :entity/click-distance-tiles 1.5}})]
-      (handle-txs! capabilities 
-                   (concat [[:tx/spawn-entity entity]]
+      (handle-txs! (concat [[:tx/spawn-entity entity]]
                            (player-ui-txs #(info-text % timer-ratio-txt) entity)
                            (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*))))))
 
@@ -4635,16 +4638,16 @@
                         create-timer*
                         capabilities)
   (update-paused-state!*)
-  (handle-txs! capabilities (when-not-paused-updates!* paused?
-                                                       max-delta
-                                                       tick-main-timer!
-                                                       factions-iterations
-                                                       grid
-                                                       potential-field-cache
-                                                       active-entities
-                                                       (get-delta-time)
-                                                       entity-tick-txs))
-  (handle-txs! capabilities (destroy-entities game-db entity-ids generate-id!*))
+  (handle-txs! (when-not-paused-updates!* paused?
+                                          max-delta
+                                          tick-main-timer!
+                                          factions-iterations
+                                          grid
+                                          potential-field-cache
+                                          active-entities
+                                          (get-delta-time)
+                                          entity-tick-txs))
+  (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
   (key-pressed-checks!)
   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
                              (:toggle-inventory controls) toggle-inventory-visible!
