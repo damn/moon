@@ -52,53 +52,54 @@
 (def db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
                    (-> "properties.edn" io/resource slurp edn/read-string)))
 
-(def key-pressed-actions 
-  {keys/minus (fn [camera]
-                (camera/set-zoom! camera (max 0.1 (+ (camera/zoom camera) 0.1)))
-                (camera/update! camera))
-   keys/equals (fn [camera]
-                 (camera/set-zoom! camera (max 0.1 (+ (camera/zoom camera) -0.1)))
-                 (camera/update! camera))
-   keys/left (fn [camera]
-               (let [pos (camera/position camera)]
-                 (vector3/set-x! pos (- (vector3/x pos) 1))
-                 (camera/update! camera)))
-   keys/right (fn [camera]
-                (let [pos (camera/position camera)]
-                  (vector3/set-x! pos (+ (vector3/x pos) 1))
-                  (camera/update! camera)))
-   keys/up (fn [camera]
-             (let [pos (camera/position camera)]
-               (vector3/set-y! pos (+ (vector3/y pos) 1))
-               (camera/update! camera)))
-   keys/down (fn [camera]
-               (let [pos (camera/position camera)]
-                 (vector3/set-y! pos (- (vector3/y pos) 1))
-                 (camera/update! camera)))})
-
 (def ^:dynamic *batch*)
 (def ^:dynamic *skin*)
 (def ^:dynamic *textures*)
+(def ^:dynamic *camera*)
 (def ^:dynamic *viewport*)
 (def ^:dynamic *tiled-map*)
 (def ^:dynamic *stage*)
 
-(defn fit-to-size! [camera width height]
-  (let [pos (camera/position camera)
+(def key-pressed-actions 
+  {keys/minus (fn []
+                (camera/set-zoom! *camera* (max 0.1 (+ (camera/zoom *camera*) 0.1)))
+                (camera/update! *camera*))
+   keys/equals (fn []
+                 (camera/set-zoom! *camera* (max 0.1 (+ (camera/zoom *camera*) -0.1)))
+                 (camera/update! *camera*))
+   keys/left (fn []
+               (let [pos (camera/position *camera*)]
+                 (vector3/set-x! pos (- (vector3/x pos) 1))
+                 (camera/update! *camera*)))
+   keys/right (fn []
+                (let [pos (camera/position *camera*)]
+                  (vector3/set-x! pos (+ (vector3/x pos) 1))
+                  (camera/update! *camera*)))
+   keys/up (fn []
+             (let [pos (camera/position *camera*)]
+               (vector3/set-y! pos (+ (vector3/y pos) 1))
+               (camera/update! *camera*)))
+   keys/down (fn []
+               (let [pos (camera/position *camera*)]
+                 (vector3/set-y! pos (- (vector3/y pos) 1))
+                 (camera/update! *camera*)))})
+
+
+(defn fit-to-size! [width height]
+  (let [pos (camera/position *camera*)
         px (float (/ width 2))
         py (float (/ height 2))
         x-diff (max (- px (float 0)) (- (float width) px))
         y-diff (max (- (float height) py) (- py (float 0)))
-        vp-ratio-w (/ (* x-diff 2) (camera/viewport-width camera))
-        vp-ratio-h (/ (* y-diff 2) (camera/viewport-height camera))]
+        vp-ratio-w (/ (* x-diff 2) (camera/viewport-width *camera*))
+        vp-ratio-h (/ (* y-diff 2) (camera/viewport-height *camera*))]
     (vector3/set-x! pos px)
     (vector3/set-y! pos py)
-    (camera/set-zoom! camera (max vp-ratio-w vp-ratio-h))
-    (camera/update! camera)))
+    (camera/set-zoom! *camera* (max vp-ratio-w vp-ratio-h))
+    (camera/update! *camera*)))
 
 (defn adjust-camera! []
-  (fit-to-size! (viewport/camera *viewport*)
-                (map-properties/get (tiled-map/properties *tiled-map*) "width")
+  (fit-to-size! (map-properties/get (tiled-map/properties *tiled-map*) "width")
                 (map-properties/get (tiled-map/properties *tiled-map*) "height")))
 
 
@@ -118,12 +119,9 @@
   (set! *textures* (create-textures #(files/internal (state/files) %)
                                     {:folder "resources/"
                                      :extensions #{"png" "bmp"}}))
-  (set! *viewport* (fit-viewport/create world-width
-                                        world-height
-                                        (doto (camera/create)
-                                          (camera/set-to-ortho! false
-                                                                world-width
-                                                                world-height))))
+  (set! *camera* (doto (camera/create)
+                   (camera/set-to-ortho! false world-width world-height)))
+  (set! *viewport* (fit-viewport/create world-width world-height *camera*))
   (set! *stage* (doto (stage/create (fit-viewport/create 1440 900) *batch*)
                   (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
                                       (doseq [[label level-fn] [["Vampire" create-vampire-level]
@@ -150,17 +148,17 @@
 
 (defn render! []
   (screen-utils/clear 0 0 0 0) 
-  (batch/set-projection-matrix! *batch* (camera/combined (viewport/camera *viewport*)))
+  (batch/set-projection-matrix! *batch* (camera/combined *camera*))
   (batch/begin *batch*)
   (draw-tiled-map! *tiled-map*
                    *batch*
-                   (camera-view-bounds (viewport/camera *viewport*))
+                   (camera-view-bounds *camera*)
                    tiled-map-color-setter
                    world-unit-scale)
   (batch/end *batch*)
   (doseq [[k f] key-pressed-actions]
     (when (input/key-pressed? (state/input) k)
-      (f (viewport/camera *viewport*))))
+      (f)))
   (stage/act! *stage*)
   (stage/draw! *stage*))
 
@@ -175,7 +173,8 @@
             *textures* nil
             *viewport* nil
             *tiled-map* nil
-            *stage* nil]
+            *stage* nil
+            *camera* nil]
     (application/create {:create! create!
                          :dispose! dispose! 
                          :render! render! 
