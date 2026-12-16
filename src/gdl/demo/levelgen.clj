@@ -23,7 +23,7 @@
             [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
-            [gdl.orthographic-camera :as orthographic-camera]
+            [gdl.orthographic-camera :as camera]
             [gdl.tiled-map :as tiled-map]
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.map-layers :as map-layers]
@@ -54,27 +54,27 @@
 
 (def key-pressed-actions 
   {keys/minus (fn [camera]
-                (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
-                (orthographic-camera/update! camera))
+                (camera/set-zoom! camera (max 0.1 (+ (camera/zoom camera) 0.1)))
+                (camera/update! camera))
    keys/equals (fn [camera]
-                 (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
-                 (orthographic-camera/update! camera))
+                 (camera/set-zoom! camera (max 0.1 (+ (camera/zoom camera) -0.1)))
+                 (camera/update! camera))
    keys/left (fn [camera]
-               (let [pos (orthographic-camera/position camera)]
+               (let [pos (camera/position camera)]
                  (vector3/set-x! pos (- (vector3/x pos) 1))
-                 (orthographic-camera/update! camera)))
+                 (camera/update! camera)))
    keys/right (fn [camera]
-                (let [pos (orthographic-camera/position camera)]
+                (let [pos (camera/position camera)]
                   (vector3/set-x! pos (+ (vector3/x pos) 1))
-                  (orthographic-camera/update! camera)))
+                  (camera/update! camera)))
    keys/up (fn [camera]
-             (let [pos (orthographic-camera/position camera)]
+             (let [pos (camera/position camera)]
                (vector3/set-y! pos (+ (vector3/y pos) 1))
-               (orthographic-camera/update! camera)))
+               (camera/update! camera)))
    keys/down (fn [camera]
-               (let [pos (orthographic-camera/position camera)]
+               (let [pos (camera/position camera)]
                  (vector3/set-y! pos (- (vector3/y pos) 1))
-                 (orthographic-camera/update! camera)))})
+                 (camera/update! camera)))})
 
 (def ^:dynamic *batch*)
 (def ^:dynamic *skin*)
@@ -90,17 +90,17 @@
                              (on-click!))))))
 
 (defn fit-to-size! [camera width height]
-  (let [pos (orthographic-camera/position camera)
+  (let [pos (camera/position camera)
         px (float (/ width 2))
         py (float (/ height 2))
         x-diff (max (- px (float 0)) (- (float width) px))
         y-diff (max (- (float height) py) (- py (float 0)))
-        vp-ratio-w (/ (* x-diff 2) (orthographic-camera/viewport-width camera))
-        vp-ratio-h (/ (* y-diff 2) (orthographic-camera/viewport-height camera))]
+        vp-ratio-w (/ (* x-diff 2) (camera/viewport-width camera))
+        vp-ratio-h (/ (* y-diff 2) (camera/viewport-height camera))]
     (vector3/set-x! pos px)
     (vector3/set-y! pos py)
-    (orthographic-camera/set-zoom! camera (max vp-ratio-w vp-ratio-h))
-    (orthographic-camera/update! camera)))
+    (camera/set-zoom! camera (max vp-ratio-w vp-ratio-h))
+    (camera/update! camera)))
 
 (defn adjust-camera! []
   (fit-to-size! (viewport/camera *viewport*)
@@ -126,8 +126,8 @@
                                      :extensions #{"png" "bmp"}}))
   (set! *viewport* (fit-viewport/create world-width
                                         world-height
-                                        (doto (orthographic-camera/create)
-                                          (orthographic-camera/set-to-ortho! false
+                                        (doto (camera/create)
+                                          (camera/set-to-ortho! false
                                                                              world-width
                                                                              world-height))))
   (set! *stage* (doto (stage/create (fit-viewport/create 1440 900) *batch*)
@@ -155,7 +155,7 @@
 
 (defn render! []
   (screen-utils/clear 0 0 0 0) 
-  (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*)))
+  (batch/set-projection-matrix! *batch* (camera/combined (viewport/camera *viewport*)))
   (batch/begin *batch*)
   (draw-tiled-map! *tiled-map*
                    *batch*
