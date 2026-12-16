@@ -4,7 +4,6 @@
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
-            [gdl.config :as config]
             [gdl.disposable :as disposable]
             [gdl.files :as files]
             [gdl.fit-viewport :as fit-viewport]
@@ -72,8 +71,6 @@
   (viewport/update! *viewport* width height true))
 
 (defn -main []
-  ; gdl.lwjgl ns?
-  (config/use-glfw-async!)
   (binding [*batch* nil
             *font* nil
             *viewport* nil]

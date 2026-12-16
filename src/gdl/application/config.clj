@@ -1,15 +1,8 @@
-(ns gdl.config
+(ns gdl.application.config
   (:import (com.badlogic.gdx.backends.lwjgl3 Lwjgl3ApplicationConfiguration)))
 
 (defn create []
   (Lwjgl3ApplicationConfiguration.))
-
-(defn use-glfw-async!
-  "Whether to use the \"glfw_async\" library. This method only does something on mac operating system.
-  
-  This means you do not have to set the JVM argument \"-XstartOnFirstThread\""
-  []
-  (Lwjgl3ApplicationConfiguration/useGlfwAsync))
 
 (defn set-title!
   "Sets the window title. If null, the application listener's class name is used."

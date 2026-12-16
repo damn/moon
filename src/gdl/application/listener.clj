@@ -1,4 +1,4 @@
-(ns gdl.listener
+(ns gdl.application.listener
   (:import (com.badlogic.gdx ApplicationListener)))
 
 (defn coerce 

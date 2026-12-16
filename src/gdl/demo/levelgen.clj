@@ -15,7 +15,6 @@
             [gdl.actor :as actor]
             [gdl.batch :as batch]
             [gdl.color :as color]
-            [gdl.config :as config]
             [gdl.change-listener :as change-listener]
             [gdl.disposable :as disposable]
             [gdl.files :as files]
@@ -167,7 +166,6 @@
   (viewport/update! *viewport* width height false))
 
 (defn -main []
-  (config/use-glfw-async!)
   (binding [*batch* nil
             *skin* nil
             *textures* nil

@@ -3,7 +3,6 @@
             [gdl.application :as application]
             [gdl.audio :as audio]
             [gdl.batch :as batch]
-            [gdl.config :as config]
             [gdl.dev-menu :as dev-menu]
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
@@ -4632,7 +4631,6 @@
   (stage-draw!))
 
 (defn game! []
-  (config/use-glfw-async!)
   (binding [*batch* nil
             *textures* nil
             *default-font* nil

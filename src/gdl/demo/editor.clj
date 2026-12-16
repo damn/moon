@@ -11,7 +11,6 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.application :as application]
             [gdl.audio :as audio]
-            [gdl.config :as config]
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
             [gdl.graphics :as graphics]
@@ -856,7 +855,6 @@
      }))
 
 (defn -main []
-  (config/use-glfw-async!)
   (application/create (editor-application-listener
                          {
                           :skin "skin/uiskin.json"

@@ -31,11 +31,13 @@
   :plugins [[lein-hiera "2.0.0"]
             [lein-codox "0.10.8"]]
   :target-path "target/%s/" ; https://stackoverflow.com/questions/44246924/clojure-tools-namespace-refresh-fails-with-no-namespace-foo
-  :jvm-opts ["-Xms512m" ; 256 for game ok, lein hiera in repl needs more
-             "-Xmx512m"
-             "-Dvisualvm.display.name=CDQ"
-             "-XX:-OmitStackTraceInFastThrow" ; disappeared stacktraces
-             ]
+  :jvm-opts ~(into ["-Xms256m"
+                    "-Xmx256m"
+                    "-Dvisualvm.display.name=CDQ"
+                    ;"-Dorg.lwjgl.system.allocator=system"
+                    "-XX:-OmitStackTraceInFastThrow"]
+                   (when (re-find #"(?i)mac" (System/getProperty "os.name" ""))
+                     ["-XstartOnFirstThread"]))
   :codox {:source-uri "https://github.com/damn/moon/blob/main/{filepath}#L{line}"
           :metadata {:doc/format :markdown}}
   :global-vars {*warn-on-reflection* true
