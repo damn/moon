@@ -1,7 +1,7 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Audio Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics.g2d BitmapFont SpriteBatch)
+           (com.badlogic.gdx.graphics.g2d Batch BitmapFont SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table)
            (com.badlogic.gdx.utils Align))
@@ -12,9 +12,12 @@
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
             [gdl.group :as group]
+            [gdl.matrix4 :as matrix4]
             [gdl.skin :as skin]
             [gdl.stage :as stage]
             [gdl.table :as table]
+            [gdl.texture :as texture]
+            [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
@@ -87,10 +90,13 @@
 (defn scroll-pane [actor skin]
   (ScrollPane. (actor-coerce actor) (skin/coerce skin)))
 
+(defn batch-coerce ^Batch [x]
+  x)
+
 (defn stage
   [viewport batch]
   (Stage. (viewport/coerce viewport) 
-          (batch/coerce batch)))
+          (batch-coerce batch)))
 
 (extend-type Stage
   stage/Stage
@@ -188,7 +194,7 @@
     (.getData font))
   (draw [font batch text x y target-width align wrap?]
     (.draw font 
-           (batch/coerce batch)
+           (batch-coerce batch)
            text 
            (float x) 
            (float y) 
@@ -204,3 +210,33 @@
   audio/Audio
   (new-sound [audio file-handle]
     (.newSound audio (file-handle/coerce file-handle))))
+
+(extend-type SpriteBatch
+  batch/Batch
+  (color [batch]
+    (.getColor batch))
+  (set-color! [batch r g b a]
+    (.setColor batch (float r) (float g) (float b) (float a)))
+  (begin [batch]
+    (.begin batch))
+  (end [batch]
+    (.end batch))
+  (set-projection-matrix! [batch matrix]
+    (.setProjectionMatrix batch (matrix4/coerce matrix)))
+  (draw
+    ([batch texture verts offset count]
+     (.draw batch (texture/coerce texture) ^floats verts (int offset) (int count)))
+    ([batch texture-region x y w h]
+     (.draw batch (texture-region/coerce texture-region) (float x) (float y) (float w) (float h)))
+    ([batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]
+     (.draw batch
+            (texture-region/coerce texture-region)
+            (float x)
+            (float y)
+            (float origin-x)
+            (float origin-y)
+            (float w)
+            (float h)
+            (float scale-x)
+            (float scale-y)
+            (float rotation)))))
