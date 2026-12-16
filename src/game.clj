@@ -4363,23 +4363,21 @@
 
 (def image->texture-region #(get-texture-region *textures* %))
 
-(defn game-listener 
-  []
-    {
-     :create!
+(def ^:dynamic *default-font*)
+(def ^:dynamic *shape-drawer-texture*)
+(def ^:dynamic *shape-drawer*)
+
+(defn game-listener []
+    {:create!
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
        (set! *batch* (sprite-batch/create))
        (set! *textures* (create-textures internal {:folder "resources/"
                                                    :extensions #{"png" "bmp"}}))
-       (let [ 
-
-
-             default-font (create-default-font! font-params)
-
-             shape-drawer-texture (white-pixel-texture)
-
-             shape-drawer (shape-drawer/create *batch* (texture-region/create shape-drawer-texture 1 0 1 1))
+       (set! *default-font* (create-default-font! font-params))
+       (set! *shape-drawer-texture* (white-pixel-texture))
+       (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
+       (let [
              unit-scale (atom 1)
              get-unit-scale (fn [] @unit-scale)
 
@@ -4391,25 +4389,25 @@
                                                  opts))
              draw-text! (fn [opts]
                           (draw-text! *batch*
-                                      default-font
+                                      *default-font*
                                       @unit-scale
                                       opts))
              filled-rect! (fn [& params]
-                            (apply filled-rectangle! shape-drawer params))
+                            (apply filled-rectangle! *shape-drawer* params))
              draw-rect! (fn [x y w h color]
-                          (rectangle! shape-drawer x y w h color))
+                          (rectangle! *shape-drawer* x y w h color))
              draw-line! (fn [from to color]
-                          (line! shape-drawer from to color))
+                          (line! *shape-drawer* from to color))
              draw-ellipse! (fn [position radius-x radius-y color]
-                             (ellipse! shape-drawer position radius-x radius-y color))
+                             (ellipse! *shape-drawer* position radius-x radius-y color))
              draw-circle! (fn [position radius color]
-                            (circle! shape-drawer position radius color))
+                            (circle! *shape-drawer* position radius color))
              draw-filled-circle! (fn [position radius color]
-                                   (filled-circle! shape-drawer position radius color))
+                                   (filled-circle! *shape-drawer* position radius color))
              draw-sector! (fn [center radius start-radians radians color]
-                            (sector! shape-drawer center radius start-radians radians color))
+                            (sector! *shape-drawer* center radius start-radians radians color))
              with-line-width! (fn [width f]
-                                (with-line-width shape-drawer width
+                                (with-line-width *shape-drawer* width
                                   (f)))
 
              skin (create-skin! (internal "skin/uiskin.json"))
@@ -4461,7 +4459,7 @@
                                              (draw-bar! rahmenw 
                                                         rahmenh 
                                                         rahmen-file 
-                                                        default-font 
+                                                        *default-font* 
                                                         image->texture-region 
                                                         get-unit-scale 
                                                         batch 
@@ -4473,7 +4471,7 @@
                                              (draw-bar! rahmenw 
                                                         rahmenh 
                                                         rahmen-file 
-                                                        default-font 
+                                                        *default-font* 
                                                         image->texture-region 
                                                         get-unit-scale 
                                                         batch 
@@ -4568,14 +4566,14 @@
                                 (texture-region-drawable/set-min-size! inventory-cell-size inventory-cell-size)
                                 (texture-region-drawable/tint (color/create 1 1 1 0.4))))
              draw-cell-rect! (fn [x y mouseover? cell]
-                               (rectangle! shape-drawer x y inventory-cell-size inventory-cell-size (color/float-bits 0.5 0.5 0.5 1))
+                               (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (color/float-bits 0.5 0.5 0.5 1))
                                (let [player-entity @(player-eid)]
                                  (when (and mouseover? (:entity/item-on-cursor player-entity))
                                    (let [item (:entity/item-on-cursor player-entity)
                                          color (if (valid-slot? cell item)
                                                  (color/float-bits 0 0.6 0 0.8)
                                                  (color/float-bits 0.6 0 0 0.8))]
-                                     (filled-rectangle! shape-drawer (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color)))))
+                                     (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color)))))
              on-click-cell (fn [_event cell]
                              (clicked-inventory-cell! capabilities cell))
              ->inventory-cell (fn [slot & {:keys [position]}]
@@ -4667,8 +4665,8 @@
          (reset! state {:dispose! (fn []
                                     (disposable/dispose! *batch*)
                                     (run! disposable/dispose! (vals cursors))
-                                    (disposable/dispose! default-font)
-                                    (disposable/dispose! shape-drawer-texture)
+                                    (disposable/dispose! *default-font*)
+                                    (disposable/dispose! *shape-drawer-texture*)
                                     (disposable/dispose! skin)
                                     (run! disposable/dispose! (vals sounds))
                                     (run! disposable/dispose! (vals *textures*))
@@ -4730,5 +4728,8 @@
     (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
     (config/use-glfw-async!)
     (binding [*batch* nil
-              *textures* nil]
+              *textures* nil
+              *default-font* nil
+              *shape-drawer-texture* nil
+              *shape-drawer* nil]
       (application/create listener config))))
