@@ -3377,16 +3377,6 @@
                 }
    })
 
-; entity-state-exit!
-; get-cursor-key
-; tick-component-txs
-; handle-player-input
-; info-text
-; draw-component**
-; state->pause-game?
-; render-layers (contains fns ? )
-; info-text
-
 (defn entity-state-exit! [eid [k _v] create-timer generate-id!]
   (case k
     :npc-sleeping
@@ -3675,9 +3665,6 @@
     (when new-eid
       (swap! new-eid assoc :entity/mouseover? true))
     (reset! mouseover-eid new-eid)))
-
-(defn update-active-entities! [active-entities content-grid player-eid]
-  (reset! active-entities (active-entities* @content-grid @(player-eid))))
 
 (defn game-menus [show-tile-grid?
                   show-cell-entities?
@@ -4162,229 +4149,217 @@
 (def raycaster (atom nil))
 (def init-raycaster! #(reset! raycaster (create-raycaster %)))
 
+(defn create-entity-state [[k v] entity]
+  ((safe-get (safe-get entity-states k) :create) v entity create-timer*))
+
+(defn entity-state-exit!* [eid old-state-obj]
+  (entity-state-exit! eid old-state-obj create-timer* generate-id!*))
+
+(defn tx-event-txs [& params]
+  (apply tx-event-txs* create-entity-state entity-state-exit!* params))
+(defn kill-txs [eid]
+  (kill-txs* tx-event-txs eid))
+(defn line-of-sight?* [source target]
+  (line-of-sight? @raycaster source target))
+(defn ray-blocked?* [start end]
+  (raycaster-blocked? @raycaster start end))
+
+(def active-entities (atom nil))
+(def affected-targets* (fn [entity]
+                         (affected-targets @active-entities line-of-sight?* entity)))
+(def mk-effect-txs (fn foo** [effect-ctx effects]
+                     (effects->txs foo** effect-ctx effects game-db fsms generate-id!* create-timer* tx-event-txs kill-txs affected-targets*)))
+(def choose-skill* (fn [& params]
+                    (apply choose-skill ray-blocked?* params)))
+(def grid (atom nil))
+(def entity-ids (atom {}))
+(def player-id (atom nil))
+(def player-eid (fn []
+                  (let [eid (get @entity-ids @player-id)]
+                    (assert eid (str "player id not in entity-ids: " @player-id))
+                    eid)))
+(def mouseover-eid (atom nil))
+(def player-message (atom nil))
+(def draw-player-message! (fn [draw-text! ui-viewport-width ui-viewport-height]
+                            (when-let [text (:text @player-message)]
+                              (draw-text! {:x (/ ui-viewport-width 2)
+                                           :y (+ (/ ui-viewport-height 2) 200)
+                                           :text text
+                                           :scale 2.5
+                                           :up? true}))))
+(def message-duration-seconds 0.5)
+(def update-message-counter! (fn [delta-time]
+                               (message-counter-update! player-message message-duration-seconds delta-time)))
+(def paused? (atom false))
+(def explored-tile-corners (atom nil))
+(def tiled-map* (atom nil))
+(def content-grid (atom nil))
+(def handle-txs! (fn [{:keys [play-sound!
+                              show-modal!
+                              set-item!
+                              remove-item!
+                              toggle-inventory-visible!
+                              set-skill!]} 
+                      txs]
+                   (let [k->txs {
+                                 :tx/swap swap!
+                                 :tx/spawn-entity 
+                                 (fn [entity]
+                                   (spawn-entity! entity-ids @content-grid @grid entity minimum-size z-orders))
+                                 :tx/update-position
+                                 (fn [eid]
+                                   (update-entity-position! @content-grid @grid eid))
+                                 :tx/remove-entity
+                                 (fn [eid]
+                                   (remove-entity!* entity-ids @content-grid @grid eid))
+                                 :tx/modal show-modal!
+                                 :tx/set-item 
+                                 (fn [cell item]
+                                   (set-item! cell (:entity/image item) (item-info-text item)))
+                                 :tx/sound play-sound! 
+                                 :tx/remove-item remove-item!
+                                 :tx/toggle-inventory-visible toggle-inventory-visible!
+                                 :tx/show-message
+                                 (fn [message]
+                                   (reset! player-message {:text message :counter 0}))
+                                 :tx/set-skill set-skill!
+                                 }]
+                     (doseq [[k & params] txs]
+                       (try (apply (safe-get k->txs k) params)
+                            (catch Throwable t
+                              (throw (ex-info "handle-txs! error" 
+                                              {:k k :params params}
+                                              t))))))))
+(def clicked-inventory-cell! (fn [capabilities cell]
+                               (handle-txs! capabilities (handle-clicked-inventory-cell (player-eid) cell))))
+(def remove-destroyed-entities! (fn [capabilities]
+                                  (handle-txs! capabilities (destroy-entities game-db entity-ids generate-id!*))))
+(def init-game-state! (fn [capabilities textures image->texture-region]
+                        (let [{:keys [tiled-map
+                                      start-position]} (create-level! textures image->texture-region)]
+                          (reset! tiled-map* tiled-map)
+                          (reset! entity-ids {})
+                          (let [props (tiled-map/properties tiled-map)
+                                width (map-properties/get props "width")
+                                height (map-properties/get props "height")
+                                g (create-grid tiled-map)]
+                            (reset! grid g) 
+                            (reset! content-grid (create-content-grid width height 16))
+                            (reset! explored-tile-corners (mapv (fn [x] (mapv (fn [y] false)
+                                                                              (range height)))
+                                                                (range width)))
+                            (init-raycaster! g))
+                          (reset! player-id (generate-id!*))
+                          (let [entity (spawn-creature {:id @player-id
+                                                        :position (mapv (partial + 0.5) start-position)
+                                                        :creature-property (build-property :creatures/vampire)
+                                                        :components {:entity/fsm {:fsm (:player fsms)
+                                                                                  :initial-state :player-idle}
+                                                                     :entity/faction :good
+                                                                     :entity/player? true
+                                                                     :entity/free-skill-points 3
+                                                                     :entity/clickable {:type :clickable/player}
+                                                                     :entity/click-distance-tiles 1.5}})]
+                            (handle-txs! capabilities 
+                                         (concat [[:tx/spawn-entity entity]]
+                                                 (player-ui-txs #(info-text % timer-ratio-txt) entity)
+                                                 (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*)))))))
+(def potential-field-cache (atom nil))
+(def entity-tick-txs (fn [eid delta-time]
+                       (mapcat (fn [component]
+                                 (tick-component-txs component 
+                                                     eid 
+                                                     delta-time 
+                                                     timer-stopped*? 
+                                                     @grid 
+                                                     tx-event-txs 
+                                                     mk-effect-txs
+                                                     max-speed
+                                                     create-timer*
+                                                     choose-skill*
+                                                     line-of-sight?*)) 
+                               @eid)))
+(def when-not-paused-updates! (fn [capabilities delta-time]
+                                (handle-txs! capabilities (when-not-paused-updates!* paused?
+                                                                                     max-delta
+                                                                                     tick-main-timer!
+                                                                                     factions-iterations
+                                                                                     grid
+                                                                                     potential-field-cache
+                                                                                     active-entities
+                                                                                     delta-time
+                                                                                     entity-tick-txs))))
+(def show-potential-field-colors? (atom nil))
+(def show-cell-entities? (atom false))
+(def show-cell-occupied? (atom false))
+(def show-body-bounds? (atom false))
+(def show-tile-grid? (atom false))
+(def world-unit-scale-draw-operations
+  (fn [{:keys [draw-line!
+               filled-rect!
+               draw-rect!
+               draw-text!
+               draw-tx-rg!
+               with-line-width!
+               draw-ellipse!
+               get-unit-scale
+               draw-filled-circle!
+               draw-sector!
+               draw-circle!
+               world-mouse-position]}
+       viewport]
+    (when @show-tile-grid?
+      (draw-tile-grid draw-line! viewport))
+    (draw-cell-debug factions-iterations
+                     filled-rect!
+                     viewport
+                     @show-cell-entities?
+                     @show-cell-occupied?
+                     @show-potential-field-colors?
+                     @grid)
+    (draw-entities! (fn [k v entity]
+                      (draw-component** k v entity
+                                        draw-text!
+                                        draw-tx-rg!
+                                        draw-line!
+                                        with-line-width!
+                                        draw-ellipse!
+                                        filled-rect!
+                                        get-unit-scale
+                                        draw-filled-circle!
+                                        draw-sector!
+                                        draw-circle!
+                                        @(player-eid)
+                                        @active-entities
+                                        line-of-sight?*
+                                        timer-ratio
+                                        active-skill-radius))
+                    draw-rect!
+                    line-of-sight?*
+                    @active-entities
+                    @(player-eid)
+                    @show-body-bounds?
+                    render-z-order
+                    render-layers)
+    (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid)))
+(def game-menus (game-menus show-tile-grid?
+                            show-cell-entities?
+                            show-cell-occupied?
+                            show-body-bounds?
+                            show-potential-field-colors?
+                            show-potential-field-colors?
+                            controls-info))
+(def update-paused-state!* (fn []
+                            (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) )))
+(def state (atom nil))
+
 (defn game-listener 
   []
-  (let [key-just-pressed-checks! (fn [close-windows! toggle-inventory-visible! toggle-entity-info!]
-                                   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
-                                                                                (:toggle-inventory controls) toggle-inventory-visible!
-                                                                                (:toggle-entity-info controls) toggle-entity-info!}))
-        create-entity-state (fn [[k v] entity]
-                              ((safe-get (safe-get entity-states k) :create) v entity create-timer*))
-        entity-state-exit! (fn [eid old-state-obj]
-                             (entity-state-exit! eid old-state-obj create-timer* generate-id!*))
-        tx-event-txs (fn [& params]
-                       (apply tx-event-txs* create-entity-state entity-state-exit! params))
-        kill-txs (fn [eid]
-                   (kill-txs* tx-event-txs eid))
-        line-of-sight?* (fn [source target]
-                         (line-of-sight? @raycaster source target))
-        ray-blocked?* (fn [start end]
-                        (raycaster-blocked? @raycaster start end))
-
-        active-entities (atom nil)
-        affected-targets* (fn [entity]
-                            (affected-targets @active-entities line-of-sight?* entity))
-        mk-effect-txs (fn foo** [effect-ctx effects]
-                        (effects->txs foo** effect-ctx effects game-db fsms generate-id!* create-timer* tx-event-txs kill-txs affected-targets*))
-        choose-skill (fn [& params]
-                       (apply choose-skill ray-blocked?* params))
-        grid (atom nil)
-        entity-ids (atom {})
-        player-id (atom nil)
-        player-eid (fn []
-                     (let [eid (get @entity-ids @player-id)]
-                       (assert eid (str "player id not in entity-ids: " @player-id))
-                       eid))
-        mouseover-eid (atom nil)
-        player-message (atom nil)
-        draw-player-message! (fn [draw-text! ui-viewport-width ui-viewport-height]
-                               (when-let [text (:text @player-message)]
-                                 (draw-text! {:x (/ ui-viewport-width 2)
-                                              :y (+ (/ ui-viewport-height 2) 200)
-                                              :text text
-                                              :scale 2.5
-                                              :up? true})))
-        message-duration-seconds 0.5
-        update-message-counter! (fn [delta-time]
-                                  (message-counter-update! player-message message-duration-seconds delta-time))
-        paused? (atom false)
-        explored-tile-corners (atom nil)
-        tiled-map* (atom nil)
-        content-grid (atom nil)
-        update-active-entities! #(update-active-entities! active-entities content-grid player-eid)
-        handle-txs! (fn [{:keys [play-sound!
-                                 show-modal!
-                                 set-item!
-                                 remove-item!
-                                 toggle-inventory-visible!
-                                 set-skill!]} 
-                         txs]
-                      (let [k->txs {
-                                    :tx/swap swap!
-                                    :tx/spawn-entity 
-                                    (fn [entity]
-                                      (spawn-entity! entity-ids @content-grid @grid entity minimum-size z-orders))
-                                    :tx/update-position
-                                    (fn [eid]
-                                      (update-entity-position! @content-grid @grid eid))
-                                    :tx/remove-entity
-                                    (fn [eid]
-                                      (remove-entity!* entity-ids @content-grid @grid eid))
-                                    :tx/modal show-modal!
-                                    :tx/set-item 
-                                    (fn [cell item]
-                                      (set-item! cell (:entity/image item) (item-info-text item)))
-                                    :tx/sound play-sound! 
-                                    :tx/remove-item remove-item!
-                                    :tx/toggle-inventory-visible toggle-inventory-visible!
-                                    :tx/show-message
-                                    (fn [message]
-                                      (reset! player-message {:text message :counter 0}))
-                                    :tx/set-skill set-skill!
-                                    }]
-                        (doseq [[k & params] txs]
-                          (try (apply (safe-get k->txs k) params)
-                               (catch Throwable t
-                                 (throw (ex-info "handle-txs! error" 
-                                                 {:k k :params params}
-                                                 t)))))))
-        clicked-inventory-cell! (fn [capabilities cell]
-                                  (handle-txs! capabilities (handle-clicked-inventory-cell (player-eid) cell)))
-        primary-interaction! (fn [capabilities]
-                               (primary-interaction! handle-txs!  
-                                                     (player-eid)
-                                                     @mouseover-eid
-                                                     tx-event-txs
-                                                     generate-id!*
-                                                     create-timer*
-                                                     capabilities))
-        remove-destroyed-entities! (fn [capabilities]
-                                     (handle-txs! capabilities (destroy-entities game-db entity-ids generate-id!*)))
-        init-game-state! (fn [capabilities textures image->texture-region]
-                           (let [{:keys [tiled-map
-                                         start-position]} (create-level! textures image->texture-region)]
-                             (reset! tiled-map* tiled-map)
-                             (reset! entity-ids {})
-                             (let [props (tiled-map/properties tiled-map)
-                                   width (map-properties/get props "width")
-                                   height (map-properties/get props "height")
-                                   g (create-grid tiled-map)]
-                               (reset! grid g) 
-                               (reset! content-grid (create-content-grid width height 16))
-                               (reset! explored-tile-corners (mapv (fn [x] (mapv (fn [y] false)
-                                                                                 (range height)))
-                                                                   (range width)))
-                               (init-raycaster! g))
-                             (reset! player-id (generate-id!*))
-                             (let [entity (spawn-creature {:id @player-id
-                                                           :position (mapv (partial + 0.5) start-position)
-                                                           :creature-property (build-property :creatures/vampire)
-                                                           :components {:entity/fsm {:fsm (:player fsms)
-                                                                                     :initial-state :player-idle}
-                                                                        :entity/faction :good
-                                                                        :entity/player? true
-                                                                        :entity/free-skill-points 3
-                                                                        :entity/clickable {:type :clickable/player}
-                                                                        :entity/click-distance-tiles 1.5}})]
-                               (handle-txs! capabilities 
-                                            (concat [[:tx/spawn-entity entity]]
-                                                    (player-ui-txs #(info-text % timer-ratio-txt) entity)
-                                                    (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*))))))
-        potential-field-cache (atom nil)
-        entity-tick-txs (fn [eid delta-time]
-                               (mapcat (fn [component]
-                                         (tick-component-txs component 
-                                                             eid 
-                                                             delta-time 
-                                                             timer-stopped*? 
-                                                             @grid 
-                                                             tx-event-txs 
-                                                             mk-effect-txs
-                                                             max-speed
-                                                             create-timer*
-                                                             choose-skill
-                                                             line-of-sight?*)) 
-                                       @eid))
-        when-not-paused-updates! (fn [capabilities delta-time]
-                                   (handle-txs! capabilities (when-not-paused-updates!* paused?
-                                                                                       max-delta
-                                                                                       tick-main-timer!
-                                                                                       factions-iterations
-                                                                                       grid
-                                                                                       potential-field-cache
-                                                                                       active-entities
-                                                                                       delta-time
-                                                                                       entity-tick-txs)))
-        show-potential-field-colors? (atom nil)
-        show-cell-entities? (atom false)
-        show-cell-occupied? (atom false)
-        show-body-bounds? (atom false)
-        show-tile-grid? (atom false)
-        world-unit-scale-draw-operations
-        (fn [{:keys [draw-line!
-                     filled-rect!
-                     draw-rect!
-                     draw-text!
-                     draw-tx-rg!
-                     with-line-width!
-                     draw-ellipse!
-                     get-unit-scale
-                     draw-filled-circle!
-                     draw-sector!
-                     draw-circle!
-                     world-mouse-position]}
-              viewport]
-          (when @show-tile-grid?
-            (draw-tile-grid draw-line! viewport))
-          (draw-cell-debug factions-iterations
-                           filled-rect!
-                           viewport
-                           @show-cell-entities?
-                           @show-cell-occupied?
-                           @show-potential-field-colors?
-                           @grid)
-          (draw-entities! (fn [k v entity]
-                            (draw-component** k v entity
-                                              draw-text!
-                                              draw-tx-rg!
-                                              draw-line!
-                                              with-line-width!
-                                              draw-ellipse!
-                                              filled-rect!
-                                              get-unit-scale
-                                              draw-filled-circle!
-                                              draw-sector!
-                                              draw-circle!
-                                              @(player-eid)
-                                              @active-entities
-                                              line-of-sight?*
-                                              timer-ratio
-                                              active-skill-radius))
-                          draw-rect!
-                          line-of-sight?*
-                          @active-entities
-                          @(player-eid)
-                          @show-body-bounds?
-                          render-z-order
-                          render-layers)
-          (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
-        game-menus (game-menus show-tile-grid?
-                               show-cell-entities?
-                               show-cell-occupied?
-                               show-body-bounds?
-                               show-potential-field-colors?
-                               show-potential-field-colors?
-                               controls-info)
-        update-paused-state! (fn []
-                               (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) ))
-        state (atom nil)
-        ]
     {
      :create!
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
        (let [clear-screen! #(clear-screen! 0 0 0 0)
-             update-paused-state! #(update-paused-state! )
              batch (sprite-batch/create)
              batch-begin! #(batch/begin batch) 
              batch-end! #(batch/end batch)
@@ -4536,9 +4511,6 @@
              mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
                                      (mouseover-actor-info actor)
                                      nil)
-             key-just-pressed-checks! (fn []
-                                        (key-just-pressed-checks! close-windows! toggle-inventory-visible! toggle-entity-info!))
-
              cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                   (fn [[path [hotspot-x hotspot-y]]]
                                     (let [pixmap (pixmap/create (internal path))
@@ -4664,8 +4636,6 @@
 
              init-game-state! #(init-game-state! capabilities textures image->texture-region)
              remove-destroyed-entities! #(remove-destroyed-entities! capabilities)
-             primary-interaction! #(primary-interaction! capabilities)
-             
              when-not-paused-updates! #(when-not-paused-updates! capabilities (get-delta-time))
              draw-tiled-map! (fn []
                                 (draw-tiled-map! @tiled-map*
@@ -4702,14 +4672,22 @@
                                    (viewport/update! viewport width height false))
                         :render! (fn []
                                    (update-mouseover-eid!)
-                                   (update-active-entities!)
+                                   (reset! active-entities (active-entities* @content-grid @(player-eid)))
                                    (set-camera-position!)
-                                   (primary-interaction!)
-                                   (update-paused-state!)
+                                   (primary-interaction! handle-txs!  
+                                                         (player-eid)
+                                                         @mouseover-eid
+                                                         tx-event-txs
+                                                         generate-id!*
+                                                         create-timer*
+                                                         capabilities)
+                                   (update-paused-state!*)
                                    (when-not-paused-updates!)
                                    (remove-destroyed-entities!)
                                    (key-pressed-checks!)
-                                   (key-just-pressed-checks!)
+                                   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
+                                                              (:toggle-inventory controls) toggle-inventory-visible!
+                                                              (:toggle-entity-info controls) toggle-entity-info!})
                                    (update-message-counter!)
                                    (stage-act!)
                                    (clear-screen!)
@@ -4734,7 +4712,7 @@
        ((:resize! @state) width height))
      :pause! (fn [])
      :resume! (fn [])
-     }))
+     })
 
 
 (defn game! []
