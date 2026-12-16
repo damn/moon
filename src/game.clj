@@ -4353,16 +4353,20 @@
                             (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) )))
 (def state (atom nil))
 
+(def ^:dynamic *batch*)
+
+(def batch-begin! #(batch/begin *batch*))
+(def batch-end! #(batch/end *batch*))
+(def set-batch-color! #(batch/set-color! *batch* 1 1 1 1))  ; hotfix for tooltips they set the color every creature flashes
+
 (defn game-listener 
   []
     {
      :create!
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-       (let [batch (sprite-batch/create)
-             batch-begin! #(batch/begin batch) 
-             batch-end! #(batch/end batch)
-             set-batch-color! #(batch/set-color! batch 1 1 1 1)  ; hotfix for tooltips they set the color every creature flashes
+       (set! *batch* (sprite-batch/create))
+       (let [ 
 
              textures (create-textures internal {:folder "resources/"
                                                  :extensions #{"png" "bmp"}})
@@ -4372,18 +4376,18 @@
 
              shape-drawer-texture (white-pixel-texture)
 
-             shape-drawer (shape-drawer/create batch (texture-region/create shape-drawer-texture 1 0 1 1))
+             shape-drawer (shape-drawer/create *batch* (texture-region/create shape-drawer-texture 1 0 1 1))
              unit-scale (atom 1)
              get-unit-scale (fn [] @unit-scale)
 
              draw-tx-rg! (fn [image position opts]
-                           (draw-texture-region! batch
+                           (draw-texture-region! *batch*
                                                  @unit-scale
                                                  (image->texture-region image)
                                                  position
                                                  opts))
              draw-text! (fn [opts]
-                          (draw-text! batch
+                          (draw-text! *batch*
                                       default-font
                                       @unit-scale
                                       opts))
@@ -4420,7 +4424,7 @@
                                   (mapv int (unproject stage-viewport (get-input-position))))
              draw-item-on-cursor! (fn [ui-viewport-mouse-position]
                                     (when-let [item (:entity/item-on-cursor @(player-eid))]
-                                      (draw-texture-region! batch
+                                      (draw-texture-region! *batch*
                                                             (get-unit-scale)
                                                             (image->texture-region (:entity/image item))
                                                             ui-viewport-mouse-position
@@ -4475,7 +4479,7 @@
                                                         manacontent-file 
                                                         (get-mana stats)
                                                         "MP")))})
-             stage (stage/create stage-viewport batch)
+             stage (stage/create stage-viewport *batch*)
              stage-act! #(stage/act! stage)
              stage-draw! #(stage/draw! stage)
              show-modal! (fn [opts]
@@ -4517,7 +4521,7 @@
                                       (disposable/dispose! pixmap)
                                       cursor)))
              viewport (create-viewport! 1440 900 world-unit-scale)
-             set-projection-matrix! #(batch/set-projection-matrix! batch (orthographic-camera/combined (viewport/camera viewport)))
+             set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera viewport)))
              key-pressed-checks! #(key-pressed-checks! controls viewport)
              set-camera-position! #(set-camera-position! viewport (:entity/position @(player-eid)))
              update-mouseover-eid! #(update-mouseover-eid! render-z-order 
@@ -4638,7 +4642,7 @@
              when-not-paused-updates! #(when-not-paused-updates! capabilities (get-delta-time))
              draw-tiled-map! (fn []
                                 (draw-tiled-map! @tiled-map*
-                                                 batch
+                                                 *batch*
                                                  (camera-view-bounds (viewport/camera viewport))
                                                  (tile-color-setter*
                                                    {:ray-blocked? ray-blocked?*
@@ -4658,7 +4662,7 @@
          (set-input-processor! stage)
          (init-game-state!)
          (reset! state {:dispose! (fn []
-                                    (disposable/dispose! batch)
+                                    (disposable/dispose! *batch*)
                                     (run! disposable/dispose! (vals cursors))
                                     (disposable/dispose! default-font)
                                     (disposable/dispose! shape-drawer-texture)
@@ -4722,4 +4726,5 @@
                 :fps 60}]
     (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
     (config/use-glfw-async!)
-    (application/create listener config)))
+    (binding [*batch* nil]
+      (application/create listener config))))
