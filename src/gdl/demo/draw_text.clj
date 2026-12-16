@@ -1,7 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.orthographic-camera :as orthographic-camera]
-            [com.github.damn.gdl :as gdl]
-            [gdl.texture-filter :as texture-filter]
+  (:require [com.github.damn.gdl :as gdl]
             [gdl.viewport :as viewport]))
 
 (def font-path "fonts/films.EXL_____.ttf")
@@ -25,8 +23,8 @@
         (let [generator (gdl/free-type-font-generator (gdl/internal (gdl/files) font-path))
               parameter (doto (gdl/font-parameter)
                           (gdl/set-size! font-size)
-                          (gdl/set-min-filter! texture-filter/linear)
-                          (gdl/set-mag-filter! texture-filter/linear))
+                          (gdl/set-min-filter! :texture.filter/linear)
+                          (gdl/set-mag-filter! :texture.filter/linear))
               font (gdl/generate-font generator parameter)]
           (gdl/dispose! generator)
           (gdl/set-markup-enabled! (gdl/data font) enable-markup?)
@@ -40,8 +38,8 @@
 (defn init-viewport! []
   (set! *viewport* (gdl/viewport viewport-width
                                         viewport-height
-                                        (doto (orthographic-camera/create)
-                                          (orthographic-camera/set-to-ortho! false viewport-width viewport-height)))))
+                                        (doto (gdl/orthographic-camera)
+                                          (gdl/set-to-ortho! false viewport-width viewport-height)))))
 
 (defn create! []
   (init-batch!)
@@ -56,7 +54,7 @@
   (gdl/clear! 0.08 0.08 0.1 1))
 
 (defn set-projection-matrix! []
-  (gdl/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+  (gdl/set-projection-matrix! *batch* (gdl/combined (viewport/camera *viewport*))))
 
 (defn draw-text! []
   (gdl/draw! *font* 

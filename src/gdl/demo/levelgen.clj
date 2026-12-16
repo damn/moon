@@ -17,7 +17,6 @@
             [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
-            [gdl.orthographic-camera :as camera]
             [gdl.tiled-map :as tiled-map]
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.map-layers :as map-layers]
@@ -54,41 +53,41 @@
 
 (def key-pressed-actions 
   {keys/minus (fn []
-                (camera/set-zoom! *camera* (max 0.1 (+ (camera/zoom *camera*) 0.1)))
-                (camera/update! *camera*))
+                (gdl/set-zoom! *camera* (max 0.1 (+ (gdl/zoom *camera*) 0.1)))
+                (gdl/update! *camera*))
    keys/equals (fn []
-                 (camera/set-zoom! *camera* (max 0.1 (+ (camera/zoom *camera*) -0.1)))
-                 (camera/update! *camera*))
+                 (gdl/set-zoom! *camera* (max 0.1 (+ (gdl/zoom *camera*) -0.1)))
+                 (gdl/update! *camera*))
    keys/left (fn []
-               (let [pos (camera/position *camera*)]
+               (let [pos (gdl/position *camera*)]
                  (vector3/set-x! pos (- (vector3/x pos) 1))
-                 (camera/update! *camera*)))
+                 (gdl/update! *camera*)))
    keys/right (fn []
-                (let [pos (camera/position *camera*)]
+                (let [pos (gdl/position *camera*)]
                   (vector3/set-x! pos (+ (vector3/x pos) 1))
-                  (camera/update! *camera*)))
+                  (gdl/update! *camera*)))
    keys/up (fn []
-             (let [pos (camera/position *camera*)]
+             (let [pos (gdl/position *camera*)]
                (vector3/set-y! pos (+ (vector3/y pos) 1))
-               (camera/update! *camera*)))
+               (gdl/update! *camera*)))
    keys/down (fn []
-               (let [pos (camera/position *camera*)]
+               (let [pos (gdl/position *camera*)]
                  (vector3/set-y! pos (- (vector3/y pos) 1))
-                 (camera/update! *camera*)))})
+                 (gdl/update! *camera*)))})
 
 
 (defn fit-to-size! [width height]
-  (let [pos (camera/position *camera*)
+  (let [pos (gdl/position *camera*)
         px (float (/ width 2))
         py (float (/ height 2))
         x-diff (max (- px (float 0)) (- (float width) px))
         y-diff (max (- (float height) py) (- py (float 0)))
-        vp-ratio-w (/ (* x-diff 2) (camera/viewport-width *camera*))
-        vp-ratio-h (/ (* y-diff 2) (camera/viewport-height *camera*))]
+        vp-ratio-w (/ (* x-diff 2) (gdl/viewport-width *camera*))
+        vp-ratio-h (/ (* y-diff 2) (gdl/viewport-height *camera*))]
     (vector3/set-x! pos px)
     (vector3/set-y! pos py)
-    (camera/set-zoom! *camera* (max vp-ratio-w vp-ratio-h))
-    (camera/update! *camera*)))
+    (gdl/set-zoom! *camera* (max vp-ratio-w vp-ratio-h))
+    (gdl/update! *camera*)))
 
 (defn adjust-camera! []
   (fit-to-size! (map-properties/get (tiled-map/properties *tiled-map*) "width")
@@ -111,8 +110,8 @@
   (set! *textures* (create-textures #(gdl/internal (gdl/files) %)
                                     {:folder "resources/"
                                      :extensions #{"png" "bmp"}}))
-  (set! *camera* (doto (camera/create)
-                   (camera/set-to-ortho! false world-width world-height)))
+  (set! *camera* (doto (gdl/orthographic-camera)
+                   (gdl/set-to-ortho! false world-width world-height)))
   (set! *viewport* (gdl/viewport world-width world-height *camera*))
   (set! *stage* (doto (gdl/stage (gdl/viewport 1440 900) *batch*)
                   (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
@@ -140,7 +139,7 @@
 
 (defn render! []
   (gdl/clear! 0 0 0 0) 
-  (gdl/set-projection-matrix! *batch* (camera/combined *camera*))
+  (gdl/set-projection-matrix! *batch* (gdl/combined *camera*))
   (gdl/begin *batch*)
   (draw-tiled-map! *tiled-map*
                    *batch*

@@ -12,11 +12,9 @@
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
             [gdl.texture-region :as texture-region]
-            [gdl.orthographic-camera :as orthographic-camera]
             [gdl.pixmap :as pixmap]
             [gdl.pixmap-format :as pixmap-format]
             [gdl.texture :as texture]
-            [gdl.texture-filter :as texture-filter]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]
@@ -481,14 +479,14 @@
                (- y layer-tile-height))))))
 
 (defn camera-view-bounds [camera]
-  (let [width  (* (orthographic-camera/viewport-width camera) (orthographic-camera/zoom camera))
-        height (* (orthographic-camera/viewport-height camera) (orthographic-camera/zoom camera))
-        up (orthographic-camera/up camera)
+  (let [width  (* (gdl/viewport-width camera) (gdl/zoom camera))
+        height (* (gdl/viewport-height camera) (gdl/zoom camera))
+        up (gdl/up camera)
         w (+ (* width  (Math/abs (float (vector3/y up))))
              (* height (Math/abs (float (vector3/x up)))))
         h (+ (* height (Math/abs (float (vector3/y up))))
              (* width  (Math/abs (float (vector3/x up)))))
-        pos (orthographic-camera/position camera)]
+        pos (gdl/position camera)]
     {:x (- (vector3/x pos) (/ w 2))
      :y (- (vector3/y pos) (/ h 2))
      :width w
@@ -2252,15 +2250,15 @@
         world-height (* height world-unit-scale)]
     (gdl/viewport world-width
                          world-height
-                         (doto (orthographic-camera/create)
-                           (orthographic-camera/set-to-ortho! false world-width world-height)))))
+                         (doto (gdl/orthographic-camera)
+                           (gdl/set-to-ortho! false world-width world-height)))))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
   (let [generator (gdl/free-type-font-generator (internal path))
         parameter (doto (gdl/font-parameter)
                     (gdl/set-size! (* size quality-scaling))
-                    (gdl/set-min-filter! texture-filter/linear)
-                    (gdl/set-mag-filter! texture-filter/linear))
+                    (gdl/set-min-filter! :texture.filter/linear)
+                    (gdl/set-mag-filter! :texture.filter/linear))
         font (gdl/generate-font generator parameter)
         font-data (gdl/data font)]
     (gdl/dispose! generator)
@@ -2352,7 +2350,7 @@
   (let [camera (viewport/camera viewport)
         plane-points (mapv (fn [v3]
                              [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
-                           (frustum/plane-points (orthographic-camera/frustum camera)))
+                           (frustum/plane-points (gdl/frustum camera)))
         frustum-points (take 4 plane-points)
         left-x   (apply min (map first  frustum-points))
         right-x  (apply max (map first  frustum-points))
@@ -2390,7 +2388,7 @@
   (let [camera (viewport/camera viewport)
         plane-points (mapv (fn [v3]
                              [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
-                           (frustum/plane-points (orthographic-camera/frustum camera)))
+                           (frustum/plane-points (gdl/frustum camera)))
         frustum-points (take 4 plane-points)
         left-x   (apply min (map first  frustum-points))
         bottom-y (apply min (map second frustum-points))]
@@ -3174,10 +3172,10 @@
   (zipmap (map :property/id properties) properties))
 
 (defn update-xy! [camera [x y]]
-  (let [pos (orthographic-camera/position camera)]
+  (let [pos (gdl/position camera)]
     (vector3/set-x! pos x)
     (vector3/set-y! pos y)
-    (orthographic-camera/update! camera)))
+    (gdl/update! camera)))
 
 (defn set-camera-position!* [viewport xy]
   (update-xy! (viewport/camera viewport) xy))
@@ -3467,12 +3465,12 @@
 (defn key-pressed-checks!* [controls viewport]
   (doseq [[k f] {(:zoom-in controls) (fn []
                                        (let [camera (viewport/camera viewport)]
-                                         (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.025)))
-                                         (orthographic-camera/update! camera)))
+                                         (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.025)))
+                                         (gdl/update! camera)))
                  (:zoom-out controls) (fn []
                                         (let [camera (viewport/camera viewport)]
-                                          (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.025)))
-                                          (orthographic-camera/update! camera)))}]
+                                          (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.025)))
+                                          (gdl/update! camera)))}]
     (when (key-pressed? k)
       (f))))
 
@@ -4288,7 +4286,7 @@
 
 (def ^:dynamic *viewport*)
 
-(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (gdl/combined (viewport/camera *viewport*))))
 
 (def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
 
@@ -4454,7 +4452,7 @@
 
 (def unproject-viewport #(unproject *viewport* %))
 
-(def camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera *viewport*))))
+(def camera-zoom (fn [] (gdl/zoom (viewport/camera *viewport*))))
 
 (def game-update-labels (fn []
                           (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
@@ -4478,7 +4476,7 @@
                                          (tile-color-setter*
                                            {:ray-blocked? ray-blocked?*
                                             :explored-tile-corners explored-tile-corners
-                                            :light-position (let [pos (orthographic-camera/position (viewport/camera *viewport*))]
+                                            :light-position (let [pos (gdl/position (viewport/camera *viewport*))]
                                                               [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
                                             :see-all-tiles? false
                                             :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)

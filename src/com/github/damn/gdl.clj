@@ -1,7 +1,7 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics Camera)
+           (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
@@ -19,7 +19,6 @@
             [gdl.stage :as stage]
             [gdl.table :as table]
             [gdl.texture :as texture]
-            [gdl.texture-filter :as texture-filter]
             [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
@@ -345,13 +344,19 @@
   [^FreeTypeFontGenerator$FreeTypeFontParameter parameter size]
   (set! (.size parameter) size))
 
+(defn k->texture-filter 
+  ^Texture$TextureFilter 
+  [k]
+  (case k
+    :texture.filter/linear Texture$TextureFilter/Linear))
+
 (defn set-min-filter!
   [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
-  (set! (.minFilter parameter) (texture-filter/coerce filter)))
+  (set! (.minFilter parameter) (k->texture-filter filter)))
 
 (defn set-mag-filter!
   [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
-  (set! (.magFilter parameter) (texture-filter/coerce filter)))
+  (set! (.magFilter parameter) (k->texture-filter filter)))
 
 (defn as-font-parameter ^FreeTypeFontGenerator$FreeTypeFontParameter [x]
   x)
@@ -359,3 +364,40 @@
 (defn generate-font
   [generator parameter]
   (FreeTypeFontGenerator/.generateFont generator (as-font-parameter parameter)))
+
+(defn orthographic-camera []
+  (OrthographicCamera.))
+
+(defn set-to-ortho!
+  [^OrthographicCamera camera y-down? viewport-width viewport-height]
+  (.setToOrtho camera y-down? (float viewport-width) (float viewport-height)))
+
+(defn zoom
+  [^OrthographicCamera camera]
+  (.zoom camera))
+
+(defn set-zoom!
+  [^OrthographicCamera camera zoom]
+  (set! (.zoom camera) zoom))
+
+(defn viewport-width [^OrthographicCamera camera]
+  (.viewportWidth camera))
+
+(defn viewport-height [^OrthographicCamera camera]
+  (.viewportHeight camera))
+
+(defn up [^OrthographicCamera camera]
+  (.up camera))
+
+(defn position [^OrthographicCamera camera]
+  (.position camera))
+
+(defn combined [^OrthographicCamera camera]
+  (.combined camera))
+
+(defn frustum [^OrthographicCamera camera]
+  (.frustum camera))
+
+(defn update!
+  [^OrthographicCamera camera]
+  (.update camera))
