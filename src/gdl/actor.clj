@@ -1,7 +1,7 @@
 (ns gdl.actor
-  (:import (com.badlogic.gdx.math Vector2)
-           (com.badlogic.gdx.scenes.scene2d Actor EventListener Touchable))
-  (:refer-clojure :exclude [name]))
+  (:import (com.badlogic.gdx.scenes.scene2d Actor EventListener Touchable))
+  (:refer-clojure :exclude [name])
+  (:require [gdl.vector2 :as vector2]))
 
 (defn create [{:keys [act! draw!]}]
   (proxy [Actor] []
@@ -59,8 +59,8 @@
   (.getParent actor))
 
 (defn stage->local-coordinates
-  [^Actor actor ^Vector2 v2]
-  (.stageToLocalCoordinates actor v2))
+  [^Actor actor v2]
+  (.stageToLocalCoordinates actor (vector2/coerce v2)))
 
 (defn hit [^Actor actor x y touchable?]
   (.hit actor (float x) (float y) touchable?))

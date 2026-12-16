@@ -1,7 +1,7 @@
 (ns gdl.viewport
   "Manages a camera and determines how world coordinates are mapped to and from the screen."
-  (:import (com.badlogic.gdx.math Vector2)
-           (com.badlogic.gdx.utils.viewport Viewport)))
+  (:import (com.badlogic.gdx.utils.viewport Viewport))
+  (:require [gdl.vector2 :as vector2]))
 
 (defn world-width [^Viewport viewport]
   (.getWorldWidth viewport))
@@ -17,8 +17,8 @@
   coordinates (origin is the top left corner, y pointing down, x pointing to the right).
   
   Returns the vector that was passed in, transformed to world coordinates."
-  [^Viewport viewport ^Vector2 v2]
-  (.unproject viewport v2))
+  [^Viewport viewport v2]
+  (.unproject viewport (vector2/coerce v2)))
 
 (defn update!
   "Configures this viewport's screen bounds using the specified screen size and applies the viewport.
