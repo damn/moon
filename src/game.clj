@@ -4402,6 +4402,10 @@
                           (f))))
 
 (def ^:dynamic *skin*)
+(def ^:dynamic *sounds*)
+
+(def play-sound! (fn [sound-name]
+                   (sound/play! (safe-get *sounds* sound-name))))
 
 (defn game-listener []
     {:create!
@@ -4414,12 +4418,10 @@
        (set! *shape-drawer-texture* (white-pixel-texture))
        (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
        (set! *skin* (create-skin! (internal "skin/uiskin.json")))
+       (set! *sounds* (into {} 
+                            (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
+                              [path (new-sound (internal path))])))
        (let [
-             sounds (into {} 
-                          (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                            [path (new-sound (internal path))]))
-             play-sound! (fn [sound-name]
-                            (sound/play! (safe-get sounds sound-name)))
 
              stage-viewport (fit-viewport/create 1440 900)
              ui-viewport-width (viewport/world-width stage-viewport) 
@@ -4672,7 +4674,7 @@
                                     (disposable/dispose! *default-font*)
                                     (disposable/dispose! *shape-drawer-texture*)
                                     (disposable/dispose! *skin*)
-                                    (run! disposable/dispose! (vals sounds))
+                                    (run! disposable/dispose! (vals *sounds*))
                                     (run! disposable/dispose! (vals *textures*))
                                     (disposable/dispose! @tiled-map*))
                         :resize! (fn [width height]
@@ -4736,5 +4738,6 @@
               *default-font* nil
               *shape-drawer-texture* nil
               *shape-drawer* nil
-              *skin* nil]
+              *skin* nil
+              *sounds* nil]
       (application/create listener config))))
