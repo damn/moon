@@ -2138,7 +2138,7 @@
     (disposable/dispose! pixmap)
     texture))
 
-(defn- draw-text!
+(defn- draw-text!*
   [batch
    default-font
    unit-scale
@@ -3761,7 +3761,7 @@
                           {:image/file content-file
                            :image/bounds [0 0 (* rahmenw (val-max-ratio minmaxval)) rahmenh]})
                         [x y])
-  (draw-text! batch
+  (draw-text!* batch
               default-font
               (get-unit-scale)
               {:text (str (readable (minmaxval 0))
@@ -4367,6 +4367,40 @@
 (def ^:dynamic *shape-drawer-texture*)
 (def ^:dynamic *shape-drawer*)
 
+(def unit-scale (atom 1))
+
+(def get-unit-scale (fn [] @unit-scale))
+
+(def draw-tx-rg! (fn [image position opts]
+                   (draw-texture-region! *batch*
+                                         @unit-scale
+                                         (image->texture-region image)
+                                         position
+                                         opts)))
+(def draw-text! (fn [opts]
+                  (draw-text!* *batch*
+                              *default-font*
+                              @unit-scale
+                              opts)))
+
+(def filled-rect! (fn [& params]
+                    (apply filled-rectangle! *shape-drawer* params)))
+(def draw-rect! (fn [x y w h color]
+                  (rectangle! *shape-drawer* x y w h color)))
+(def draw-line! (fn [from to color]
+                  (line! *shape-drawer* from to color)))
+(def draw-ellipse! (fn [position radius-x radius-y color]
+                     (ellipse! *shape-drawer* position radius-x radius-y color)))
+(def draw-circle! (fn [position radius color]
+                    (circle! *shape-drawer* position radius color)))
+(def draw-filled-circle! (fn [position radius color]
+                           (filled-circle! *shape-drawer* position radius color)))
+(def draw-sector! (fn [center radius start-radians radians color]
+                    (sector! *shape-drawer* center radius start-radians radians color)))
+(def with-line-width! (fn [width f]
+                        (with-line-width *shape-drawer* width
+                          (f))))
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4378,38 +4412,6 @@
        (set! *shape-drawer-texture* (white-pixel-texture))
        (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
        (let [
-             unit-scale (atom 1)
-             get-unit-scale (fn [] @unit-scale)
-
-             draw-tx-rg! (fn [image position opts]
-                           (draw-texture-region! *batch*
-                                                 @unit-scale
-                                                 (image->texture-region image)
-                                                 position
-                                                 opts))
-             draw-text! (fn [opts]
-                          (draw-text! *batch*
-                                      *default-font*
-                                      @unit-scale
-                                      opts))
-             filled-rect! (fn [& params]
-                            (apply filled-rectangle! *shape-drawer* params))
-             draw-rect! (fn [x y w h color]
-                          (rectangle! *shape-drawer* x y w h color))
-             draw-line! (fn [from to color]
-                          (line! *shape-drawer* from to color))
-             draw-ellipse! (fn [position radius-x radius-y color]
-                             (ellipse! *shape-drawer* position radius-x radius-y color))
-             draw-circle! (fn [position radius color]
-                            (circle! *shape-drawer* position radius color))
-             draw-filled-circle! (fn [position radius color]
-                                   (filled-circle! *shape-drawer* position radius color))
-             draw-sector! (fn [center radius start-radians radians color]
-                            (sector! *shape-drawer* center radius start-radians radians color))
-             with-line-width! (fn [width f]
-                                (with-line-width *shape-drawer* width
-                                  (f)))
-
              skin (create-skin! (internal "skin/uiskin.json"))
              sounds (into {} 
                           (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
