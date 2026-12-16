@@ -4401,6 +4401,8 @@
                         (with-line-width *shape-drawer* width
                           (f))))
 
+(def ^:dynamic *skin*)
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4411,8 +4413,8 @@
        (set! *default-font* (create-default-font! font-params))
        (set! *shape-drawer-texture* (white-pixel-texture))
        (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
+       (set! *skin* (create-skin! (internal "skin/uiskin.json")))
        (let [
-             skin (create-skin! (internal "skin/uiskin.json"))
              sounds (into {} 
                           (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                             [path (new-sound (internal path))]))
@@ -4451,7 +4453,7 @@
                                                                                    :active-skill])
                                                                timer-ratio-txt)
                                                     ""))
-                               :skin skin}
+                               :skin *skin*}
              hp-mana-bars (actor/create {:act!
                                          (fn [_this _delta])
                                          :draw!
@@ -4486,14 +4488,14 @@
              stage-act! #(stage/act! stage)
              stage-draw! #(stage/draw! stage)
              show-modal! (fn [opts]
-                           (show-modal! skin stage opts))
+                           (show-modal! *skin* stage opts))
              actionbar-add-skill! (fn [skill-id image tooltip-text]
                                     (-> (stage/root stage)
                                         (group/find-actor "moon.ui.action-bar")
                                         (add-skill! {:skill-id skill-id
                                                      :texture-region (image->texture-region image)
                                                      :tooltip-text tooltip-text}
-                                                    skin)))
+                                                    *skin*)))
              get-selected-skill #(-> (stage/root stage)
                                      (group/find-actor "moon.ui.action-bar")
                                      selected-skill)
@@ -4508,7 +4510,7 @@
                                               (set-item!* cell
                                                           {:texture-region (image->texture-region image)
                                                            :tooltip-text tooltip-text}
-                                                          skin)))
+                                                          *skin*)))
              inventory-window-remove-item! (fn [cell] 
                                              (remove-item! stage cell))
              toggle-entity-info! #(toggle-entity-info! stage)
@@ -4612,7 +4614,7 @@
              ui-windows (doto (group/create)
                           (add-actors! [(create-info-window info-window-opts)
                                         (build-inventory-window inventory-cell-table
-                                                                {:skin skin
+                                                                {:skin *skin*
                                                                  :position [ui-viewport-width ui-viewport-height]
                                                                  :title "Inventory"
                                                                  :pad 4
@@ -4631,7 +4633,7 @@
                                 game-update-labels)
              dev-menu (create-dev-menu {:menus game-menus
                                         :update-labels update-labels 
-                                        :skin skin})
+                                        :skin *skin*})
              _ (doseq [actor [action-bar 
                               dev-menu
                               hp-mana-bars
@@ -4669,7 +4671,7 @@
                                     (run! disposable/dispose! (vals cursors))
                                     (disposable/dispose! *default-font*)
                                     (disposable/dispose! *shape-drawer-texture*)
-                                    (disposable/dispose! skin)
+                                    (disposable/dispose! *skin*)
                                     (run! disposable/dispose! (vals sounds))
                                     (run! disposable/dispose! (vals *textures*))
                                     (disposable/dispose! @tiled-map*))
@@ -4733,5 +4735,6 @@
               *textures* nil
               *default-font* nil
               *shape-drawer-texture* nil
-              *shape-drawer* nil]
+              *shape-drawer* nil
+              *skin* nil]
       (application/create listener config))))
