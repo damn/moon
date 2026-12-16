@@ -7,7 +7,6 @@
                           save!
                           validate-hum
                           malli-schema
-                          create-capabilities
                           create-textures]]
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.application :as application]
@@ -825,19 +824,16 @@
         state (atom nil)]
     {:create!
      (fn []
-       (let [{:keys [new-sound 
-                     internal 
-                     set-input-processor!
-                     clear-screen!]} (create-capabilities)
-             batch (sprite-batch/create)]
-         (reset! skin (skin/create (internal (:skin editor-config))))
+       (let [batch (sprite-batch/create)]
+         (reset! skin (skin/create (files/internal (state/files) (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (stage/create (fit-viewport/create 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (new-sound (internal path))])))
-         (reset! textures (create-textures internal (:textures editor-config)))
-         (set-input-processor! @editor-stage)
+                                [path (audio/new-sound (state/audio) (files/internal (state/files) path))])))
+         (reset! textures (create-textures #(files/internal (state/files) %) 
+                                           (:textures editor-config)))
+         (input/set-input-processor! (state/input) @editor-stage)
          (stage/add-actor! @editor-stage (main-window))
          (reset! state {
                         :dispose! (fn []
@@ -846,7 +842,7 @@
                                     (disposable/dispose! @skin)
                                     (run! disposable/dispose! (vals @textures)))
                         :render! (fn []
-                                   (clear-screen! 0 0 0 0)
+                                   (screen-utils/clear 0 0 0 0)
                                    (stage/act! @editor-stage)
                                    (stage/draw! @editor-stage))
                         :resize! (fn [width height]
