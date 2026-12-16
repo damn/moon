@@ -19,23 +19,29 @@
 
 (def ^:dynamic *batch*)
 (def ^:dynamic *font*)
-(def ^:dynamic *viewport)
+(def ^:dynamic *viewport*)
 
 (defn create! []
   (set! *batch* (sprite-batch/create))
   (set! *font*
         (let [generator (free-type-font-generator/create (files/internal (state/files) "fonts/films.EXL_____.ttf"))
+              ; coerce parameteers and texture filter?
               parameter (doto (font-parameter/create)
                           (font-parameter/set-size! 16)
                           (font-parameter/set-min-filter! texture-filter/linear)
                           (font-parameter/set-mag-filter! texture-filter/linear))
-              font (free-type-font-generator/generate-font generator parameter)
-              font-data (bitmap-font/data font)]
+              font (free-type-font-generator/generate-font generator parameter)]
+
+          ; :refer as dispose? or call on generator itself (yeah better in all cases?)
           (disposable/dispose! generator)
-          (bitmap-font-data/set-markup-enabled! font-data true)
+
+          ; in bitmap-font pass through?
+          (bitmap-font-data/set-markup-enabled! (bitmap-font/data font) true)
+
           font))
-  (set! *viewport* (fit-viewport/create 1440
-                                        900
+  (set! *viewport* (fit-viewport/create 1440  ; how to get init state?
+                                        900 
+                                        ;coerce camera?
                                         (doto (orthographic-camera/create)
                                           (orthographic-camera/set-to-ortho! false 1440 900)))))
 
@@ -45,8 +51,12 @@
 
 (defn render! []
   (screen-utils/clear 0.08 0.08 0.1 1)
+  ; coerce to matrix?
+  ; or full game as one data structure?
   (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*)))
+  ; batch with draw macro?
   (batch/begin *batch*)
+  ; keyword params?
   (bitmap-font/draw *font* 
                     *batch* 
                     "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
@@ -58,9 +68,11 @@
   (batch/end *batch*))
 
 (defn resize! [width height]
+  ; keyword params?
   (viewport/update! *viewport* width height true))
 
 (defn -main []
+  ; gdl.lwjgl ns?
   (config/use-glfw-async!)
   (binding [*batch* nil
             *font* nil
