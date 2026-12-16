@@ -119,7 +119,7 @@
   (set! *camera* (doto (camera/create)
                    (camera/set-to-ortho! false world-width world-height)))
   (set! *viewport* (fit-viewport/create world-width world-height *camera*))
-  (set! *stage* (doto (stage/create (fit-viewport/create 1440 900) *batch*)
+  (set! *stage* (doto (gdl/stage (fit-viewport/create 1440 900) *batch*)
                   (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
                                       (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                                 ["UF Caves" create-uf-caves]

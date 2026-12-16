@@ -2,9 +2,14 @@
   (:import (com.badlogic.gdx ApplicationListener Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d SpriteBatch)
-           (com.badlogic.gdx.scenes.scene2d Group))
+           (com.badlogic.gdx.scenes.scene2d Group Stage)
+           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane))
   (:require [gdl.actor :as actor]
-            [gdl.group :as group]))
+            [gdl.batch :as batch]
+            [gdl.group :as group]
+            [gdl.skin :as skin]
+            [gdl.stage :as stage]
+            [gdl.viewport :as viewport]))
 
 (defn audio []
   Gdx/audio)
@@ -66,3 +71,26 @@
     (.getChildren group))
   (clear-children! [group]
     (.clearChildren group)))
+
+(defn scroll-pane [actor skin]
+  (ScrollPane. (actor/coerce actor) (skin/coerce skin)))
+
+(defn stage
+  [viewport batch]
+  (Stage. (viewport/coerce viewport) 
+          (batch/coerce batch)))
+
+(extend-type Stage
+  stage/Stage
+  (add-actor! [stage actor]
+    (.addActor stage (actor/coerce actor)))
+  (viewport [stage]
+    (.getViewport stage))
+  (root [stage]
+    (.getRoot stage))
+  (hit [stage x y]
+    (.hit stage (float x) (float y) true))
+  (act! [stage]
+    (.act stage))
+  (draw! [stage]
+    (.draw stage)))

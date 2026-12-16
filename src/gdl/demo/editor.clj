@@ -58,7 +58,6 @@
             [gdl.image :as image]
             [gdl.image-button :as image-button]
             [gdl.label :as label]
-            [gdl.scroll-pane :as scroll-pane]
             [gdl.select-box :as select-box]
             [gdl.skin :as skin]
             [gdl.stack :as stack]
@@ -328,7 +327,7 @@
                                    [(choose-sound-button sound-name)
                                     (play-sound-button sound-name)]))
                     window (window/create "Choose" skin)]
-                (doto (table/add! window (scroll-pane/create list-table skin))
+                (doto (table/add! window (gdl/scroll-pane list-table skin))
                   (cell/width! (+ (actor/width list-table) 50))
                   (cell/height! (min (- (viewport/world-height stage-viewport) 50)
                                 (actor/height list-table))))
@@ -780,7 +779,7 @@
                                        table (property-editor-table widget on-save on-delete @skin)
                                        window (window/create "[SKY]Property[]" @skin)]
                                    (cell/pad! (table/defaults window) 5)
-                                   (let [c (table/add! window (scroll-pane/create table @skin))]
+                                   (let [c (table/add! window (gdl/scroll-pane table @skin))]
                                      (cell/width! c (+ (actor/width table) 50))
                                      (cell/height! c (min (- scroll-pane-height 50)
                                                      (actor/height table))))
@@ -823,7 +822,7 @@
        (let [batch (gdl/sprite-batch)]
          (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
-         (reset! editor-stage (stage/create (fit-viewport/create 1440 900) batch))
+         (reset! editor-stage (gdl/stage (fit-viewport/create 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
                                 [path (audio/new-sound (gdl/audio) (files/internal (gdl/files) path))])))

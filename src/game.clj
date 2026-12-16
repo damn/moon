@@ -50,7 +50,6 @@
             [gdl.image :as image]
             [gdl.image-button :as image-button]
             [gdl.label :as label]
-            [gdl.scroll-pane :as scroll-pane]
             [gdl.select-box :as select-box]
             [gdl.skin :as skin]
             [gdl.stack :as stack]
@@ -4515,7 +4514,7 @@
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                          [path (new-sound (internal path))])))
   (set! *stage-viewport* (fit-viewport/create 1440 900))
-  (set! *stage* (stage/create *stage-viewport* *batch*))
+  (set! *stage* (gdl/stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
                                  (let [pixmap (pixmap/create (internal path))
