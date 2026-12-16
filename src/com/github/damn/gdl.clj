@@ -3,9 +3,9 @@
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d BitmapFont SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
-           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table))
-  (:require [gdl.align :as align]
-            [gdl.actor :as actor]
+           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table)
+           (com.badlogic.gdx.utils Align))
+  (:require [gdl.actor :as actor]
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.event-listener :as event-listener]
@@ -128,6 +128,10 @@
     (draw [batch parent-alpha]
       (draw! this batch parent-alpha))))
 
+(defn k->align [k]
+  (case k
+    :align/center Align/center))
+
 (extend-type Actor
   actor/Actor
   (width [actor]
@@ -172,7 +176,7 @@
     ([actor x y]
      (.setPosition actor (float x) (float y)))
     ([actor x y align]
-     (.setPosition actor (float x) (float y) (align/coerce align))))
+     (.setPosition actor (float x) (float y) (k->align align))))
   (first-ascendant [actor class]
     (.firstAscendant actor class)))
 
@@ -187,7 +191,7 @@
            (float x) 
            (float y) 
            (float target-width) 
-           (align/coerce align) 
+           (k->align align) 
            wrap?))
   (line-height [font]
     (.getLineHeight font))
