@@ -11,7 +11,6 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.audio :as audio]
             [gdl.file-handle :as file-handle]
-            [gdl.files :as files]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl]
@@ -20,8 +19,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.free-type-font-generator :as free-type-font-generator]
-            [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.texture-region :as texture-region]
             [gdl.orthographic-camera :as orthographic-camera]
             [gdl.pixmap :as pixmap]
@@ -813,13 +810,13 @@
     {:create!
      (fn []
        (let [batch (gdl/sprite-batch)]
-         (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
+         (reset! skin (skin/create (gdl/internal (gdl/files) (:skin editor-config))))
          (gdl/set-markup-enabled! (gdl/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (gdl/stage (gdl/viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (audio/new-sound (gdl/audio) (files/internal (gdl/files) path))])))
-         (reset! textures (create-textures #(files/internal (gdl/files) %) 
+                                [path (audio/new-sound (gdl/audio) (gdl/internal (gdl/files) path))])))
+         (reset! textures (create-textures #(gdl/internal (gdl/files) %) 
                                            (:textures editor-config)))
          (input/set-input-processor! (gdl/input) @editor-stage)
          (stage/add-actor! @editor-stage (main-window))

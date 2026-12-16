@@ -1,8 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.files :as files]
-            [gdl.free-type-font-generator :as free-type-font-generator]
-            [gdl.free-type-font-generator.parameter :as font-parameter]
-            [gdl.orthographic-camera :as orthographic-camera]
+  (:require [gdl.orthographic-camera :as orthographic-camera]
             [com.github.damn.gdl :as gdl]
             [gdl.texture-filter :as texture-filter]
             [gdl.viewport :as viewport]))
@@ -25,12 +22,12 @@
 
 (defn init-font! []
   (set! *font*
-        (let [generator (free-type-font-generator/create (files/internal (gdl/files) font-path))
-              parameter (doto (font-parameter/create)
-                          (font-parameter/set-size! font-size)
-                          (font-parameter/set-min-filter! texture-filter/linear)
-                          (font-parameter/set-mag-filter! texture-filter/linear))
-              font (free-type-font-generator/generate-font generator parameter)]
+        (let [generator (gdl/free-type-font-generator (gdl/internal (gdl/files) font-path))
+              parameter (doto (gdl/font-parameter)
+                          (gdl/set-size! font-size)
+                          (gdl/set-min-filter! texture-filter/linear)
+                          (gdl/set-mag-filter! texture-filter/linear))
+              font (gdl/generate-font generator parameter)]
           (gdl/dispose! generator)
           (gdl/set-markup-enabled! (gdl/data font) enable-markup?)
           font)))

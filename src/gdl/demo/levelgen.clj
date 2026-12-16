@@ -14,7 +14,6 @@
             [gdl.actor :as actor]
             [gdl.color :as color]
             [gdl.change-listener :as change-listener]
-            [gdl.files :as files]
             [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
@@ -108,8 +107,8 @@
 
 (defn create! []
   (set! *batch* (gdl/sprite-batch))
-  (set! *skin* (skin/create (files/internal (gdl/files) skin-path)))
-  (set! *textures* (create-textures #(files/internal (gdl/files) %)
+  (set! *skin* (skin/create (gdl/internal (gdl/files) skin-path)))
+  (set! *textures* (create-textures #(gdl/internal (gdl/files) %)
                                     {:folder "resources/"
                                      :extensions #{"png" "bmp"}}))
   (set! *camera* (doto (camera/create)

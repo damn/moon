@@ -3,7 +3,6 @@
             [gdl.audio :as audio]
             [gdl.dev-menu :as dev-menu]
             [gdl.file-handle :as file-handle]
-            [gdl.files :as files]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl]
@@ -12,8 +11,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.free-type-font-generator :as free-type-font-generator]
-            [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.texture-region :as texture-region]
             [gdl.orthographic-camera :as orthographic-camera]
             [gdl.pixmap :as pixmap]
@@ -78,7 +75,7 @@
   (graphics/frames-per-second (gdl/graphics)))
 
 (defn internal [path]
-  (files/internal (gdl/files) path))
+  (gdl/internal (gdl/files) path))
 
 (defn new-sound [file-handle]
   (audio/new-sound (gdl/audio) file-handle))
@@ -2259,12 +2256,12 @@
                            (orthographic-camera/set-to-ortho! false world-width world-height)))))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
-  (let [generator (free-type-font-generator/create (internal path))
-        parameter (doto (font-parameter/create)
-                    (font-parameter/set-size! (* size quality-scaling))
-                    (font-parameter/set-min-filter! texture-filter/linear)
-                    (font-parameter/set-mag-filter! texture-filter/linear))
-        font (free-type-font-generator/generate-font generator parameter)
+  (let [generator (gdl/free-type-font-generator (internal path))
+        parameter (doto (gdl/font-parameter)
+                    (gdl/set-size! (* size quality-scaling))
+                    (gdl/set-min-filter! texture-filter/linear)
+                    (gdl/set-mag-filter! texture-filter/linear))
+        font (gdl/generate-font generator parameter)
         font-data (gdl/data font)]
     (gdl/dispose! generator)
     (gdl/set-scale! font-data (/ quality-scaling))

@@ -1,8 +1,9 @@
 (ns com.github.damn.gdl
-  (:import (com.badlogic.gdx ApplicationListener Audio Gdx)
+  (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics Camera)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
+           (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
            (com.badlogic.gdx.utils.viewport FitViewport)
@@ -18,10 +19,14 @@
             [gdl.stage :as stage]
             [gdl.table :as table]
             [gdl.texture :as texture]
+            [gdl.texture-filter :as texture-filter]
             [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
+
+(defn internal [files path]
+  (Files/.internal files path))
 
 (defn dispose!
   [^Disposable disposable]
@@ -329,3 +334,28 @@
 
 (defn button? [x]
   (instance? Button x))
+
+(defn free-type-font-generator [file-handle]
+  (FreeTypeFontGenerator. (file-handle/coerce file-handle)))
+
+(defn font-parameter []
+  (FreeTypeFontGenerator$FreeTypeFontParameter.))
+
+(defn set-size!
+  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter size]
+  (set! (.size parameter) size))
+
+(defn set-min-filter!
+  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
+  (set! (.minFilter parameter) (texture-filter/coerce filter)))
+
+(defn set-mag-filter!
+  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
+  (set! (.magFilter parameter) (texture-filter/coerce filter)))
+
+(defn as-font-parameter ^FreeTypeFontGenerator$FreeTypeFontParameter [x]
+  x)
+
+(defn generate-font
+  [generator parameter]
+  (FreeTypeFontGenerator/.generateFont generator (as-font-parameter parameter)))
