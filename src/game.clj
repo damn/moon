@@ -4671,112 +4671,105 @@
                                                                   unit-scale
                                                                   (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*))))
 
-(defn game-listener []
-    {:create!
-     (fn []
-       (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-       (set! *batch* (sprite-batch/create))
-       (set! *textures* (create-textures internal {:folder "resources/"
-                                                   :extensions #{"png" "bmp"}}))
-       (set! *default-font* (create-default-font! font-params))
-       (set! *shape-drawer-texture* (white-pixel-texture))
-       (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
-       (set! *skin* (create-skin! (internal "skin/uiskin.json")))
-       (set! *sounds* (into {} 
-                            (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                              [path (new-sound (internal path))])))
-       (set! *stage-viewport* (fit-viewport/create 1440 900))
-       (set! *stage* (stage/create *stage-viewport* *batch*))
-       (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
-                                    (fn [[path [hotspot-x hotspot-y]]]
-                                      (let [pixmap (pixmap/create (internal path))
-                                            cursor (new-cursor pixmap hotspot-x hotspot-y)]
-                                        (disposable/dispose! pixmap)
-                                        cursor))))
-       (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-       (doseq [actor [(create-action-bar) 
-                      (dev-menu)
-                      (hp-mana-bars)
-                      (ui-windows)
-                      (item-on-cursor-actor)
-                      (player-message-actor)]]
-         (stage/add-actor! *stage* actor))
-       (set-input-processor! *stage*)
-       (init-game-state! capabilities *textures* image->texture-region)
-       (reset! state {:dispose! (fn []
-                                  (disposable/dispose! *batch*)
-                                  (run! disposable/dispose! (vals *cursors*))
-                                  (disposable/dispose! *default-font*)
-                                  (disposable/dispose! *shape-drawer-texture*)
-                                  (disposable/dispose! *skin*)
-                                  (run! disposable/dispose! (vals *sounds*))
-                                  (run! disposable/dispose! (vals *textures*))
-                                  (disposable/dispose! @tiled-map*))
-                      :resize! (fn [width height]
-                                 (viewport/update! *stage-viewport* width height true)
-                                 (viewport/update! *viewport* width height false))
-                      :render! (fn []
-                                 (update-mouseover-eid!)
-                                 (reset! active-entities (active-entities* @content-grid @(player-eid)))
-                                 (set-camera-position!)
-                                 (primary-interaction! handle-txs!  
-                                                       (player-eid)
-                                                       @mouseover-eid
-                                                       tx-event-txs
-                                                       generate-id!*
-                                                       create-timer*
-                                                       capabilities)
-                                 (update-paused-state!*)
-                                 (when-not-paused-updates! capabilities (get-delta-time))
-                                 (remove-destroyed-entities! capabilities)
-                                 (key-pressed-checks!)
-                                 (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
-                                                            (:toggle-inventory controls) toggle-inventory-visible!
-                                                            (:toggle-entity-info controls) toggle-entity-info!})
-                                 (update-message-counter! (get-delta-time))
-                                 (stage-act!)
-                                 (clear-screen!)
-                                 (set-projection-matrix!)
-                                 (set-batch-color!) 
-                                 (batch-begin!)
-                                 (draw-tiled-map!*)
-                                 (draw-with-world-unit-scale!)
-                                 (batch-end!)
-                                 (stage-draw!))}))
+(defn create! []
+  (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
+  (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
+  (set! *batch* (sprite-batch/create))
+  (set! *textures* (create-textures internal {:folder "resources/"
+                                              :extensions #{"png" "bmp"}}))
+  (set! *default-font* (create-default-font! font-params))
+  (set! *shape-drawer-texture* (white-pixel-texture))
+  (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
+  (set! *skin* (create-skin! (internal "skin/uiskin.json")))
+  (set! *sounds* (into {} 
+                       (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
+                         [path (new-sound (internal path))])))
+  (set! *stage-viewport* (fit-viewport/create 1440 900))
+  (set! *stage* (stage/create *stage-viewport* *batch*))
+  (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
+                               (fn [[path [hotspot-x hotspot-y]]]
+                                 (let [pixmap (pixmap/create (internal path))
+                                       cursor (new-cursor pixmap hotspot-x hotspot-y)]
+                                   (disposable/dispose! pixmap)
+                                   cursor))))
+  (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
+  (doseq [actor [(create-action-bar) 
+                 (dev-menu)
+                 (hp-mana-bars)
+                 (ui-windows)
+                 (item-on-cursor-actor)
+                 (player-message-actor)]]
+    (stage/add-actor! *stage* actor))
+  (set-input-processor! *stage*)
+  (init-game-state! capabilities *textures* image->texture-region))
 
-     :dispose!
-     (fn []
-       ((:dispose! @state)))
+(defn resize! [width height]
+  (viewport/update! *stage-viewport* width height true)
+  (viewport/update! *viewport* width height false))
 
-     :render!
-     (fn []
-       ((:render! @state)))
+(defn dispose! []
+  (disposable/dispose! *batch*)
+  (run! disposable/dispose! (vals *cursors*))
+  (disposable/dispose! *default-font*)
+  (disposable/dispose! *shape-drawer-texture*)
+  (disposable/dispose! *skin*)
+  (run! disposable/dispose! (vals *sounds*))
+  (run! disposable/dispose! (vals *textures*))
+  (disposable/dispose! @tiled-map*))
 
-     :resize!
-     (fn [width height]
-       ((:resize! @state) width height))
-     :pause! (fn [])
-     :resume! (fn [])
-     })
+(defn render! []
+  (update-mouseover-eid!)
+  (reset! active-entities (active-entities* @content-grid @(player-eid)))
+  (set-camera-position!)
+  (primary-interaction! handle-txs!  
+                        (player-eid)
+                        @mouseover-eid
+                        tx-event-txs
+                        generate-id!*
+                        create-timer*
+                        capabilities)
+  (update-paused-state!*)
+  (when-not-paused-updates! capabilities (get-delta-time))
+  (remove-destroyed-entities! capabilities)
+  (key-pressed-checks!)
+  (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
+                             (:toggle-inventory controls) toggle-inventory-visible!
+                             (:toggle-entity-info controls) toggle-entity-info!})
+  (update-message-counter! (get-delta-time))
+  (stage-act!)
+  (clear-screen!)
+  (set-projection-matrix!)
+  (set-batch-color!) 
+  (batch-begin!)
+  (draw-tiled-map!*)
+  (draw-with-world-unit-scale!)
+  (batch-end!)
+  (stage-draw!))
 
 
+; TODO actually the listener should go in one ns only public 1 thing or the listener fns and state dynamic private
+; our whole app is another layer on top of this?
+; und dann kann man 1 object draus machen wenn man weiss was was is
 (defn game! []
-  (let [listener (game-listener)
-        config {:title "Moon"
-                :width 1440 
-                :height 900 
-                :fps 60}]
-    (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
-    (config/use-glfw-async!)
-    (binding [*batch* nil
-              *textures* nil
-              *default-font* nil
-              *shape-drawer-texture* nil
-              *shape-drawer* nil
-              *skin* nil
-              *sounds* nil
-              *stage-viewport* nil
-              *stage* nil
-              *cursors* nil
-              *viewport* nil]
-      (application/create listener config))))
+  (config/use-glfw-async!)
+  (binding [*batch* nil
+            *textures* nil
+            *default-font* nil
+            *shape-drawer-texture* nil
+            *shape-drawer* nil
+            *skin* nil
+            *sounds* nil
+            *stage-viewport* nil
+            *stage* nil
+            *cursors* nil
+            *viewport* nil]
+    (application/create {:create! create!
+                         :dispose! dispose!
+                         :render!  render!
+                         :resize!  resize!
+                         :pause! (fn [])
+                         :resume! (fn [])} 
+                        {:title "Moon"
+                         :width 1440 
+                         :height 900 
+                         :fps 60})))
