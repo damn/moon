@@ -3972,16 +3972,6 @@
 ;create-uf-caves
 ;create-modules-level
 
-(defn create-level! [textures image->texture-region]
-  (let [{level-tiled-map :tiled-map
-         level-start :start-position}
-        (level-fn {:level/creature-properties (prepare-creature-tiles
-                                                (all-raw game-db :properties/creatures)
-                                                image->texture-region)
-                   :textures textures})]
-    {:tiled-map level-tiled-map
-     :start-position level-start}))
-
 (def render-z-order (apply hash-map (interleave z-orders (range))))
 
 (def render-layers [#{:entity/mouseover?
@@ -4596,7 +4586,14 @@
     (stage/add-actor! *stage* actor))
   (set-input-processor! *stage*)
   (let [{:keys [tiled-map
-                start-position]} (create-level! *textures* image->texture-region)]
+                start-position]} (let [{level-tiled-map :tiled-map
+                                        level-start :start-position}
+                                       (level-fn {:level/creature-properties (prepare-creature-tiles
+                                                                               (all-raw game-db :properties/creatures)
+                                                                               image->texture-region)
+                                                  :textures *textures*})]
+                                   {:tiled-map level-tiled-map
+                                    :start-position level-start})]
     (reset! tiled-map* tiled-map)
     (reset! entity-ids {})
     (let [props (tiled-map/properties tiled-map)
