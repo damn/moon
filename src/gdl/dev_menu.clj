@@ -1,5 +1,6 @@
 (ns gdl.dev-menu
-  (:require [gdl.actor :as actor]
+  (:require [com.github.damn.gdl :as gdl]
+            [gdl.actor :as actor]
             [gdl.change-listener :as change-listener]
             [gdl.cell :as cell]
             [gdl.event :as event]
@@ -25,7 +26,7 @@
 (defn- add-upd-label!
   ([skin tbl text-fn icon]
    (let [lbl (label/create "" skin)
-         sub-table (table/create)]
+         sub-table (gdl/table)]
      (doseq [c [{:actor (image/create-from-texture icon)}
                 {:actor lbl}]]
        (table/add! sub-table (:actor c)))
@@ -43,7 +44,7 @@
        (cell/expand-x!)))))
 
 (defn- main-table [skin menus update-labels]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
                     (doto (text-button/create label skin)
@@ -77,7 +78,7 @@
 
 (defn create
   [{:keys [menus update-labels skin]}]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (doto (table/add! table (main-table skin menus update-labels))
       (cell/expand-x!)
       (cell/fill-x!)

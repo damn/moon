@@ -232,7 +232,7 @@
 
 (defn create-animation-widget 
   [{:keys [pad columns]}]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) pad)
     (doseq [actor columns]
       (table/add! table actor))
@@ -291,7 +291,7 @@
     (actor/add-listener! (text-tooltip/create (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) pad)
     (doseq [columns rows]
       (doseq [actor columns]
@@ -301,7 +301,7 @@
     table))
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (text-button/create "play!" skin)
@@ -365,7 +365,7 @@
        first))
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 5)
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
@@ -413,7 +413,7 @@
        set))
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 5)
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
@@ -500,12 +500,12 @@
            new-default-value-widget
            map-schema-keys
            ]}]
-  (let [table (doto (table/create)
+  (let [table (doto (gdl/table)
                 (actor/set-name! "moon.db.schema.map.ui.widget"))
         component-row-table (fn
                               [{:keys [display-remove-component-button?
                                        k]}]
-                              (let [row-table (table/create)]
+                              (let [row-table (gdl/table)]
                                 (cell/pad! (table/defaults table) 2)
                                 (doto (table/add! row-table (when display-remove-component-button?
                                                         (doto (text-button/create "-" skin)
@@ -565,7 +565,7 @@
     table))
 
 (defn- property-editor-table [widget on-save on-delete skin]
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 5)
     (doto (table/add! table widget)
       (cell/colspan! 2))

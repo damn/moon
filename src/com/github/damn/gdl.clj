@@ -3,12 +3,13 @@
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Group Stage)
-           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane))
+           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table))
   (:require [gdl.actor :as actor]
             [gdl.batch :as batch]
             [gdl.group :as group]
             [gdl.skin :as skin]
             [gdl.stage :as stage]
+            [gdl.table :as table]
             [gdl.viewport :as viewport]))
 
 (defn audio []
@@ -94,3 +95,18 @@
     (.act stage))
   (draw! [stage]
     (.draw stage)))
+
+(defn table []
+  (Table.))
+
+(extend-type Table
+  table/Table
+  (add! [table actor]
+    (.add table (actor/coerce actor)))
+  (row! [table]
+    (.row table))
+  (defaults [table]
+    (.defaults table))
+  (set-fill-parent! [table flag?]
+    (.setFillParent table flag?)))
+

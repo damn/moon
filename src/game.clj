@@ -808,7 +808,7 @@
   (actor/set-visible! obj (not (actor/visible? obj))))
 
 (defn- build-inventory-cell-table [rows name]
-  (let [cell-table (table/create)]
+  (let [cell-table (gdl/table)]
     (doseq [row rows]
       (doseq [actor row]
         (table/add! cell-table actor))
@@ -3061,7 +3061,7 @@
             (tx-event-txs eid :timer-finished))))
 
 (defn create-action-bar []
-  (let [table (table/create)]
+  (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 2)
     (doto (table/add! table (doto (horizontal-group/create)
                               (horizontal-group/space! 2)
