@@ -5453,69 +5453,64 @@
                   :opts {:text "+12"
                          :scale 2
                          :up? true}}]
-        listener {:create!
-                  (fn []
-                    (reset! batch (sprite-batch/create))
-                    (reset! font (create-default-font! #(files/internal (state/files) %)
-                                                       {:path "fonts/films.EXL_____.ttf"
-                                                        :size 16
-                                                        :quality-scaling 2
-                                                        :use-integer-positions? false}))
-                    (reset! shape-drawer-texture (white-pixel-texture))
-                    (reset! shape-drawer (shape-drawer/create @batch (texture-region/create @shape-drawer-texture 1 0 1 1)))
-                    (reset! viewport (fit-viewport/create 1440
-                                                          900
-                                                          (doto (orthographic-camera/create)
-                                                            (orthographic-camera/set-to-ortho! false 1440 900)))))
-
-                  :dispose!
-                  (fn []
-                    (disposable/dispose! @batch)
-                    (disposable/dispose! @font)
-                    (disposable/dispose! @shape-drawer-texture))
-
-                  :render!
-                  (fn []
-                    (when (input/key-just-pressed? (state/input) keys/u)
-                      (swap! unit-scale #(if (== ^double % 1.0)
-                                           world-unit-scale
-                                           1.0)))
-                    (screen-utils/clear 0.08 0.08 0.1 1)
-                    (batch/set-projection-matrix! @batch (orthographic-camera/combined (viewport/camera @viewport)))
-                    (batch/begin @batch)
-                    (let [b @batch
-                          f @font
-                          us @unit-scale
-                          sd @shape-drawer
-                          marker-color (color/float-bits 1 0.3 0.3 1)
-                          guide-color (color/float-bits 0.35 0.35 0.45 1)]
-                      (doseq [{:keys [title x y opts]} samples]
-                        (line! sd [(- x 20) y] [(+ x 20) y] guide-color)
-                        (line! sd [x (- y 20)] [x (+ y 20)] guide-color)
-                        (filled-circle! sd [x y] 3 marker-color)
-                        (draw-text! b f us (assoc opts :x x :y y))
-                        (draw-text! b f us {:text title
-                                            :x x
-                                            :y (- y 40)
-                                            :scale 0.75
-                                            :up? false}))
-                      (draw-text! b f 1 {:text (str "draw-text! demo\n"
-                                                    "red cross = x/y anchor\n"
-                                                    "unit-scale: " us "   [U] toggle 1 <-> world (" world-unit-scale ")")
-                                         :x 720
-                                         :y 880
-                                         :scale 1.1
-                                         :up? true}))
-                    (batch/end @batch))
-
-                  :resize!
-                  (fn [width height]
-                    (viewport/update! @viewport width height true))
-                  :pause! (fn [])
-                  :resume! (fn [])
-                  }]
+        create! (fn []
+                  (reset! batch (sprite-batch/create))
+                  (reset! font (create-default-font! #(files/internal (state/files) %)
+                                                     {:path "fonts/films.EXL_____.ttf"
+                                                      :size 16
+                                                      :quality-scaling 2
+                                                      :use-integer-positions? false}))
+                  (reset! shape-drawer-texture (white-pixel-texture))
+                  (reset! shape-drawer (shape-drawer/create @batch (texture-region/create @shape-drawer-texture 1 0 1 1)))
+                  (reset! viewport (fit-viewport/create 1440
+                                                        900
+                                                        (doto (orthographic-camera/create)
+                                                          (orthographic-camera/set-to-ortho! false 1440 900)))))
+        dispose! (fn []
+                   (disposable/dispose! @batch)
+                   (disposable/dispose! @font)
+                   (disposable/dispose! @shape-drawer-texture))
+        render! (fn []
+                  (when (input/key-just-pressed? (state/input) keys/u)
+                    (swap! unit-scale #(if (== ^double % 1.0)
+                                         world-unit-scale
+                                         1.0)))
+                  (screen-utils/clear 0.08 0.08 0.1 1)
+                  (batch/set-projection-matrix! @batch (orthographic-camera/combined (viewport/camera @viewport)))
+                  (batch/begin @batch)
+                  (let [b @batch
+                        f @font
+                        us @unit-scale
+                        sd @shape-drawer
+                        marker-color (color/float-bits 1 0.3 0.3 1)
+                        guide-color (color/float-bits 0.35 0.35 0.45 1)]
+                    (doseq [{:keys [title x y opts]} samples]
+                      (line! sd [(- x 20) y] [(+ x 20) y] guide-color)
+                      (line! sd [x (- y 20)] [x (+ y 20)] guide-color)
+                      (filled-circle! sd [x y] 3 marker-color)
+                      (draw-text! b f us (assoc opts :x x :y y))
+                      (draw-text! b f us {:text title
+                                          :x x
+                                          :y (- y 40)
+                                          :scale 0.75
+                                          :up? false}))
+                    (draw-text! b f 1 {:text (str "draw-text! demo\n"
+                                                  "red cross = x/y anchor\n"
+                                                  "unit-scale: " us "   [U] toggle 1 <-> world (" world-unit-scale ")")
+                                       :x 720
+                                       :y 880
+                                       :scale 1.1
+                                       :up? true}))
+                  (batch/end @batch))
+        resize! (fn [width height]
+                  (viewport/update! @viewport width height true))]
     (config/use-glfw-async!)
-    (application/create listener
+    (application/create {:create! create!
+                         :dispose! dispose!
+                         :render! render!
+                         :resize! resize!
+                         :pause! (fn [])
+                         :resume! (fn [])}
                         {:title "draw-text! demo"
                          :width 1440
                          :height 900
