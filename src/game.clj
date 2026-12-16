@@ -6,7 +6,6 @@
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
             [gdl.graphics :as graphics]
-            [gdl.listener :as listener]
             [gdl.sound :as sound]
             [gdl.state :as state]
             [gdl.color :as color]
@@ -85,6 +84,35 @@
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm]))
+
+(defn create-capabilities []
+  (let [audio (state/audio)
+        files (state/files)
+        graphics (state/graphics)
+        input (state/input)]
+    {
+     :frames-per-second (fn [] 
+                          (graphics/frames-per-second graphics))
+     :internal (fn [path] 
+                 (files/internal files path))
+     :new-sound (fn [file-handle]
+                  (audio/new-sound audio file-handle))
+     :new-cursor (fn [pixmap hotspot-x hotspot-y]
+                   (graphics/new-cursor graphics pixmap hotspot-x hotspot-y))
+     :set-input-processor! (fn [processor]
+                             (input/set-input-processor! input processor))
+     :clear-screen! (fn [r g b a]
+                      (screen-utils/clear r g b a))
+     :get-input-position (fn []
+                           [(input/x input)
+                            (input/y input)])
+     :set-cursor! (fn [cursor]
+                    (graphics/set-cursor! graphics cursor))
+     :get-delta-time #(graphics/delta-time graphics)
+     :key-pressed? #(input/key-pressed? input %)
+     :key-just-pressed? #(input/key-just-pressed? input %)
+     :button-just-pressed? #(input/button-just-pressed? input %)
+     }))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -4100,20 +4128,21 @@
         ]
     {
      :create!
-     (fn [{:keys [clear-screen!
-                  get-delta-time
-                  key-pressed?
-                  key-just-pressed? 
-                  button-just-pressed?
-                  set-cursor!
-                  internal
-                  get-input-position 
-                  set-input-processor! 
-                  new-sound
-                  frames-per-second
-                  new-cursor]}]
+     (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-       (let [clear-screen! #(clear-screen! 0 0 0 0)
+       (let [{:keys [clear-screen!
+                     get-delta-time
+                     key-pressed?
+                     key-just-pressed? 
+                     button-just-pressed?
+                     set-cursor!
+                     internal
+                     get-input-position 
+                     set-input-processor! 
+                     new-sound
+                     frames-per-second
+                     new-cursor]} (create-capabilities)
+             clear-screen! #(clear-screen! 0 0 0 0)
              update-paused-state! #(update-paused-state! key-just-pressed? key-pressed?)
              batch (sprite-batch/create)
              batch-begin! #(batch/begin batch) 
@@ -4478,6 +4507,8 @@
      :resize!
      (fn [width height]
        ((:resize! @state) width height))
+     :pause! (fn [])
+     :resume! (fn [])
      }))
 
 (defn- text-button [skin label on-click!]
@@ -4524,11 +4555,12 @@
         tiled-map-color-setter (constantly (color/float-bits color/white))
         state (atom nil)]
     {:create!
-     (fn [{:keys [clear-screen!
-                  key-pressed?
-                  internal 
-                  set-input-processor!]}]
-       (let [batch (sprite-batch/create)
+     (fn []
+       (let [{:keys [clear-screen!
+                     key-pressed?
+                     internal 
+                     set-input-processor!]} (create-capabilities)
+             batch (sprite-batch/create)
              skin (skin/create (internal "skin/uiskin.json"))
              textures (create-textures internal
                                        {:folder "resources/"
@@ -4615,6 +4647,8 @@
      :resize!
      (fn [width height]
        ((:resize! @state) width height))
+     :pause! (fn [])
+     :resume! (fn [])
      }))
 
 (defn map-form-k->properties
@@ -5346,11 +5380,12 @@
                         window))
         state (atom nil)]
     {:create!
-     (fn [{:keys [new-sound 
-                  internal 
-                  set-input-processor!
-                  clear-screen!]}]
-       (let [batch (sprite-batch/create)]
+     (fn []
+       (let [{:keys [new-sound 
+                     internal 
+                     set-input-processor!
+                     clear-screen!]} (create-capabilities)
+             batch (sprite-batch/create)]
          (reset! skin (skin/create (internal (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (stage/create (fit-viewport/create 1440 900) batch))
@@ -5376,52 +5411,9 @@
      :dispose! (fn [] ((:dispose! @state)))
      :render! (fn [] ((:render! @state)))
      :resize!  (fn [width height] ((:resize! @state) width height))
+     :pause! (fn [])
+     :resume! (fn [])
      }))
-
-(defn create-capabilities []
-  (let [audio (state/audio)
-        files (state/files)
-        graphics (state/graphics)
-        input (state/input)]
-    {
-     :frames-per-second (fn [] 
-                          (graphics/frames-per-second graphics))
-     :internal (fn [path] 
-                 (files/internal files path))
-     :new-sound (fn [file-handle]
-                  (audio/new-sound audio file-handle))
-     :new-cursor (fn [pixmap hotspot-x hotspot-y]
-                   (graphics/new-cursor graphics pixmap hotspot-x hotspot-y))
-     :set-input-processor! (fn [processor]
-                             (input/set-input-processor! input processor))
-     :clear-screen! (fn [r g b a]
-                      (screen-utils/clear r g b a))
-     :get-input-position (fn []
-                           [(input/x input)
-                            (input/y input)])
-     :set-cursor! (fn [cursor]
-                    (graphics/set-cursor! graphics cursor))
-     :get-delta-time #(graphics/delta-time graphics)
-     :key-pressed? #(input/key-pressed? input %)
-     :key-just-pressed? #(input/key-just-pressed? input %)
-     :button-just-pressed? #(input/button-just-pressed? input %)
-     }))
-
-(defn lwjgl3-application! 
-  [{:keys [create! 
-           dispose! 
-           render! 
-           resize!]}
-   config]
-  (application/create
-    (listener/create
-      {:create! (fn [] (create! (create-capabilities)))
-       :dispose! dispose!
-       :render! render!
-       :resize! resize!
-       :pause! (fn [])
-       :resume! (fn [])})
-    config))
 
 (defn draw-text-demo-listener []
   (let [batch (atom nil)
@@ -5462,9 +5454,9 @@
                          :scale 2
                          :up? true}}]]
     {:create!
-     (fn [{:keys [internal]}]
+     (fn []
        (reset! batch (sprite-batch/create))
-       (reset! font (create-default-font! internal
+       (reset! font (create-default-font! #(files/internal (state/files) %)
                                           {:path "fonts/films.EXL_____.ttf"
                                            :size 16
                                            :quality-scaling 2
@@ -5518,19 +5510,22 @@
 
      :resize!
      (fn [width height]
-       (viewport/update! @viewport width height true))}))
+       (viewport/update! @viewport width height true))
+     :pause! (fn [])
+     :resume! (fn [])
+     }))
 
 (defn draw-text-demo! []
   (config/use-glfw-async!)
-  (lwjgl3-application! (draw-text-demo-listener)
-                       {:title "draw-text! demo"
-                        :width 1440
-                        :height 900
-                        :fps 60}))
+  (application/create (draw-text-demo-listener)
+                      {:title "draw-text! demo"
+                       :width 1440
+                       :height 900
+                       :fps 60}))
 
 (defn levelgen! []
   (config/use-glfw-async!)
-  (lwjgl3-application! (levelgen-listener)
+  (application/create (levelgen-listener)
                        {:title "Levelgen", 
                         :width 1440, 
                         :height 900, 
@@ -5538,7 +5533,7 @@
 
 (defn editor! []
   (config/use-glfw-async!)
-  (lwjgl3-application! (editor-application-listener
+  (application/create (editor-application-listener
                          {
                           :skin "skin/uiskin.json"
                           :sounds "sounds.edn"
@@ -5855,4 +5850,4 @@
                 :fps 60}]
     (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
     (config/use-glfw-async!)
-    (lwjgl3-application! listener config)))
+    (application/create listener config)))
