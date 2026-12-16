@@ -18,7 +18,10 @@
                  ]
   :java-source-paths ["java"]
   :source-paths ["src"]
-  :resource-paths ["resources/"]
+  :resource-paths [
+                   "resources/" 
+                   "wav/"
+                   ]
   :aliases {
             "game"      ["run" "-m" "loop" "((requiring-resolve 'game/game!))"]
             "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.levelgen/-main))"]
