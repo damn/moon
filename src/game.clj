@@ -12,7 +12,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.texture-region :as texture-region]
@@ -61,7 +60,6 @@
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
-            [gdl.disposable :as disposable]
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
             [gdl.shape-drawer :as shape-drawer]
@@ -2044,7 +2042,7 @@
                  (pixmap/set-color! 1 1 1 1)
                  (pixmap/draw-pixel! 0 0))
         texture (texture/from-pixmap pixmap)]
-    (disposable/dispose! pixmap)
+    (gdl/dispose! pixmap)
     texture))
 
 (defn- draw-text!*
@@ -2055,12 +2053,12 @@
   (let [font (or font default-font)
         scale (or scale 1)
         font-data (gdl/data font)
-        old-scale (bitmap-font-data/scale-x font-data)
+        old-scale (gdl/scale-x font-data)
         target-width 0
         wrap? false
         scale (* (float unit-scale)
                  (float scale))]
-    (bitmap-font-data/set-scale! font-data (* old-scale scale))
+    (gdl/set-scale! font-data (* old-scale scale))
     (gdl/draw! font
                batch
                text
@@ -2074,7 +2072,7 @@
                (float target-width)
                :align/center
                wrap?)
-    (bitmap-font-data/set-scale! font-data old-scale)))
+    (gdl/set-scale! font-data old-scale)))
 
 (defn- draw-texture-region! [batch unit-scale texture-region [x y] & {:keys [center? rotation]}]
   (let [[w h] (let [dimensions [(texture-region/region-width texture-region)
@@ -2247,7 +2245,7 @@
 
 (defn create-skin! [file-handle]
   (let [s (skin/create file-handle)]
-    (bitmap-font-data/set-markup-enabled!
+    (gdl/set-markup-enabled!
      (gdl/data (skin/font s "default-font"))
      true)
     s))
@@ -2268,9 +2266,9 @@
                     (font-parameter/set-mag-filter! texture-filter/linear))
         font (free-type-font-generator/generate-font generator parameter)
         font-data (gdl/data font)]
-    (disposable/dispose! generator)
-    (bitmap-font-data/set-scale! font-data (/ quality-scaling))
-    (bitmap-font-data/set-markup-enabled! font-data true)
+    (gdl/dispose! generator)
+    (gdl/set-scale! font-data (/ quality-scaling))
+    (gdl/set-markup-enabled! font-data true)
     (gdl/set-use-integer-positions! font use-integer-positions?)
     font))
 
@@ -4515,7 +4513,7 @@
                                (fn [[path [hotspot-x hotspot-y]]]
                                  (let [pixmap (pixmap/create (internal path))
                                        cursor (new-cursor pixmap hotspot-x hotspot-y)]
-                                   (disposable/dispose! pixmap)
+                                   (gdl/dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
   (doseq [actor [(create-action-bar) 
@@ -4567,14 +4565,14 @@
   (viewport/update! *viewport* width height false))
 
 (defn dispose! []
-  (disposable/dispose! *batch*)
-  (run! disposable/dispose! (vals *cursors*))
-  (disposable/dispose! *default-font*)
-  (disposable/dispose! *shape-drawer-texture*)
-  (disposable/dispose! *skin*)
-  (run! disposable/dispose! (vals *sounds*))
-  (run! disposable/dispose! (vals *textures*))
-  (disposable/dispose! @tiled-map*))
+  (gdl/dispose! *batch*)
+  (run! gdl/dispose! (vals *cursors*))
+  (gdl/dispose! *default-font*)
+  (gdl/dispose! *shape-drawer-texture*)
+  (gdl/dispose! *skin*)
+  (run! gdl/dispose! (vals *sounds*))
+  (run! gdl/dispose! (vals *textures*))
+  (gdl/dispose! @tiled-map*))
 
 (defn render! []
   (update-mouseover-eid!)

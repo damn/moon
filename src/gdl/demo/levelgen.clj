@@ -14,7 +14,6 @@
             [gdl.actor :as actor]
             [gdl.color :as color]
             [gdl.change-listener :as change-listener]
-            [gdl.disposable :as disposable]
             [gdl.files :as files]
             [gdl.input :as input]
             [gdl.input-keys :as keys]
@@ -124,7 +123,7 @@
                                         (table/add! window (doto (text-button/create (str "Generate " label) *skin*)
                                                              (actor/add-listener! (change-listener/create
                                                                                     (fn [_event _actor]
-                                                                                      (disposable/dispose! *tiled-map*)
+                                                                                      (gdl/dispose! *tiled-map*)
                                                                                       (set! *tiled-map* (generate-level level-fn))
                                                                                       (adjust-camera!))))))
                                         (table/row! window))
@@ -135,10 +134,10 @@
   (adjust-camera!))
 
 (defn dispose! []
-  (disposable/dispose! *batch*)
-  (disposable/dispose! *skin*)
-  (run! disposable/dispose! (vals *textures*))
-  (disposable/dispose! *tiled-map*))
+  (gdl/dispose! *batch*)
+  (gdl/dispose! *skin*)
+  (run! gdl/dispose! (vals *textures*))
+  (gdl/dispose! *tiled-map*))
 
 (defn render! []
   (gdl/clear! 0 0 0 0) 

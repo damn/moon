@@ -1,7 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.bitmap-font.data :as bitmap-font-data]
-            [gdl.disposable :as disposable]
-            [gdl.files :as files]
+  (:require [gdl.files :as files]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.orthographic-camera :as orthographic-camera]
@@ -21,7 +19,7 @@
   (set! *batch* (gdl/sprite-batch)))
 
 (defn dispose-batch! []
-  (disposable/dispose! *batch*))
+  (gdl/dispose! *batch*))
 
 (def ^:dynamic *font*)
 
@@ -33,12 +31,12 @@
                           (font-parameter/set-min-filter! texture-filter/linear)
                           (font-parameter/set-mag-filter! texture-filter/linear))
               font (free-type-font-generator/generate-font generator parameter)]
-          (disposable/dispose! generator)
-          (bitmap-font-data/set-markup-enabled! (gdl/data font) enable-markup?)
+          (gdl/dispose! generator)
+          (gdl/set-markup-enabled! (gdl/data font) enable-markup?)
           font)))
 
 (defn dispose-font! []
-  (disposable/dispose! *font*))
+  (gdl/dispose! *font*))
 
 (def ^:dynamic *viewport*)
 

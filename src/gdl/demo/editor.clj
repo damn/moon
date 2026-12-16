@@ -20,7 +20,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.texture-region :as texture-region]
@@ -69,7 +68,6 @@
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
-            [gdl.disposable :as disposable]
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
             [gdl.shape-drawer :as shape-drawer]
@@ -816,7 +814,7 @@
      (fn []
        (let [batch (gdl/sprite-batch)]
          (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
-         (bitmap-font-data/set-markup-enabled! (gdl/data (skin/font @skin "default-font")) true)
+         (gdl/set-markup-enabled! (gdl/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (gdl/stage (gdl/viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
@@ -827,10 +825,10 @@
          (stage/add-actor! @editor-stage (main-window))
          (reset! state {
                         :dispose! (fn []
-                                    (run! disposable/dispose! (vals @sounds))
-                                    (disposable/dispose! batch)
-                                    (disposable/dispose! @skin)
-                                    (run! disposable/dispose! (vals @textures)))
+                                    (run! gdl/dispose! (vals @sounds))
+                                    (gdl/dispose! batch)
+                                    (gdl/dispose! @skin)
+                                    (run! gdl/dispose! (vals @textures)))
                         :render! (fn []
                                    (gdl/clear! 0 0 0 0)
                                    (stage/act! @editor-stage)

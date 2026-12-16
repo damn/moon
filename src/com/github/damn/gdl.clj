@@ -6,10 +6,9 @@
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
            (com.badlogic.gdx.utils.viewport FitViewport)
-           (com.badlogic.gdx.utils Align ScreenUtils))
+           (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:require [gdl.actor :as actor]
             [gdl.audio :as audio]
-            [gdl.bitmap-font.data :as bitmap-font.data]
             [gdl.button-group :as button-group]
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
@@ -23,6 +22,15 @@
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
+
+(defn dispose!
+  [^Disposable disposable]
+  (.dispose disposable))
+
+(defprotocol Data
+  (scale-x [font-data])
+  (set-scale! [font-data scale])
+  (set-markup-enabled! [font-data bool]))
 
 (defprotocol PBitmapFont
   (data [_])
@@ -294,7 +302,7 @@
    (FitViewport. (float world-width) (float world-height) (as-camera camera))))
 
 (extend-type BitmapFont$BitmapFontData
-  bitmap-font.data/Data
+  Data
   (scale-x [font-data]
     (.scaleX font-data))
   (set-scale! [font-data scale]
