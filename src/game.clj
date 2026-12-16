@@ -67,7 +67,6 @@
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
-            [gdl.align :as align]
             [gdl.disposable :as disposable]
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
@@ -1528,7 +1527,7 @@
     (actor/set-position! window
                   (/ (viewport/world-width (stage/viewport stage)) 2)
                   (* (viewport/world-height (stage/viewport stage)) (/ 3 4))
-                  align/center)
+                  :align/center)
     (stage/add-actor! stage window)))
 
 (defn- create-info-window
@@ -2081,7 +2080,7 @@
                                         (* (bitmap-font/line-height font)))
                                     0)))
                       (float target-width)
-                      align/center
+                      :align/center
                       wrap?)
     (bitmap-font-data/set-scale! font-data old-scale)))
 

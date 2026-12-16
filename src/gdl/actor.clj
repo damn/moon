@@ -1,7 +1,8 @@
 (ns gdl.actor
   (:import (com.badlogic.gdx.scenes.scene2d Actor))
   (:refer-clojure :exclude [name])
-  (:require [gdl.event-listener :as event-listener]
+  (:require [gdl.align :as align]
+            [gdl.event-listener :as event-listener]
             [gdl.touchable :as touchable]
             [gdl.vector2 :as vector2]))
 
@@ -81,7 +82,7 @@
   ([^Actor actor x y]
    (.setPosition actor (float x) (float y)))
   ([^Actor actor x y align]
-   (.setPosition actor (float x) (float y) align)))
+   (.setPosition actor (float x) (float y) (align/coerce align))))
 
 (defn first-ascendant [^Actor actor class]
   (.firstAscendant actor class))
