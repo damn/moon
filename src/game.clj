@@ -4341,33 +4341,6 @@
 
 (def ^:dynamic *cursors*)
 
-(defn primary-interaction! 
-  [handle-txs!
-   player-eid
-   mouseover-eid
-   tx-event-txs
-   generate-id!
-   create-timer*
-   {:keys [get-selected-skill
-           mouseover-actor-info
-           world-mouse-position
-           inventory-visible?]
-    :as capabilities}]
-  (let [interaction-state (create-interaction-state (mouseover-actor-info) 
-                                                    (world-mouse-position) 
-                                                    get-selected-skill
-                                                    player-eid
-                                                    mouseover-eid)
-        cursor-key (get-cursor-key player-eid interaction-state)
-        txs (handle-player-input player-eid
-                                 interaction-state
-                                 inventory-visible?
-                                 tx-event-txs
-                                 generate-id!
-                                 create-timer*)]
-    (set-cursor! (safe-get *cursors* cursor-key))
-    (handle-txs! txs)))
-
 (def ^:dynamic *viewport*)
 
 (def set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
@@ -4386,27 +4359,8 @@
 
 (def world-mouse-position #(unproject *viewport* (get-input-position)))
 
-             (def capabilities {
-                           :inventory-visible? inventory-visible?
-                           :mouseover-actor-info mouseover-actor-info
-                           :get-selected-skill get-selected-skill
-                           :play-sound! play-sound!
-                           :show-modal! show-modal!
-                           :set-item! inventory-window-set-item!
-                           :remove-item! inventory-window-remove-item!
-                           :toggle-inventory-visible! toggle-inventory-visible!
-                           :set-skill! actionbar-add-skill!
-                           :world-mouse-position world-mouse-position
-                           })
-
 (def handle-txs! (fn [txs]
-                   (let [{:keys [play-sound!
-                                 show-modal!
-                                 set-item!
-                                 remove-item!
-                                 toggle-inventory-visible!
-                                 set-skill!]} capabilities
-                         k->txs {
+                   (let [k->txs {
                                  :tx/swap swap!
                                  :tx/spawn-entity 
                                  (fn [entity]
@@ -4420,14 +4374,14 @@
                                  :tx/modal show-modal!
                                  :tx/set-item 
                                  (fn [cell item]
-                                   (set-item! cell (:entity/image item) (item-info-text item)))
+                                   (inventory-window-set-item! cell (:entity/image item) (item-info-text item)))
                                  :tx/sound play-sound! 
-                                 :tx/remove-item remove-item!
+                                 :tx/remove-item inventory-window-remove-item!
                                  :tx/toggle-inventory-visible toggle-inventory-visible!
                                  :tx/show-message
                                  (fn [message]
                                    (reset! player-message {:text message :counter 0}))
-                                 :tx/set-skill set-skill!
+                                 :tx/set-skill actionbar-add-skill!
                                  }]
                      (doseq [[k & params] txs]
                        (try (apply (safe-get k->txs k) params)
@@ -4630,13 +4584,22 @@
   (update-mouseover-eid!)
   (reset! active-entities (active-entities* @content-grid @(player-eid)))
   (set-camera-position!)
-  (primary-interaction! handle-txs!  
-                        (player-eid)
-                        @mouseover-eid
-                        tx-event-txs
-                        generate-id!*
-                        create-timer*
-                        capabilities)
+  (let [player-eid (player-eid)
+        mouseover-eid @mouseover-eid
+        interaction-state (create-interaction-state (mouseover-actor-info) 
+                                                    (world-mouse-position) 
+                                                    get-selected-skill
+                                                    player-eid
+                                                    mouseover-eid)
+        cursor-key (get-cursor-key player-eid interaction-state)
+        txs (handle-player-input player-eid
+                                 interaction-state
+                                 inventory-visible?
+                                 tx-event-txs
+                                 generate-id!*
+                                 create-timer*)]
+    (set-cursor! (safe-get *cursors* cursor-key))
+    (handle-txs! txs))
   (update-paused-state!*)
   (handle-txs! (when-not-paused-updates!* paused?
                                           max-delta
