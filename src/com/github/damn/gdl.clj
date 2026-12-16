@@ -2,7 +2,7 @@
   (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.files FileHandle)
-           (com.badlogic.gdx.graphics Camera OrthographicCamera Pixmap Texture Texture$TextureFilter)
+           (com.badlogic.gdx.graphics Camera Color Colors OrthographicCamera Pixmap Pixmap$Format Texture Texture$TextureFilter)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
            (com.badlogic.gdx.math Matrix4)
@@ -14,8 +14,27 @@
   (:require [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.table :as table]
-            [gdl.pixmap-format :as pixmap-format]
             [gdl.vector2 :as vector2]))
+
+(defn ->Color
+  [r g b a]
+  (Color. (float r) (float g) (float b) (float a)))
+
+(defn as-color
+  ^Color [x]
+  x)
+
+(defn colors!
+  [^String name color]
+  (Colors/put name (as-color color)))
+
+(def white Color/WHITE)
+
+(defn float-bits
+  ([^Color color]
+   (.toFloatBits color))
+  ([r g b a]
+   (Color/toFloatBits (float r) (float g) (float b) (float a))))
 
 (defn as-file-handle ^FileHandle [x]
   x)
@@ -34,11 +53,17 @@
   [^Pixmap pixmap x y]
   (.drawPixel pixmap (int x) (int y)))
 
+(defn k->pixel-format
+  ^Pixmap$Format
+  [k]
+  (case k
+    :pixmap.format/rgba8888 Pixmap$Format/RGBA8888))
+
 (defn pixmap
   ([file-handle]
    (Pixmap. (as-file-handle file-handle)))
   ([width height pixmap-format]
-   (Pixmap. (int width) (int height) (pixmap-format/coerce pixmap-format))))
+   (Pixmap. (int width) (int height) (k->pixel-format pixmap-format))))
 
 (defn from-pixmap [pixmap]
   (Texture. (as-pixmap pixmap)))

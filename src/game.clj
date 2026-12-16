@@ -3,13 +3,11 @@
             [gdl.dev-menu :as dev-menu]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl]
-            [gdl.color :as color]
-            [gdl.colors :as colors]
+            [com.github.damn.gdl :as gdl :refer [float-bits
+                                                 ->Color]]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.pixmap-format :as pixmap-format]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]
@@ -2023,7 +2021,7 @@
               visible-tile-color))))))
 
 (defn- white-pixel-texture []
-  (let [pixmap (doto (gdl/pixmap 1 1 pixmap-format/RGBA8888)
+  (let [pixmap (doto (gdl/pixmap 1 1 :pixmap.format/rgba8888)
                  (gdl/pm-set-color! 1 1 1 1)
                  (gdl/draw-pixel! 0 0))
         texture (gdl/from-pixmap pixmap)]
@@ -2352,14 +2350,14 @@
             :when cell-atom
             :let [cell* @cell-atom]]
       (when (and show-cell-entities? (seq (:entities cell*)))
-        (filled-rect! x y 1 1 (color/float-bits 1 0 0 0.6)))
+        (filled-rect! x y 1 1 (float-bits 1 0 0 0.6)))
       (when (and show-cell-occupied? (seq (:occupied cell*)))
-        (filled-rect! x y 1 1 (color/float-bits 0 0 1 0.6)))
+        (filled-rect! x y 1 1 (float-bits 0 0 1 0.6)))
       (when-let [faction show-potential-field-colors?]
         (let [{:keys [distance]} (faction cell*)]
           (when distance
             (let [ratio (/ distance (factions-iterations faction))]
-              (filled-rect! x y 1 1 (color/float-bits ratio (- 1 ratio) ratio 0.6)))))))))
+              (filled-rect! x y 1 1 (float-bits ratio (- 1 ratio) ratio 0.6)))))))))
 
 (defn- draw-fn-grid [draw-line! leftx bottomy gridw gridh cellw cellh color-float-bits]
   (let [w (* (float gridw) (float cellw))
@@ -2389,7 +2387,7 @@
                   (+ 2 (int (gdl/world-height viewport)))
                   1
                   1
-                  (color/float-bits 1 1 1 0.8))))
+                  (float-bits 1 1 1 0.8))))
 
 (defn highlight-mouseover-tile
   [draw-rect! world-mouse-position grid]
@@ -2399,8 +2397,8 @@
     (when (and cell (#{:air :none} (:movement cell)))
       (draw-rect! x y 1 1
                   (case (:movement cell)
-                    :air (color/float-bits 1 1 0 0.5)
-                    :none (color/float-bits 1 0 0 0.5))))))
+                    :air (float-bits 1 1 0 0.5)
+                    :none (float-bits 1 0 0 0.5))))))
 
 (defn clickable-draw
   [v entity draw-text!]
@@ -2460,11 +2458,11 @@
   [entity draw-ellipse! with-line-width! player]
   (let [{:keys [entity/position entity/width entity/height entity/faction]} entity
         color (cond (= faction (enemy (:entity/faction player)))
-                    (color/float-bits 1 0 0 0.4)
+                    (float-bits 1 0 0 0.4)
                     (= faction (:entity/faction player))
-                    (color/float-bits 0 1 0 0.4)
+                    (float-bits 0 1 0 0.4)
                     :else
-                    (color/float-bits 1 1 1 0.4))]
+                    (float-bits 1 1 1 0.4))]
     (with-line-width! 5
       #(draw-ellipse! position
                       (/ width 2)
@@ -2482,16 +2480,16 @@
             unit-scale (get-unit-scale)
             height (* 5 unit-scale)
             border (* 1 unit-scale)]
-        (filled-rect! x y width height (color/float-bits 0 0 0 1))
+        (filled-rect! x y width height (float-bits 0 0 0 1))
         (filled-rect! (+ x border)
                       (+ y border)
                       (- (* width ratio) (* 2 border))
                       (- height (* 2 border))
                       (cond
-                        (> ratio 0.75) (color/float-bits 0 0.8 0 1)
-                        (> ratio 0.5) (color/float-bits 0 0.5 0 1)
-                        (> ratio 0.25) (color/float-bits 0.5 0.5 0 1)
-                        :else (color/float-bits 0.5 0 0 1)))))))
+                        (> ratio 0.75) (float-bits 0 0.8 0 1)
+                        (> ratio 0.5) (float-bits 0 0.5 0 1)
+                        (> ratio 0.25) (float-bits 0.5 0.5 0 1)
+                        :else (float-bits 0.5 0 0 1)))))))
 
 (defn string-effect-draw
   [v entity draw-text! get-unit-scale]
@@ -2507,7 +2505,7 @@
 
 (defn temp-modifier-draw
   [entity draw-filled-circle!]
-  (draw-filled-circle! (:entity/position entity) 0.5 (color/float-bits 0.5 0.5 0.5 0.4)))
+  (draw-filled-circle! (:entity/position entity) 0.5 (float-bits 0.5 0.5 0.5 0.4)))
 
 (defn npc-sleeping-draw
   [entity draw-text!]
@@ -2520,7 +2518,7 @@
 
 (defn stunned-draw
   [entity draw-circle!]
-  (draw-circle! (:entity/position entity) 0.5 (color/float-bits 1 1 1 0.6)))
+  (draw-circle! (:entity/position entity) 0.5 (float-bits 1 1 1 0.6)))
 
 (defn- draw-entity-rectangle!
   [draw-rect! entity color-float-bits]
@@ -2541,8 +2539,8 @@
       (draw-entity-rectangle! draw-rect!
                               entity
                               (if (:entity/collides? entity)
-                                (color/float-bits 1 1 1 1)
-                                (color/float-bits 0.5 0.5 0.5 1))))
+                                (float-bits 1 1 1 1)
+                                (float-bits 0.5 0.5 0.5 1))))
     (doseq [[k v] entity
             :when (get render-layer k)]
       (draw-component! k v entity))))
@@ -2701,7 +2699,7 @@
                                   :start (:entity/position source*)
                                   :end (:entity/position @target)
                                   :duration 0.05
-                                  :color (color/float-bits 1 0 0 0.75)
+                                  :color (float-bits 1 0 0 0.75)
                                   :thick? true}
                                  create-timer)]
                     (applicable-effect-txs {:effect/source source
@@ -2728,7 +2726,7 @@
                           :start (start-point body target-body)
                           :end (:entity/position target-body)
                           :duration 0.05
-                          :color (color/float-bits 1 0 0 0.75)
+                          :color (float-bits 1 0 0 0.75)
                           :thick? true}
                          create-timer)]
             (applicable-effect-txs effect-ctx entity-effects))
@@ -2885,12 +2883,12 @@
              (float (/ (:entity/height entity) 2))
              (float 0.15))
         center [x (+ y radius)]]
-    (draw-filled-circle! center radius (color/float-bits 1 1 1 0.125))
+    (draw-filled-circle! center radius (float-bits 1 1 1 0.125))
     (draw-sector! center
                   radius
                   (math/to-radians 90)
                   (math/to-radians (* (float action-counter-ratio) 360))
-                  (color/float-bits 1 1 1 0.5))
+                  (float-bits 1 1 1 0.5))
     (draw-tx-rg! image [(- (float x) radius) y] {})
     (doseq [[k v] effects]
       (case k
@@ -2900,7 +2898,7 @@
           (doseq [target* (map deref (affected-targets active-entities line-of-sight? source*))]
             (draw-line! (:entity/position source*)
                         (:entity/position target*)
-                        (color/float-bits 1 0 0 0.5))))
+                        (float-bits 1 0 0 0.5))))
 
         :effects/target-entity
         (when-let [target (:effect/target effect-ctx)]
@@ -2911,8 +2909,8 @@
             (draw-line! (start-point body target-body)
                         (end-point body target-body maxrange)
                         (if (in-range? body target-body maxrange)
-                          (color/float-bits 1 0 0 0.5)
-                          (color/float-bits 1 1 0 0.5)))))
+                          (float-bits 1 0 0 0.5)
+                          (float-bits 1 1 0 0.5)))))
 
         nil))))
 
@@ -4379,16 +4377,16 @@
 (def slot->drawable (fn [slot]
                       (doto (texture-region-drawable/create (slot->texture-region* slot))
                         (texture-region-drawable/set-min-size! inventory-cell-size inventory-cell-size)
-                        (texture-region-drawable/tint (color/create 1 1 1 0.4)))))
+                        (texture-region-drawable/tint (->Color 1 1 1 0.4)))))
 
 (def draw-cell-rect! (fn [x y mouseover? cell]
-                       (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (color/float-bits 0.5 0.5 0.5 1))
+                       (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (float-bits 0.5 0.5 0.5 1))
                        (let [player-entity @(player-eid)]
                          (when (and mouseover? (:entity/item-on-cursor player-entity))
                            (let [item (:entity/item-on-cursor player-entity)
                                  color (if (valid-slot? cell item)
-                                         (color/float-bits 0 0.6 0 0.8)
-                                         (color/float-bits 0.6 0 0 0.8))]
+                                         (float-bits 0 0.6 0 0.8)
+                                         (float-bits 0.6 0 0 0.8))]
                              (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
 
 (def on-click-cell (fn [_event cell]
@@ -4469,9 +4467,9 @@
                                             :light-position (let [pos (gdl/position (gdl/vp-camera *viewport*))]
                                                               [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
                                             :see-all-tiles? false
-                                            :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)
-                                            :visible-tile-color (color/float-bits 1 1 1 1)
-                                            :invisible-tile-color (color/float-bits 0 0 0 1)})
+                                            :explored-tile-color (float-bits 0.5 0.5 0.5 1)
+                                            :visible-tile-color (float-bits 1 1 1 1)
+                                            :invisible-tile-color (float-bits 0 0 0 1)})
                                          world-unit-scale)))
 
 (def draw-with-world-unit-scale! #(draw-world-unit-scale! with-line-width!
@@ -4480,7 +4478,7 @@
                                                           (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*))))
 
 (defn create! []
-  (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
+  (gdl/colors! "PRETTY_NAME" (->Color 0.84 0.8 0.52 1))
   (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
   (set! *batch* (gdl/sprite-batch))
   (set! *textures* (create-textures internal {:folder "resources/"

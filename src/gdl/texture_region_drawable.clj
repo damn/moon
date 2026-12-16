@@ -1,7 +1,6 @@
 (ns gdl.texture-region-drawable
   (:import (com.badlogic.gdx.scenes.scene2d.utils TextureRegionDrawable))
-  (:require [gdl.color :as color]
-            [com.github.damn.gdl :as gdl]))
+  (:require [com.github.damn.gdl :as gdl :refer [as-color]]))
 
 (defn create [texture-region]
   (TextureRegionDrawable. (gdl/as-region texture-region)))
@@ -11,4 +10,4 @@
 
 (defn tint
   [^TextureRegionDrawable drawable color]
-  (.tint drawable (color/coerce color)))
+  (.tint drawable (as-color color)))

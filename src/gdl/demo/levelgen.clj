@@ -11,7 +11,6 @@
                           camera-view-bounds]]
             [clojure.java.io :as io]
             [clojure.edn :as edn]
-            [gdl.color :as color]
             [gdl.change-listener :as change-listener]
             [gdl.input :as input]
             [gdl.input-keys :as keys]
@@ -21,7 +20,7 @@
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.stage :as stage]
-            [com.github.damn.gdl :as gdl]
+            [com.github.damn.gdl :as gdl :refer [float-bits white]]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
@@ -33,7 +32,7 @@
 
 (def world-height (* 900 world-unit-scale))
 
-(def tiled-map-color-setter (constantly (color/float-bits color/white)))
+(def tiled-map-color-setter (constantly (float-bits white)))
 
 (def skin-path "skin/uiskin.json")
 
