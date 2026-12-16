@@ -1,12 +1,12 @@
 (ns gdl.window
   (:refer-clojure :exclude [class])
   (:import (com.badlogic.gdx.scenes.scene2d.ui Window))
-  (:require [gdl.skin :as skin]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (def class Window)
 
 (defn create [^String title skin]
-  (Window. title (skin/coerce skin)))
+  (Window. title (gdl/as-skin skin)))
 
 (defn title-table [^Window window]
   (.getTitleTable window))

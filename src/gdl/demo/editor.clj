@@ -9,8 +9,6 @@
                           malli-schema
                           create-textures]]
             [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.audio :as audio]
-            [gdl.file-handle :as file-handle]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl]
@@ -19,10 +17,7 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.texture-region :as texture-region]
-            [gdl.pixmap :as pixmap]
             [gdl.pixmap-format :as pixmap-format]
-            [gdl.texture :as texture]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]
@@ -41,7 +36,6 @@
             [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.touchable :as touchable]
-            [gdl.button-group :as button-group]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]
@@ -49,7 +43,6 @@
             [gdl.image-button :as image-button]
             [gdl.label :as label]
             [gdl.select-box :as select-box]
-            [gdl.skin :as skin]
             [gdl.stack :as stack]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
@@ -179,8 +172,8 @@
           (run! #(group/add-actor! stack %)
                 [(doto (image-button/create
                          (doto (texture-region-drawable/create texture-region)
-                           (texture-region-drawable/set-min-size! (* image-scale (texture-region/region-width texture-region))
-                                                                  (* image-scale (texture-region/region-height texture-region)))))
+                           (texture-region-drawable/set-min-size! (* image-scale (gdl/region-width texture-region))
+                                                                  (* image-scale (gdl/region-height texture-region)))))
                    (gdl/add-listener! (change-listener/create
                                           (fn [event actor]
                                             (clicked-id-fn actor (:property/id property)))))
@@ -210,8 +203,8 @@
 (defn scaled-image-button [texture-region scale]
   (image-button/create
    (doto (texture-region-drawable/create texture-region)
-     (texture-region-drawable/set-min-size! (* scale (texture-region/region-width texture-region))
-                                            (* scale (texture-region/region-height texture-region))))))
+     (texture-region-drawable/set-min-size! (* scale (gdl/region-width texture-region))
+                                            (* scale (gdl/region-height texture-region))))))
 
 (defn create-image-widget [image get-texture-region]
   (scaled-image-button (get-texture-region image) 2))
@@ -806,12 +799,12 @@
     {:create!
      (fn []
        (let [batch (gdl/sprite-batch)]
-         (reset! skin (skin/create (gdl/internal (gdl/files) (:skin editor-config))))
-         (gdl/set-markup-enabled! (gdl/data (skin/font @skin "default-font")) true)
+         (reset! skin (gdl/skin (gdl/internal (gdl/files) (:skin editor-config))))
+         (gdl/set-markup-enabled! (gdl/data (gdl/get-font @skin "default-font")) true)
          (reset! editor-stage (gdl/stage (gdl/viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (audio/new-sound (gdl/audio) (gdl/internal (gdl/files) path))])))
+                                [path (gdl/new-sound (gdl/audio) (gdl/internal (gdl/files) path))])))
          (reset! textures (create-textures #(gdl/internal (gdl/files) %) 
                                            (:textures editor-config)))
          (input/set-input-processor! (gdl/input) @editor-stage)

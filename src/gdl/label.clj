@@ -1,9 +1,9 @@
 (ns gdl.label
   (:import (com.badlogic.gdx.scenes.scene2d.ui Label))
-  (:require [gdl.skin :as skin]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (defn create [^String text skin]
-  (Label. text (skin/coerce skin)))
+  (Label. text (gdl/as-skin skin)))
 
 (defn set-text!
   [^Label label ^String text]

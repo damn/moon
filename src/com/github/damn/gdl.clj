@@ -1,27 +1,117 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
-           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
+           (com.badlogic.gdx.files FileHandle)
+           (com.badlogic.gdx.graphics Camera OrthographicCamera Pixmap Texture Texture$TextureFilter)
+           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-           (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
-           (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
+           (com.badlogic.gdx.scenes.scene2d Actor EventListener Group Stage)
+           (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table)
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:refer-clojure :exclude [name])
-  (:require [gdl.audio :as audio]
-            [gdl.button-group :as button-group]
-            [gdl.event-listener :as event-listener]
-            [gdl.file-handle :as file-handle]
-            [gdl.group :as group]
+  (:require [gdl.group :as group]
             [gdl.matrix4 :as matrix4]
-            [gdl.skin :as skin]
             [gdl.stage :as stage]
             [gdl.table :as table]
-            [gdl.texture :as texture]
-            [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
+            [gdl.pixmap-format :as pixmap-format]
             [gdl.vector2 :as vector2]))
+
+(defn as-file-handle ^FileHandle [x]
+  x)
+
+(defn texture [file-handle]
+  (Texture. (as-file-handle file-handle)))
+
+(defn as-pixmap ^Pixmap [x]
+  x)
+
+(defn pm-set-color!
+  [^Pixmap pixmap r g b a]
+  (.setColor pixmap (float r) (float g) (float b) (float a)))
+
+(defn draw-pixel!
+  [^Pixmap pixmap x y]
+  (.drawPixel pixmap (int x) (int y)))
+
+(defn pixmap
+  ([file-handle]
+   (Pixmap. (as-file-handle file-handle)))
+  ([width height pixmap-format]
+   (Pixmap. (int width) (int height) (pixmap-format/coerce pixmap-format))))
+
+(defn from-pixmap [pixmap]
+  (Texture. (as-pixmap pixmap)))
+
+(defn as-texture ^Texture [x]
+  x)
+
+(defn as-region ^TextureRegion [x]
+  x)
+
+(defn texture-region
+  ([texture]
+   (TextureRegion. (as-texture texture)))
+  ([texture x y w h]
+   (TextureRegion. (as-texture texture) (int x) (int y) (int w) (int h))))
+
+(defn get-texture [^TextureRegion texture-region]
+  (.getTexture texture-region))
+
+(defn region-width
+  [^TextureRegion texture-region]
+  (.getRegionWidth texture-region))
+
+(defn region-height
+  [^TextureRegion texture-region]
+  (.getRegionHeight texture-region))
+
+(defn u [^TextureRegion texture-region]
+  (.getU texture-region))
+
+(defn v [^TextureRegion texture-region]
+  (.getV texture-region))
+
+(defn u2 [^TextureRegion texture-region]
+  (.getU2 texture-region))
+
+(defn v2 [^TextureRegion texture-region]
+  (.getV2 texture-region))
+
+(defn skin
+  [file-handle]
+  (Skin. (as-file-handle file-handle)))
+
+(defn get-font [^Skin skin name]
+  (.getFont skin name))
+
+(defn as-skin ^Skin [x]
+  x)
+
+(defn fh-list
+  [^FileHandle handle]
+  (.list handle))
+
+(defn directory?
+  [^FileHandle handle]
+  (.isDirectory handle))
+
+(defn fh-extension
+  [^FileHandle handle]
+  (.extension handle))
+
+(defn fh-path
+  [^FileHandle handle]
+  (.path handle))
+
+(defn as-event-listener ^EventListener [x]
+  x)
+
+(defprotocol PButtonGroup
+  (bg-add! [button-group button])
+  (bg-remove! [button-group button])
+  (bg-checked [button-group]))
 
 (defprotocol PActor
   (get-width [actor])
@@ -147,7 +237,6 @@
 (defn group []
   (Group.))
 
-
 (defn actor-coerce ^Actor [x]
   x)
 
@@ -163,7 +252,7 @@
     (.clearChildren group)))
 
 (defn scroll-pane [actor skin]
-  (ScrollPane. (actor-coerce actor) (skin/coerce skin)))
+  (ScrollPane. (actor-coerce actor) (as-skin skin)))
 
 (defn batch-coerce ^Batch [x]
   x)
@@ -232,7 +321,7 @@
     (.getStage actor))
   (add-listener!
     [actor listener]
-    (.addListener actor (event-listener/coerce listener)))
+    (.addListener actor (as-event-listener listener)))
   (remove! [actor]
     (.remove actor))
   (set-touchable!
@@ -284,10 +373,13 @@
   (set-use-integer-positions! [font v]
     (.setUseIntegerPositions font v)))
 
+(defprotocol PAudio
+  (new-sound [_ file-handle]))
+
 (extend-type Audio
-  audio/Audio
+  PAudio
   (new-sound [audio file-handle]
-    (.newSound audio (file-handle/coerce file-handle))))
+    (.newSound audio (as-file-handle file-handle))))
 
 (extend-type SpriteBatch
   PBatch
@@ -303,12 +395,12 @@
     (.setProjectionMatrix batch (matrix4/coerce matrix)))
   (draw
     ([batch texture verts offset count]
-     (.draw batch (texture/coerce texture) ^floats verts (int offset) (int count)))
+     (.draw batch (as-texture texture) ^floats verts (int offset) (int count)))
     ([batch texture-region x y w h]
-     (.draw batch (texture-region/coerce texture-region) (float x) (float y) (float w) (float h)))
+     (.draw batch (as-region texture-region) (float x) (float y) (float w) (float h)))
     ([batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]
      (.draw batch
-            (texture-region/coerce texture-region)
+            (as-region texture-region)
             (float x)
             (float y)
             (float origin-x)
@@ -346,19 +438,19 @@
   x)
 
 (extend-type ButtonGroup
-  button-group/ButtonGroup
-  (add! [button-group button]
+  PButtonGroup
+  (bg-add! [button-group button]
     (.add button-group (coerce-button button)))
-  (remove! [button-group button]
+  (bg-remove! [button-group button]
     (.remove button-group (coerce-button button)))
-  (checked [button-group]
+  (bg-checked [button-group]
     (.getChecked button-group)))
 
 (defn button? [x]
   (instance? Button x))
 
 (defn free-type-font-generator [file-handle]
-  (FreeTypeFontGenerator. (file-handle/coerce file-handle)))
+  (FreeTypeFontGenerator. (as-file-handle file-handle)))
 
 (defn font-parameter []
   (FreeTypeFontGenerator$FreeTypeFontParameter.))

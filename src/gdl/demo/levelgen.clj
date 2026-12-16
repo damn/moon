@@ -22,7 +22,6 @@
             [gdl.map-properties :as map-properties]
             [gdl.stage :as stage]
             [com.github.damn.gdl :as gdl]
-            [gdl.skin :as skin]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
@@ -104,7 +103,7 @@
 
 (defn create! []
   (set! *batch* (gdl/sprite-batch))
-  (set! *skin* (skin/create (gdl/internal (gdl/files) skin-path)))
+  (set! *skin* (gdl/skin (gdl/internal (gdl/files) skin-path)))
   (set! *textures* (create-textures #(gdl/internal (gdl/files) %)
                                     {:folder "resources/"
                                      :extensions #{"png" "bmp"}}))

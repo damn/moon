@@ -1,8 +1,6 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.audio :as audio]
             [gdl.dev-menu :as dev-menu]
-            [gdl.file-handle :as file-handle]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl]
@@ -11,10 +9,7 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.texture-region :as texture-region]
-            [gdl.pixmap :as pixmap]
             [gdl.pixmap-format :as pixmap-format]
-            [gdl.texture :as texture]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]
@@ -33,7 +28,6 @@
             [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.touchable :as touchable]
-            [gdl.button-group :as button-group]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]
@@ -41,7 +35,6 @@
             [gdl.image-button :as image-button]
             [gdl.label :as label]
             [gdl.select-box :as select-box]
-            [gdl.skin :as skin]
             [gdl.stack :as stack]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
@@ -74,7 +67,7 @@
   (gdl/internal (gdl/files) path))
 
 (defn new-sound [file-handle]
-  (audio/new-sound (gdl/audio) file-handle))
+  (gdl/new-sound (gdl/audio) file-handle))
 
 (defn new-cursor [pixmap hotspot-x hotspot-y]
   (graphics/new-cursor (gdl/graphics) pixmap hotspot-x hotspot-y))
@@ -381,12 +374,12 @@
   (let [region (tiled-map-tile/texture-region tile)
         x1 (+ x (* (tiled-map-tile/offset-x tile) unit-scale))
         y1 (+ y (* (tiled-map-tile/offset-y tile) unit-scale))
-        x2 (+ x1 (* (texture-region/region-width region) unit-scale))
-        y2 (+ y1 (* (texture-region/region-height region) unit-scale))
-        u1 (texture-region/u region)
-        v1 (texture-region/v2 region)
-        u2 (texture-region/u2 region)
-        v2 (texture-region/v region)
+        x2 (+ x1 (* (gdl/region-width region) unit-scale))
+        y2 (+ y1 (* (gdl/region-height region) unit-scale))
+        u1 (gdl/u region)
+        v1 (gdl/v2 region)
+        u2 (gdl/u2 region)
+        v2 (gdl/v region)
         color11 (float (color-setter batch-color x1 y1))
         color12 (float (color-setter batch-color x1 y2))
         color22 (float (color-setter batch-color x2 y2))
@@ -412,7 +405,7 @@
     (aset-float verts gdl/U4 u2)
     (aset-float verts gdl/V4 v1)
     (gdl/draw batch
-                (texture-region/texture region)
+                (gdl/get-texture region)
                 verts
                 0
                 num-vertices)))
@@ -500,16 +493,16 @@
                       world-unit-scale)))
 
 (defn- recursively-search [handle extensions]
-  (loop [[handle & remaining] (file-handle/list handle)
+  (loop [[handle & remaining] (gdl/fh-list handle)
          result []]
     (cond (nil? handle)
           result
 
-          (file-handle/directory? handle)
-          (recur (concat remaining (file-handle/list handle)) result)
+          (gdl/directory? handle)
+          (recur (concat remaining (gdl/fh-list handle)) result)
 
-          (extensions (file-handle/extension handle))
-          (recur remaining (conj result (file-handle/path handle)))
+          (extensions (gdl/fh-extension handle))
+          (recur remaining (conj result (gdl/fh-path handle)))
 
           :else
           (recur remaining result))))
@@ -519,7 +512,7 @@
   (into {}
         (for [path (->> (recursively-search (internal folder) extensions)
                         (map #(str/replace-first % folder "")))]
-          [path (texture/create (internal path))])))
+          [path (gdl/texture (internal path))])))
 
 (defn safe-get [m k]
   (assert (contains? m k) (str "Cannot find key " (pr-str k)))
@@ -529,8 +522,8 @@
   (assert file)
   (let [texture (safe-get textures file)]
     (if-let [[x y w h] bounds]
-      (texture-region/create texture x y w h)
-      (texture-region/create texture))))
+      (gdl/texture-region texture x y w h)
+      (gdl/texture-region texture))))
 
 (defn timer-increment [timer duration]
   (update timer :stop-time + duration))
@@ -1302,7 +1295,7 @@
                       (memoize
                        (fn [& {:keys [sprite-idx movement]}]
                          {:pre [#{"all" "air" "none"} movement]}
-                         (let [texture-region (texture-region/create texture
+                         (let [texture-region (gdl/texture-region texture
                                                                      (* (sprite-idx 0) tile-size)
                                                                      (* (sprite-idx 1) tile-size)
                                                                      tile-size
@@ -1450,12 +1443,12 @@
         button-group (gdl/user-object horizontal-group)
         button (doto (image-button/create
                       (doto (texture-region-drawable/create texture-region)
-                        (texture-region-drawable/set-min-size! (* scale (texture-region/region-width texture-region))
-                                                               (* scale (texture-region/region-height texture-region)))))
+                        (texture-region-drawable/set-min-size! (* scale (gdl/region-width texture-region))
+                                                               (* scale (gdl/region-height texture-region)))))
                  (gdl/add-listener! (text-tooltip/create tooltip-text skin))
                  (gdl/set-user-object! skill-id))]
     (group/add-actor! horizontal-group button)
-    (button-group/add! button-group button)
+    (gdl/bg-add! button-group button)
     nil))
 
 #_(defn remove-skill!
@@ -1464,7 +1457,7 @@
         button-group (gdl/user-object horizontal-group)
         button (get horizontal-group skill-id)]
     (gdl/remove! button)
-    (button-group/remove! button-group button)
+    (gdl/bg-remove! button-group button)
     nil))
 
 (defn inventory-window-remove-item!* [inventory-window cell]
@@ -2031,10 +2024,10 @@
               visible-tile-color))))))
 
 (defn- white-pixel-texture []
-  (let [pixmap (doto (pixmap/create 1 1 pixmap-format/RGBA8888)
-                 (pixmap/set-color! 1 1 1 1)
-                 (pixmap/draw-pixel! 0 0))
-        texture (texture/from-pixmap pixmap)]
+  (let [pixmap (doto (gdl/pixmap 1 1 pixmap-format/RGBA8888)
+                 (gdl/pm-set-color! 1 1 1 1)
+                 (gdl/draw-pixel! 0 0))
+        texture (gdl/from-pixmap pixmap)]
     (gdl/dispose! pixmap)
     texture))
 
@@ -2068,8 +2061,8 @@
     (gdl/set-scale! font-data old-scale)))
 
 (defn- draw-texture-region! [batch unit-scale texture-region [x y] & {:keys [center? rotation]}]
-  (let [[w h] (let [dimensions [(texture-region/region-width texture-region)
-                                (texture-region/region-height texture-region)]]
+  (let [[w h] (let [dimensions [(gdl/region-width texture-region)
+                                (gdl/region-height texture-region)]]
                 (if (= unit-scale 1)
                   dimensions
                   (mapv (comp float (partial * unit-scale))
@@ -2237,9 +2230,9 @@
                                  :already-hit-bodies #{}}})
 
 (defn create-skin! [file-handle]
-  (let [s (skin/create file-handle)]
+  (let [s (gdl/skin file-handle)]
     (gdl/set-markup-enabled!
-     (gdl/data (skin/font s "default-font"))
+     (gdl/data (gdl/get-font s "default-font"))
      true)
     s))
 
@@ -3091,7 +3084,7 @@
 (defn selected-skill [action-bar]
   (let [horizontal-group (group/find-actor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (gdl/user-object horizontal-group)]
-    (when-let [skill-button (button-group/checked button-group)]
+    (when-let [skill-button (gdl/bg-checked button-group)]
       (gdl/user-object skill-button))))
 
 (defn validate-hum [schema value]
@@ -4495,7 +4488,7 @@
                                               :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
-  (set! *shape-drawer* (shape-drawer/create *batch* (texture-region/create *shape-drawer-texture* 1 0 1 1)))
+  (set! *shape-drawer* (shape-drawer/create *batch* (gdl/texture-region *shape-drawer-texture* 1 0 1 1)))
   (set! *skin* (create-skin! (internal "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
@@ -4504,7 +4497,7 @@
   (set! *stage* (gdl/stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
-                                 (let [pixmap (pixmap/create (internal path))
+                                 (let [pixmap (gdl/pixmap (internal path))
                                        cursor (new-cursor pixmap hotspot-x hotspot-y)]
                                    (gdl/dispose! pixmap)
                                    cursor))))

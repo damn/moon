@@ -1,9 +1,9 @@
 (ns gdl.text-field
   (:import (com.badlogic.gdx.scenes.scene2d.ui TextField))
-  (:require [gdl.skin :as skin]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (defn create [^String text skin]
-  (TextField. text (skin/coerce skin)))
+  (TextField. text (gdl/as-skin skin)))
 
 (defn text
   [^TextField text-field]

@@ -1,9 +1,9 @@
 (ns gdl.select-box
   (:import (com.badlogic.gdx.scenes.scene2d.ui SelectBox))
-  (:require [gdl.skin :as skin]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (defn create [skin]
-  (SelectBox. (skin/coerce skin)))
+  (SelectBox. (gdl/as-skin skin)))
 
 (defn set-items!
   "Set the backing Array that makes up the choices available in the SelectBox"

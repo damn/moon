@@ -1,9 +1,9 @@
 (ns gdl.check-box
   (:import (com.badlogic.gdx.scenes.scene2d.ui CheckBox))
-  (:require [gdl.skin :as skin]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (defn create [^String text skin]
-  (CheckBox. text (skin/coerce skin)))
+  (CheckBox. text (gdl/as-skin skin)))
 
 (defn checked? [^CheckBox check-box]
   (.isChecked check-box))
