@@ -5,6 +5,9 @@
             [gdl.touchable :as touchable]
             [gdl.vector2 :as vector2]))
 
+(defn coerce ^Actor [x]
+  x)
+
 (defn create [{:keys [act! draw!]}]
   (proxy [Actor] []
     (act [delta]

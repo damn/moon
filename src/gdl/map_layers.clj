@@ -1,14 +1,12 @@
 (ns gdl.map-layers
-  "Ordered list of map layer instances owned by a map"
-  (:import (com.badlogic.gdx.maps MapLayer MapLayers))
-  (:refer-clojure :exclude [get]))
+  (:import (com.badlogic.gdx.maps MapLayers))
+  (:refer-clojure :exclude [get])
+  (:require [gdl.map-layer :as map-layer]))
 
 (defn get
-  "Returns the MapLayer at the specified index"
   [^MapLayers map-layers ^String layer-name]
   (.get map-layers layer-name))
 
 (defn add!
-  "- `layer`: layer to be added to the set"
-  [^MapLayers map-layers ^MapLayer layer]
-  (.add map-layers layer))
+  [^MapLayers map-layers layer]
+  (.add map-layers (map-layer/coerce layer)))

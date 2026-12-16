@@ -1,6 +1,6 @@
 (ns gdl.text-button
-  "A button with a child [[clojure.com.badlogic.gdx.scenes.scene2d.ui.label]] to display text."
-  (:import (com.badlogic.gdx.scenes.scene2d.ui Skin TextButton)))
+  (:import (com.badlogic.gdx.scenes.scene2d.ui TextButton))
+  (:require [gdl.skin :as skin]))
 
-(defn create [^String text ^Skin skin]
-  (TextButton. text skin))
+(defn create [^String text skin]
+  (TextButton. text (skin/coerce skin)))

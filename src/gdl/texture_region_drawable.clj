@@ -1,16 +1,14 @@
 (ns gdl.texture-region-drawable
-  "Drawable for a [[clojure.com.badlogic.gdx.graphics.g2d.texture-region]]."
-  (:import (com.badlogic.gdx.graphics Color)
-           (com.badlogic.gdx.graphics.g2d TextureRegion)
-           (com.badlogic.gdx.scenes.scene2d.utils TextureRegionDrawable)))
+  (:import (com.badlogic.gdx.scenes.scene2d.utils TextureRegionDrawable))
+  (:require [gdl.color :as color]
+            [gdl.texture-region :as texture-region]))
 
-(defn create [^TextureRegion texture-region]
-  (TextureRegionDrawable. texture-region))
+(defn create [texture-region]
+  (TextureRegionDrawable. (texture-region/coerce texture-region)))
 
 (defn set-min-size! [^TextureRegionDrawable drawable width height]
   (.setMinSize drawable width height))
 
 (defn tint
-  "Creates a new drawable that renders the same as this drawable tinted the specified color."
-  [^TextureRegionDrawable drawable ^Color color]
-  (.tint drawable color))
+  [^TextureRegionDrawable drawable color]
+  (.tint drawable (color/coerce color)))

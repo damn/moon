@@ -1,5 +1,4 @@
 (ns gdl.input-keys
-  "Keys."
   (:import (com.badlogic.gdx Input$Keys)))
 
 (def A Input$Keys/A)
