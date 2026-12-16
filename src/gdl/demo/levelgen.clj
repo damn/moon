@@ -83,12 +83,6 @@
 (def ^:dynamic *tiled-map*)
 (def ^:dynamic *stage*)
 
-(defn- text-button [label on-click!]
-  (doto (text-button/create label *skin*)
-    (actor/add-listener! (change-listener/create
-                           (fn [_event _actor]
-                             (on-click!))))))
-
 (defn fit-to-size! [camera width height]
   (let [pos (camera/position camera)
         px (float (/ width 2))
@@ -128,18 +122,19 @@
                                         world-height
                                         (doto (camera/create)
                                           (camera/set-to-ortho! false
-                                                                             world-width
-                                                                             world-height))))
+                                                                world-width
+                                                                world-height))))
   (set! *stage* (doto (stage/create (fit-viewport/create 1440 900) *batch*)
                   (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
                                       (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                                 ["UF Caves" create-uf-caves]
                                                                 ["Modules" create-modules-level]]]
-                                        (table/add! window (text-button (str "Generate " label)
-                                                                        (fn []
-                                                                          (disposable/dispose! *tiled-map*)
-                                                                          (set! *tiled-map* (generate-level level-fn))
-                                                                          (adjust-camera!))))
+                                        (table/add! window (doto (text-button/create (str "Generate " label) *skin*)
+                                                             (actor/add-listener! (change-listener/create
+                                                                                    (fn [_event _actor]
+                                                                                      (disposable/dispose! *tiled-map*)
+                                                                                      (set! *tiled-map* (generate-level level-fn))
+                                                                                      (adjust-camera!))))))
                                         (table/row! window))
                                       (layout/pack! window)
                                       window))))
