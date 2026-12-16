@@ -4155,16 +4155,20 @@
 (defn timer-stopped*? [timer]
   (timer-stopped? timer @elapsed-time))
 
+(def id-counter (atom 0))
+
+(defn generate-id!* []
+  (swap! id-counter inc))
+
+(def raycaster (atom nil))
+(def init-raycaster! #(reset! raycaster (create-raycaster %)))
+
 (defn game-listener 
   []
   (let [key-just-pressed-checks! (fn [key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!]
                                    (key-just-pressed-checks! key-just-pressed? {(:close-windows-key controls) close-windows!
                                                                                 (:toggle-inventory controls) toggle-inventory-visible!
                                                                                 (:toggle-entity-info controls) toggle-entity-info!}))
-
-        id-counter (atom 0)
-        generate-id!* #(swap! id-counter inc)
-
         create-entity-state (fn [[k v] entity]
                               ((safe-get (safe-get entity-states k) :create) v entity create-timer*))
         entity-state-exit! (fn [eid old-state-obj]
@@ -4173,9 +4177,6 @@
                        (apply tx-event-txs* create-entity-state entity-state-exit! params))
         kill-txs (fn [eid]
                    (kill-txs* tx-event-txs eid))
-
-        raycaster (atom nil)
-        init-raycaster! #(reset! raycaster (create-raycaster %))
         line-of-sight?* (fn [source target]
                          (line-of-sight? @raycaster source target))
         ray-blocked?* (fn [start end]
