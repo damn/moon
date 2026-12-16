@@ -12,6 +12,9 @@
             [gdl.color :as color]
             [gdl.colors :as colors]
             [gdl.batch :as batch]
+            [gdl.input :as input]
+            [gdl.input-buttons :as buttons]
+            [gdl.input-keys :as keys]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
@@ -79,7 +82,6 @@
             [clojure.pprint :as pprint]
             [clojure.set :as set]
             [clojure.string :as str]
-            [game.input :as input]
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm]))
@@ -98,10 +100,12 @@
               :op/mult (* base-value (inc (/ value 100)))))
           base-value
           (sort-ops ops)))
+
 (defn mods-get-value [base-value modifiers modifier-k]
   {:pre [(= "modifier" (namespace modifier-k))]}
   (apply-ops (modifier-k modifiers)
              base-value))
+
 (defn mods-format-text
   [mods]
   (when (seq mods)
@@ -121,6 +125,7 @@
                                                (str/capitalize (name k)))))
                                       (sort-ops modifier-ops))))
                     mods))))
+
 (def val-max-schema
   (m/schema
    [:and
@@ -129,6 +134,7 @@
                       (when (< mx v)
                         (format "Expected max (%d) to be smaller than val (%d)" v mx)))}
      (fn [[^int a ^int b]] (<= a b))]]))
+
 (defn- valid-val-max? [val-max]
   (m/validate val-max-schema val-max))
 
@@ -3144,10 +3150,10 @@
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
 (defn- movement-vector [key-pressed?]
-  (let [r (when (key-pressed? :keys/d) [1  0])
-        l (when (key-pressed? :keys/a) [-1 0])
-        u (when (key-pressed? :keys/w) [0  1])
-        d (when (key-pressed? :keys/s) [0 -1])]
+  (let [r (when (key-pressed? keys/d) [1  0])
+        l (when (key-pressed? keys/a) [-1 0])
+        u (when (key-pressed? keys/w) [0  1])
+        d (when (key-pressed? keys/s) [0 -1])]
     (when (or r l u d)
       (let [v (v2-normalise (reduce #(mapv + %1 %2) [0 0] (remove nil? [r l u d])))]
         (when (pos? (v2-length v))
@@ -3551,7 +3557,7 @@
     :player-idle
     (if-let [move-v (movement-vector key-pressed?)]
       (tx-event-txs player-eid :movement-input move-v)
-      (when (button-just-pressed? :buttons/left)
+      (when (button-just-pressed? buttons/left)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
@@ -4568,25 +4574,25 @@
                                                     tiled-map-color-setter
                                                     world-unit-scale)
                                    (batch/end batch)
-                                   (doseq [[k f] {:keys/minus (fn [camera]
+                                   (doseq [[k f] {keys/minus (fn [camera]
                                                                 (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
                                                                 (orthographic-camera/update! camera))
-                                                  :keys/equals (fn [camera]
+                                                  keys/equals (fn [camera]
                                                                  (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
                                                                  (orthographic-camera/update! camera))
-                                                  :keys/left (fn [camera]
+                                                  keys/left (fn [camera]
                                                                (let [pos (orthographic-camera/position camera)]
                                                                  (vector3/set-x! pos (- (vector3/x pos) 1))
                                                                  (orthographic-camera/update! camera)))
-                                                  :keys/right (fn [camera]
+                                                  keys/right (fn [camera]
                                                                 (let [pos (orthographic-camera/position camera)]
                                                                   (vector3/set-x! pos (+ (vector3/x pos) 1))
                                                                   (orthographic-camera/update! camera)))
-                                                  :keys/up (fn [camera]
+                                                  keys/up (fn [camera]
                                                              (let [pos (orthographic-camera/position camera)]
                                                                (vector3/set-y! pos (+ (vector3/y pos) 1))
                                                                (orthographic-camera/update! camera)))
-                                                  :keys/down (fn [camera]
+                                                  keys/down (fn [camera]
                                                                (let [pos (orthographic-camera/position camera)]
                                                                  (vector3/set-y! pos (- (vector3/y pos) 1))
                                                                  (orthographic-camera/update! camera)))}]
@@ -5316,7 +5322,7 @@
                                    (group/add-actor! window (actor/create
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (input/key-just-pressed? (state/input) :keys/enter)
+                                                                 (when (input/key-just-pressed? (state/input) keys/enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -5387,7 +5393,7 @@
      :new-cursor (fn [pixmap hotspot-x hotspot-y]
                    (graphics/new-cursor graphics pixmap hotspot-x hotspot-y))
      :set-input-processor! (fn [processor]
-                             (input/set-processor! input processor))
+                             (input/set-input-processor! input processor))
      :clear-screen! (fn [r g b a]
                       (screen-utils/clear r g b a))
      :get-input-position (fn []
@@ -5484,7 +5490,7 @@
 
      :render!
      (fn [{:keys [clear-screen! key-just-pressed?]}]
-       (when (key-just-pressed? :keys/u)
+       (when (key-just-pressed? keys/u)
          (swap! unit-scale #(if (== ^double % 1.0)
                               world-unit-scale
                               1.0)))
@@ -5832,13 +5838,13 @@
                                          ; should transcations be self contained ? or systems no intermediary wrong state?
                                          ;:player-item-on-cursor true
                                          }
-                    :controls {:zoom-in :keys/minus
-                               :zoom-out :keys/equals
-                               :unpause-once :keys/p
-                               :unpause-continously :keys/space
-                               :close-windows-key :keys/escape
-                               :toggle-inventory :keys/i
-                               :toggle-entity-info :keys/e}
+                    :controls {:zoom-in keys/minus
+                               :zoom-out keys/equals
+                               :unpause-once keys/p
+                               :unpause-continously keys/space
+                               :close-windows-key keys/escape
+                               :toggle-inventory keys/i
+                               :toggle-entity-info keys/e}
                     :cursors (-> "cursors.edn" io/resource slurp edn/read-string)
                     :sounds (-> "sounds.edn" io/resource slurp edn/read-string)
                     :skin "skin/uiskin.json"
