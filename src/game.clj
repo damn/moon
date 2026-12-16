@@ -4407,6 +4407,8 @@
 (def play-sound! (fn [sound-name]
                    (sound/play! (safe-get *sounds* sound-name))))
 
+(def ^:dynamic *stage-viewport*)
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4421,14 +4423,14 @@
        (set! *sounds* (into {} 
                             (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                               [path (new-sound (internal path))])))
+       (set! *stage-viewport* (fit-viewport/create 1440 900))
        (let [
 
-             stage-viewport (fit-viewport/create 1440 900)
-             ui-viewport-width (viewport/world-width stage-viewport) 
-             ui-viewport-height (viewport/world-height stage-viewport) 
-             ui-viewport-mouse-position #(unproject stage-viewport (get-input-position))
+             ui-viewport-width (viewport/world-width *stage-viewport*) 
+             ui-viewport-height (viewport/world-height *stage-viewport*) 
+             ui-viewport-mouse-position #(unproject *stage-viewport* (get-input-position))
              ui-mouse-info-text (fn []
-                                  (mapv int (unproject stage-viewport (get-input-position))))
+                                  (mapv int (unproject *stage-viewport* (get-input-position))))
              draw-item-on-cursor! (fn [ui-viewport-mouse-position]
                                     (when-let [item (:entity/item-on-cursor @(player-eid))]
                                       (draw-texture-region! *batch*
@@ -4486,7 +4488,7 @@
                                                         manacontent-file 
                                                         (get-mana stats)
                                                         "MP")))})
-             stage (stage/create stage-viewport *batch*)
+             stage (stage/create *stage-viewport* *batch*)
              stage-act! #(stage/act! stage)
              stage-draw! #(stage/draw! stage)
              show-modal! (fn [opts]
@@ -4678,7 +4680,7 @@
                                     (run! disposable/dispose! (vals *textures*))
                                     (disposable/dispose! @tiled-map*))
                         :resize! (fn [width height]
-                                   (viewport/update! stage-viewport width height true)
+                                   (viewport/update! *stage-viewport* width height true)
                                    (viewport/update! viewport width height false))
                         :render! (fn []
                                    (update-mouseover-eid!)
@@ -4739,5 +4741,6 @@
               *shape-drawer-texture* nil
               *shape-drawer* nil
               *skin* nil
-              *sounds* nil]
+              *sounds* nil
+              *stage-viewport* nil]
       (application/create listener config))))
