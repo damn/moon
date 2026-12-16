@@ -1,6 +1,7 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Audio Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
+           (com.badlogic.gdx.graphics Camera)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
@@ -12,7 +13,6 @@
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font.data]
             [gdl.button-group :as button-group]
-            [gdl.camera :as camera]
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
             [gdl.group :as group]
@@ -249,11 +249,14 @@
             (float scale-y)
             (float rotation)))))
 
+(defn as-camera ^Camera [x]
+  x)
+
 (defn viewport
   ([world-width world-height]
    (FitViewport. (float world-width) (float world-height)))
   ([world-width world-height camera]
-   (FitViewport. (float world-width) (float world-height) (camera/coerce camera))))
+   (FitViewport. (float world-width) (float world-height) (as-camera camera))))
 
 (extend-type BitmapFont$BitmapFontData
   bitmap-font.data/Data
