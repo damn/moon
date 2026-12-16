@@ -5419,88 +5419,38 @@
   (let [batch (atom nil)
         font (atom nil)
         viewport (atom nil)
-        shape-drawer (atom nil)
-        shape-drawer-texture (atom nil)
-        unit-scale (atom 1.0)
-        world-unit-scale (float (/ 48))
-        samples [{:title "basic / up?"
-                  :x 220 :y 720
-                  :opts {:text "Hello draw-text!"
-                         :scale 1
-                         :up? true}}
-                 {:title "scale 2.5 / up?"
-                  :x 720 :y 720
-                  :opts {:text "Player message"
-                         :scale 2.5
-                         :up? true}}
-                 {:title "multiline / up?"
-                  :x 220 :y 480
-                  :opts {:text "line one\nline two\nline three"
-                         :scale 1
-                         :up? true}}
-                 {:title "multiline / down"
-                  :x 720 :y 480
-                  :opts {:text "line one\nline two\nline three"
-                         :scale 1
-                         :up? false}}
-                 {:title "markup colors"
-                  :x 220 :y 240
-                  :opts {:text "[RED]red[] [GREEN]green[] [GOLD]gold[]"
-                         :scale 1.25
-                         :up? true}}
-                 {:title "string-effect style"
-                  :x 720 :y 240
-                  :opts {:text "+12"
-                         :scale 2
-                         :up? true}}]
         create! (fn []
                   (reset! batch (sprite-batch/create))
-                  (reset! font (create-default-font! #(files/internal (state/files) %)
-                                                     {:path "fonts/films.EXL_____.ttf"
-                                                      :size 16
-                                                      :quality-scaling 2
-                                                      :use-integer-positions? false}))
-                  (reset! shape-drawer-texture (white-pixel-texture))
-                  (reset! shape-drawer (shape-drawer/create @batch (texture-region/create @shape-drawer-texture 1 0 1 1)))
+                  (reset! font
+                          (let [generator (free-type-font-generator/create (files/internal (state/files) "fonts/films.EXL_____.ttf"))
+                                parameter (doto (font-parameter/create)
+                                            (font-parameter/set-size! 16)
+                                            (font-parameter/set-min-filter! texture-filter/linear)
+                                            (font-parameter/set-mag-filter! texture-filter/linear))
+                                font (free-type-font-generator/generate-font generator parameter)
+                                font-data (bitmap-font/data font)]
+                            (disposable/dispose! generator)
+                            (bitmap-font-data/set-markup-enabled! font-data true)
+                            font))
                   (reset! viewport (fit-viewport/create 1440
                                                         900
                                                         (doto (orthographic-camera/create)
                                                           (orthographic-camera/set-to-ortho! false 1440 900)))))
         dispose! (fn []
                    (disposable/dispose! @batch)
-                   (disposable/dispose! @font)
-                   (disposable/dispose! @shape-drawer-texture))
+                   (disposable/dispose! @font))
         render! (fn []
-                  (when (input/key-just-pressed? (state/input) keys/u)
-                    (swap! unit-scale #(if (== ^double % 1.0)
-                                         world-unit-scale
-                                         1.0)))
                   (screen-utils/clear 0.08 0.08 0.1 1)
                   (batch/set-projection-matrix! @batch (orthographic-camera/combined (viewport/camera @viewport)))
                   (batch/begin @batch)
-                  (let [b @batch
-                        f @font
-                        us @unit-scale
-                        sd @shape-drawer
-                        marker-color (color/float-bits 1 0.3 0.3 1)
-                        guide-color (color/float-bits 0.35 0.35 0.45 1)]
-                    (doseq [{:keys [title x y opts]} samples]
-                      (line! sd [(- x 20) y] [(+ x 20) y] guide-color)
-                      (line! sd [x (- y 20)] [x (+ y 20)] guide-color)
-                      (filled-circle! sd [x y] 3 marker-color)
-                      (draw-text! b f us (assoc opts :x x :y y))
-                      (draw-text! b f us {:text title
-                                          :x x
-                                          :y (- y 40)
-                                          :scale 0.75
-                                          :up? false}))
-                    (draw-text! b f 1 {:text (str "draw-text! demo\n"
-                                                  "red cross = x/y anchor\n"
-                                                  "unit-scale: " us "   [U] toggle 1 <-> world (" world-unit-scale ")")
-                                       :x 720
-                                       :y 880
-                                       :scale 1.1
-                                       :up? true}))
+                  (bitmap-font/draw @font 
+                                    @batch 
+                                    "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
+                                    220
+                                    240
+                                    0
+                                    align/center
+                                    false)
                   (batch/end @batch))
         resize! (fn [width height]
                   (viewport/update! @viewport width height true))]
