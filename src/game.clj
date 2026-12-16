@@ -4111,10 +4111,6 @@
                               (throw (ex-info "handle-txs! error" 
                                               {:k k :params params}
                                               t))))))))
-(def clicked-inventory-cell! (fn [capabilities cell]
-                               (handle-txs! capabilities (handle-clicked-inventory-cell (player-eid) cell))))
-(def remove-destroyed-entities! (fn [capabilities]
-                                  (handle-txs! capabilities (destroy-entities game-db entity-ids generate-id!*))))
 (def potential-field-cache (atom nil))
 (def entity-tick-txs (fn [eid delta-time]
                        (mapcat (fn [component]
@@ -4130,16 +4126,7 @@
                                                      choose-skill*
                                                      line-of-sight?*)) 
                                @eid)))
-(def when-not-paused-updates! (fn [capabilities delta-time]
-                                (handle-txs! capabilities (when-not-paused-updates!* paused?
-                                                                                     max-delta
-                                                                                     tick-main-timer!
-                                                                                     factions-iterations
-                                                                                     grid
-                                                                                     potential-field-cache
-                                                                                     active-entities
-                                                                                     delta-time
-                                                                                     entity-tick-txs))))
+
 (def show-potential-field-colors? (atom nil))
 (def show-cell-entities? (atom false))
 (def show-cell-occupied? (atom false))
@@ -4476,7 +4463,7 @@
                                                  (color/float-bits 0.6 0 0 0.8))]
                                      (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
              (def on-click-cell (fn [_event cell]
-                             (clicked-inventory-cell! capabilities cell)))
+                             (handle-txs! capabilities (handle-clicked-inventory-cell (player-eid) cell))))
              (def ->inventory-cell (fn [slot & {:keys [position]}]
                                 (let [cell [slot (or position [0 0])]
                                       background-drawable (slot->drawable slot)]
@@ -4648,8 +4635,16 @@
                         create-timer*
                         capabilities)
   (update-paused-state!*)
-  (when-not-paused-updates! capabilities (get-delta-time))
-  (remove-destroyed-entities! capabilities)
+  (handle-txs! capabilities (when-not-paused-updates!* paused?
+                                                       max-delta
+                                                       tick-main-timer!
+                                                       factions-iterations
+                                                       grid
+                                                       potential-field-cache
+                                                       active-entities
+                                                       (get-delta-time)
+                                                       entity-tick-txs))
+  (handle-txs! capabilities (destroy-entities game-db entity-ids generate-id!*))
   (key-pressed-checks!)
   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
                              (:toggle-inventory controls) toggle-inventory-visible!
