@@ -3,7 +3,6 @@
                           prepare-creature-tiles
                           get-texture-region
                           create-db
-                          create-capabilities
                           create-textures
                           create-vampire-level
                           create-uf-caves
@@ -19,7 +18,9 @@
             [gdl.config :as config]
             [gdl.change-listener :as change-listener]
             [gdl.disposable :as disposable]
+            [gdl.files :as files]
             [gdl.fit-viewport :as fit-viewport]
+            [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
             [gdl.orthographic-camera :as orthographic-camera]
@@ -27,8 +28,10 @@
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
+            [gdl.screen-utils :as screen-utils]
             [gdl.sprite-batch :as sprite-batch]
             [gdl.stage :as stage]
+            [gdl.state :as state]
             [gdl.skin :as skin]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
@@ -36,8 +39,23 @@
             [gdl.viewport :as viewport]
             [gdl.window :as window]))
 
-(defn- text-button [skin label on-click!]
-  (doto (text-button/create label skin)
+(def world-unit-scale (/ 48))
+(def world-width (* 1440 world-unit-scale))
+(def world-height (* 900 world-unit-scale))
+(def tiled-map-color-setter (constantly (color/float-bits color/white)))
+(def skin-path "skin/uiskin.json")
+(def db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
+                   (-> "properties.edn" io/resource slurp edn/read-string)))
+
+(def ^:dynamic *batch*)
+(def ^:dynamic *skin*)
+(def ^:dynamic *textures*)
+(def ^:dynamic *viewport*)
+(def ^:dynamic *tiled-map*)
+(def ^:dynamic *stage*)
+
+(defn- text-button [label on-click!]
+  (doto (text-button/create label *skin*)
     (actor/add-listener! (change-listener/create
                            (fn [_event _actor]
                              (on-click!))))))
@@ -55,132 +73,113 @@
     (orthographic-camera/set-zoom! camera (max vp-ratio-w vp-ratio-h))
     (orthographic-camera/update! camera)))
 
-(defn adjust-camera! [viewport tiled-map]
-  (fit-to-size! (viewport/camera viewport)
-                (map-properties/get (tiled-map/properties tiled-map) "width")
-                (map-properties/get (tiled-map/properties tiled-map) "height")))
+(defn adjust-camera! []
+  (fit-to-size! (viewport/camera *viewport*)
+                (map-properties/get (tiled-map/properties *tiled-map*) "width")
+                (map-properties/get (tiled-map/properties *tiled-map*) "height")))
 
 
-(defn generate-level [db textures level-fn]
+(defn generate-level [level-fn]
   (let [tiled-map (:tiled-map 
                     (level-fn {:level/creature-properties
                                (prepare-creature-tiles
                                  (all-raw db :properties/creatures)
-                                 #(get-texture-region textures %))
-                               :textures textures}))]
+                                 #(get-texture-region *textures* %))
+                               :textures *textures*}))]
     (tiled-map-tile-layer/set-visible! (map-layers/get (tiled-map/layers tiled-map) "creatures") true)
     tiled-map))
 
-(defn levelgen-listener []
-  (let [db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
-                      (-> "properties.edn" io/resource slurp edn/read-string))
-        tile-size 48
-        world-unit-scale (/ tile-size)
-        world-width (* 1440 world-unit-scale)
-        world-height (* 900 world-unit-scale)
-        tiled-map-color-setter (constantly (color/float-bits color/white))
-        state (atom nil)]
-    {:create!
-     (fn []
-       (let [{:keys [clear-screen!
-                     key-pressed?
-                     internal 
-                     set-input-processor!]} (create-capabilities)
-             batch (sprite-batch/create)
-             skin (skin/create (internal "skin/uiskin.json"))
-             textures (create-textures internal
-                                       {:folder "resources/"
-                                        :extensions #{"png" "bmp"}})
-             viewport (fit-viewport/create world-width
-                                           world-height
-                                           (doto (orthographic-camera/create)
-                                             (orthographic-camera/set-to-ortho! false
-                                                                                world-width
-                                                                                world-height)))
-             
-             current-tiled-map (atom nil)
-             button-window (let [window (window/create "Edit" skin)] 
-                             (doseq [[label level-fn] [["Vampire" create-vampire-level]
-                                                       ["UF Caves" create-uf-caves]
-                                                       ["Modules" create-modules-level]]]
-                               (table/add! window (text-button skin 
-                                                         (str "Generate " label)
-                                                         (fn []
-                                                           (disposable/dispose! @current-tiled-map)
-                                                           (reset! current-tiled-map (generate-level db textures level-fn))
-                                                           (adjust-camera! viewport @current-tiled-map))))
-                               (table/row! window))
-                             (layout/pack! window)
-                             window)
-             stage (doto (stage/create (fit-viewport/create 1440 900) batch)
-                     (stage/add-actor! button-window))]
-         (set-input-processor! stage) 
-         (reset! current-tiled-map (generate-level db textures create-uf-caves)) 
-         (adjust-camera! viewport @current-tiled-map)
-         (reset! state {:dispose! (fn []
-                                    (disposable/dispose! batch)
-                                    (disposable/dispose! skin)
-                                    (run! disposable/dispose! (vals textures))
-                                    (disposable/dispose! @current-tiled-map))
-                        :render! (fn []
-                                   (clear-screen! 0 0 0 0) 
-                                   (batch/set-projection-matrix! batch (orthographic-camera/combined (viewport/camera viewport)))
-                                   (batch/begin batch)
-                                   (draw-tiled-map! @current-tiled-map
-                                                    batch
-                                                    (camera-view-bounds (viewport/camera viewport))
-                                                    tiled-map-color-setter
-                                                    world-unit-scale)
-                                   (batch/end batch)
-                                   (doseq [[k f] {keys/minus (fn [camera]
-                                                                (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
-                                                                (orthographic-camera/update! camera))
-                                                  keys/equals (fn [camera]
-                                                                 (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
-                                                                 (orthographic-camera/update! camera))
-                                                  keys/left (fn [camera]
-                                                               (let [pos (orthographic-camera/position camera)]
-                                                                 (vector3/set-x! pos (- (vector3/x pos) 1))
-                                                                 (orthographic-camera/update! camera)))
-                                                  keys/right (fn [camera]
-                                                                (let [pos (orthographic-camera/position camera)]
-                                                                  (vector3/set-x! pos (+ (vector3/x pos) 1))
-                                                                  (orthographic-camera/update! camera)))
-                                                  keys/up (fn [camera]
-                                                             (let [pos (orthographic-camera/position camera)]
-                                                               (vector3/set-y! pos (+ (vector3/y pos) 1))
-                                                               (orthographic-camera/update! camera)))
-                                                  keys/down (fn [camera]
-                                                               (let [pos (orthographic-camera/position camera)]
-                                                                 (vector3/set-y! pos (- (vector3/y pos) 1))
-                                                                 (orthographic-camera/update! camera)))}]
-                                     (when (key-pressed? k)
-                                       (f (viewport/camera viewport))))
-                                   (stage/act! stage)
-                                   (stage/draw! stage))
-                        :resize! (fn [width height]
-                                   (viewport/update! (stage/viewport stage) width height true)
-                                   (viewport/update! viewport width height false))}))) 
+(defn create! []
+  (set! *batch* (sprite-batch/create))
+  (set! *skin* (skin/create (files/internal (state/files) skin-path)))
+  (set! *textures* (create-textures #(files/internal (state/files) %)
+                                    {:folder "resources/"
+                                     :extensions #{"png" "bmp"}}))
+  (set! *viewport* (fit-viewport/create world-width
+                                        world-height
+                                        (doto (orthographic-camera/create)
+                                          (orthographic-camera/set-to-ortho! false
+                                                                             world-width
+                                                                             world-height))))
+  (set! *stage* (doto (stage/create (fit-viewport/create 1440 900) *batch*)
+                  (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
+                                      (doseq [[label level-fn] [["Vampire" create-vampire-level]
+                                                                ["UF Caves" create-uf-caves]
+                                                                ["Modules" create-modules-level]]]
+                                        (table/add! window (text-button (str "Generate " label)
+                                                                        (fn []
+                                                                          (disposable/dispose! *tiled-map*)
+                                                                          (set! *tiled-map* (generate-level level-fn))
+                                                                          (adjust-camera!))))
+                                        (table/row! window))
+                                      (layout/pack! window)
+                                      window))))
+  (input/set-input-processor! (state/input) *stage*) 
+  (set! *tiled-map* (generate-level create-uf-caves)) 
+  (adjust-camera!))
 
-     :dispose!
-     (fn []
-       ((:dispose! @state)))
+(defn dispose! []
+  (disposable/dispose! *batch*)
+  (disposable/dispose! *skin*)
+  (run! disposable/dispose! (vals *textures*))
+  (disposable/dispose! *tiled-map*))
 
-     :render!
-     (fn []
-       ((:render! @state)))
+(defn render! []
+  (screen-utils/clear 0 0 0 0) 
+  (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*)))
+  (batch/begin *batch*)
+  (draw-tiled-map! *tiled-map*
+                   *batch*
+                   (camera-view-bounds (viewport/camera *viewport*))
+                   tiled-map-color-setter
+                   world-unit-scale)
+  (batch/end *batch*)
+  (doseq [[k f] {keys/minus (fn [camera]
+                              (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
+                              (orthographic-camera/update! camera))
+                 keys/equals (fn [camera]
+                               (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
+                               (orthographic-camera/update! camera))
+                 keys/left (fn [camera]
+                             (let [pos (orthographic-camera/position camera)]
+                               (vector3/set-x! pos (- (vector3/x pos) 1))
+                               (orthographic-camera/update! camera)))
+                 keys/right (fn [camera]
+                             (let [pos (orthographic-camera/position camera)]
+                                (vector3/set-x! pos (+ (vector3/x pos) 1))
+                                (orthographic-camera/update! camera)))
+                 keys/up (fn [camera]
+                           (let [pos (orthographic-camera/position camera)]
+                             (vector3/set-y! pos (+ (vector3/y pos) 1))
+                             (orthographic-camera/update! camera)))
+                 keys/down (fn [camera]
+                             (let [pos (orthographic-camera/position camera)]
+                               (vector3/set-y! pos (- (vector3/y pos) 1))
+                               (orthographic-camera/update! camera)))}]
+    (when (input/key-pressed? (state/input) k)
+      (f (viewport/camera *viewport*))))
+  (stage/act! *stage*)
+  (stage/draw! *stage*))
 
-     :resize!
-     (fn [width height]
-       ((:resize! @state) width height))
-     :pause! (fn [])
-     :resume! (fn [])
-     }))
+(defn resize! [width height]
+  (viewport/update! (stage/viewport *stage*) width height true)
+  (viewport/update! *viewport* width height false))
 
 (defn -main []
   (config/use-glfw-async!)
-  (application/create (levelgen-listener)
-                      {:title "Levelgen", 
-                       :width 1440, 
-                       :height 900, 
-                       :fps 60}))
+  (binding [*batch* nil
+            *skin* nil
+            *textures* nil
+            *viewport* nil
+            *tiled-map* nil
+            *stage* nil]
+    (application/create {:create! create!
+                         :dispose! dispose! 
+                         :render! render! 
+                         :resize! resize!
+                         :pause! (fn [])
+                         :resume! (fn [])}
+                        {:title "Levelgen", 
+                         :width 1440, 
+                         :height 900, 
+                         :fps 60})))
