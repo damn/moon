@@ -4549,6 +4549,8 @@
                                                    (get-mouseover-actor)
                                                    (unproject *viewport* (get-input-position))))
 
+(def world-mouse-position #(unproject *viewport* (get-input-position)))
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4576,7 +4578,6 @@
              capabilities {
                            :inventory-visible? inventory-visible?
                            :mouseover-actor-info mouseover-actor-info
-                           :world-mouse-position #(unproject *viewport* (get-input-position))
                            :cursors *cursors*
                            :get-selected-skill get-selected-skill
                            :play-sound! play-sound!
@@ -4585,6 +4586,7 @@
                            :remove-item! inventory-window-remove-item!
                            :toggle-inventory-visible! toggle-inventory-visible!
                            :set-skill! actionbar-add-skill!
+                           :world-mouse-position world-mouse-position
                            }
              draw-capabilities {
                                 :draw-line! draw-line!
@@ -4598,7 +4600,7 @@
                                 :draw-filled-circle! draw-filled-circle!
                                 :draw-sector! draw-sector!
                                 :draw-circle! draw-circle!
-                                :world-mouse-position #(unproject *viewport* (get-input-position))
+                                :world-mouse-position world-mouse-position
                                 }
 
              slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot)))
