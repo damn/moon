@@ -100,8 +100,8 @@
 (defn set-input-processor! [processor]
   (input/set-input-processor! (state/input) processor))
 
-(defn clear-screen! [r g b a]
-  (screen-utils/clear r g b a))
+(defn clear-screen! []
+  (screen-utils/clear 0 0 0 0))
 
 (defn get-input-position []
   [(input/x (state/input))
@@ -4359,8 +4359,7 @@
      :create!
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-       (let [clear-screen! #(clear-screen! 0 0 0 0)
-             batch (sprite-batch/create)
+       (let [batch (sprite-batch/create)
              batch-begin! #(batch/begin batch) 
              batch-end! #(batch/end batch)
              set-batch-color! #(batch/set-color! batch 1 1 1 1)  ; hotfix for tooltips they set the color every creature flashes
