@@ -4,11 +4,9 @@
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.disposable :as disposable]
             [gdl.files :as files]
-            [gdl.fit-viewport :as fit-viewport]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
             [gdl.orthographic-camera :as orthographic-camera]
-            [gdl.screen-utils :as screen-utils]
             [com.github.damn.gdl :as gdl]
             [gdl.texture-filter :as texture-filter]
             [gdl.viewport :as viewport]))
@@ -47,7 +45,7 @@
 (def ^:dynamic *viewport*)
 
 (defn init-viewport! []
-  (set! *viewport* (fit-viewport/create viewport-width
+  (set! *viewport* (gdl/viewport viewport-width
                                         viewport-height
                                         (doto (orthographic-camera/create)
                                           (orthographic-camera/set-to-ortho! false viewport-width viewport-height)))))
@@ -62,7 +60,7 @@
   (dispose-font!))
 
 (defn clear! []
-  (screen-utils/clear 0.08 0.08 0.1 1))
+  (gdl/clear! 0.08 0.08 0.1 1))
 
 (defn set-projection-matrix! []
   (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))

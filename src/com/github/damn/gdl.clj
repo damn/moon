@@ -4,11 +4,13 @@
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table)
-           (com.badlogic.gdx.utils Align))
+           (com.badlogic.gdx.utils.viewport FitViewport)
+           (com.badlogic.gdx.utils Align ScreenUtils))
   (:require [gdl.actor :as actor]
             [gdl.audio :as audio]
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
+            [gdl.camera :as camera]
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
             [gdl.group :as group]
@@ -21,6 +23,10 @@
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
+
+(defn clear!
+  [r g b a]
+  (ScreenUtils/clear r g b a))
 
 (defn audio []
   Gdx/audio)
@@ -240,3 +246,9 @@
             (float scale-x)
             (float scale-y)
             (float rotation)))))
+
+(defn viewport
+  ([world-width world-height]
+   (FitViewport. (float world-width) (float world-height)))
+  ([world-width world-height camera]
+   (FitViewport. (float world-width) (float world-height) (camera/coerce camera))))

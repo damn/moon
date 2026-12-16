@@ -67,9 +67,7 @@
             [gdl.disposable :as disposable]
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
-            [gdl.screen-utils :as screen-utils]
             [gdl.shape-drawer :as shape-drawer]
-            [gdl.fit-viewport :as fit-viewport]
             [gdl.viewport :as viewport]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -97,7 +95,7 @@
   (input/set-input-processor! (gdl/input) processor))
 
 (defn clear-screen! []
-  (screen-utils/clear 0 0 0 0))
+  (gdl/clear! 0 0 0 0))
 
 (defn get-input-position []
   [(input/x (gdl/input))
@@ -2260,7 +2258,7 @@
 (defn create-viewport! [width height world-unit-scale]
   (let [world-width (* width world-unit-scale)
         world-height (* height world-unit-scale)]
-    (fit-viewport/create world-width
+    (gdl/viewport world-width
                          world-height
                          (doto (orthographic-camera/create)
                            (orthographic-camera/set-to-ortho! false world-width world-height)))))
@@ -4516,7 +4514,7 @@
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                          [path (new-sound (internal path))])))
-  (set! *stage-viewport* (fit-viewport/create 1440 900))
+  (set! *stage-viewport* (gdl/viewport 1440 900))
   (set! *stage* (gdl/stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]

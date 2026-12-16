@@ -17,7 +17,6 @@
             [gdl.change-listener :as change-listener]
             [gdl.disposable :as disposable]
             [gdl.files :as files]
-            [gdl.fit-viewport :as fit-viewport]
             [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
@@ -26,7 +25,6 @@
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
-            [gdl.screen-utils :as screen-utils]
             [gdl.stage :as stage]
             [com.github.damn.gdl :as gdl]
             [gdl.skin :as skin]
@@ -118,8 +116,8 @@
                                      :extensions #{"png" "bmp"}}))
   (set! *camera* (doto (camera/create)
                    (camera/set-to-ortho! false world-width world-height)))
-  (set! *viewport* (fit-viewport/create world-width world-height *camera*))
-  (set! *stage* (doto (gdl/stage (fit-viewport/create 1440 900) *batch*)
+  (set! *viewport* (gdl/viewport world-width world-height *camera*))
+  (set! *stage* (doto (gdl/stage (gdl/viewport 1440 900) *batch*)
                   (stage/add-actor! (let [window (window/create "Edit" *skin*)] 
                                       (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                                 ["UF Caves" create-uf-caves]
@@ -144,7 +142,7 @@
   (disposable/dispose! *tiled-map*))
 
 (defn render! []
-  (screen-utils/clear 0 0 0 0) 
+  (gdl/clear! 0 0 0 0) 
   (batch/set-projection-matrix! *batch* (camera/combined *camera*))
   (batch/begin *batch*)
   (draw-tiled-map! *tiled-map*

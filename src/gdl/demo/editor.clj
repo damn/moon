@@ -75,9 +75,7 @@
             [gdl.disposable :as disposable]
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
-            [gdl.screen-utils :as screen-utils]
             [gdl.shape-drawer :as shape-drawer]
-            [gdl.fit-viewport :as fit-viewport]
             [gdl.viewport :as viewport]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -822,7 +820,7 @@
        (let [batch (gdl/sprite-batch)]
          (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
-         (reset! editor-stage (gdl/stage (fit-viewport/create 1440 900) batch))
+         (reset! editor-stage (gdl/stage (gdl/viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
                                 [path (audio/new-sound (gdl/audio) (files/internal (gdl/files) path))])))
@@ -837,7 +835,7 @@
                                     (disposable/dispose! @skin)
                                     (run! disposable/dispose! (vals @textures)))
                         :render! (fn []
-                                   (screen-utils/clear 0 0 0 0)
+                                   (gdl/clear! 0 0 0 0)
                                    (stage/act! @editor-stage)
                                    (stage/draw! @editor-stage))
                         :resize! (fn [width height]
