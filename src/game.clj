@@ -1562,7 +1562,7 @@
     (button-group/remove! button-group button)
     nil))
 
-(defn remove-item!* [inventory-window cell]
+(defn inventory-window-remove-item!* [inventory-window cell]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (group/find-actor cell-widget "image-widget")]
     (image/set-drawable! image-widget (:background-drawable (actor/user-object image-widget)))
@@ -1572,26 +1572,21 @@
     #_(tooltip/remove! cell-widget)
     nil))
 
-(defn remove-item! [stage cell]
-  (-> (stage/root stage)
-      (group/find-actor "moon.ui.windows.inventory")
-      (remove-item!* cell)))
-
-(defn toggle-inventory-visible! [stage]
+(defn toggle-inventory-visible!* [stage]
   (-> (stage/root stage)
       (group/find-actor "moon.ui.windows.inventory")
       toggle-visible!))
 
-(defn close-windows! [stage]
+(defn close-windows!* [stage]
   (->> (group/children (group/find-actor (stage/root stage) "moon.ui.windows"))
        (run! #(actor/set-visible! % false))))
 
-(defn toggle-entity-info! [stage]
+(defn toggle-entity-info!* [stage]
   (-> (stage/root stage)
       (group/find-actor "moon.ui.windows.entity-info")
       toggle-visible!))
 
-(defn show-modal! [skin stage {:keys [title text button-text on-click]}]
+(defn show-modal!* [skin stage {:keys [title text button-text on-click]}]
   (assert (not (group/find-actor (stage/root stage) "moon.ui.modal-window")))
   (let [^String title title
         ^String text text
@@ -2064,7 +2059,7 @@
       (when-let [parent (actor/parent actor)]
         (button/button? parent))))
 
-(defn mouseover-actor-info [actor]
+(defn mouseover-actor-info* [actor]
   (let [inventory-slot (and (actor/parent actor)
                             (= "inventory-cell" (actor/name (actor/parent actor)))
                             (actor/user-object (actor/parent actor)))]
@@ -4428,6 +4423,113 @@
                                                     (image->texture-region (:entity/image item))
                                                     (ui-viewport-mouse-position)
                                                     {:center? true}))))
+(defn item-on-cursor-actor []
+  (actor/create {:act! (fn [_this _delta])
+                 :draw! (fn [_this _batch _parent-alpha]
+                          (draw-item-on-cursor!))}))
+
+
+(defn player-message-actor []
+  (actor/create {:act! (fn [_this _delta])
+                 :draw! (fn [_this _batch _parent-alpha]
+                          (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))}))
+
+(defn info-window* []
+  (create-info-window 
+    {:title "Entity Info"
+     :actor-name "moon.ui.windows.entity-info"
+     :visible? false
+     :position [(ui-viewport-width) 0]
+     :set-label-text! (fn []
+                        (if-let [eid @mouseover-eid]
+                          (info-text (apply dissoc @eid [:entity/skills
+                                                         :entity/faction
+                                                         :active-skill])
+                                     timer-ratio-txt)
+                          ""))
+     :skin *skin*}))
+
+(defn hp-mana-bars []
+  (actor/create {:act!
+                 (fn [_this _delta])
+                 :draw!
+                 (fn [_this batch _parent-alpha]
+                   (let [stats (:entity/stats @(player-eid))
+                         bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
+                     (draw-bar! rahmenw 
+                                rahmenh 
+                                rahmen-file 
+                                *default-font* 
+                                image->texture-region 
+                                get-unit-scale 
+                                batch 
+                                bar-x 
+                                y-hp 
+                                hpcontent-file 
+                                (get-hitpoints stats) 
+                                "HP")
+                     (draw-bar! rahmenw 
+                                rahmenh 
+                                rahmen-file 
+                                *default-font* 
+                                image->texture-region 
+                                get-unit-scale 
+                                batch 
+                                bar-x 
+                                y-mana 
+                                manacontent-file 
+                                (get-mana stats)
+                                "MP")))}))
+
+(def ^:dynamic *stage*)
+
+(def stage-act! #(stage/act! *stage*))
+
+(def stage-draw! #(stage/draw! *stage*))
+
+(def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
+
+(def actionbar-add-skill! (fn [skill-id image tooltip-text]
+                            (-> (stage/root *stage*)
+                                (group/find-actor "moon.ui.action-bar")
+                                (add-skill! {:skill-id skill-id
+                                             :texture-region (image->texture-region image)
+                                             :tooltip-text tooltip-text}
+                                            *skin*))))
+
+(def get-selected-skill #(-> (stage/root *stage*)
+                             (group/find-actor "moon.ui.action-bar")
+                             selected-skill))
+
+(def close-windows! #(close-windows!* *stage*))
+
+(def toggle-inventory-visible! #(toggle-inventory-visible!* *stage*))
+
+(def inventory-visible? #(-> (stage/root *stage*)
+                             (group/find-actor "moon.ui.windows.inventory")
+                             actor/visible?))
+
+(def inventory-window-set-item! (fn [cell image tooltip-text]
+                                  (-> (stage/root *stage*)
+                                      (group/find-actor "moon.ui.windows.inventory")
+                                      (set-item!* cell
+                                                  {:texture-region (image->texture-region image)
+                                                   :tooltip-text tooltip-text}
+                                                  *skin*))))
+
+(def inventory-window-remove-item! (fn [cell] 
+                                     (-> (stage/root *stage*)
+                                         (group/find-actor "moon.ui.windows.inventory")
+                                         (inventory-window-remove-item!* cell))))
+
+(def toggle-entity-info! #(toggle-entity-info!* *stage*))
+
+(def get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
+                                    (stage/hit *stage* x y)))
+
+(def mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
+                             (mouseover-actor-info* actor)
+                             nil))
 
 (defn game-listener []
     {:create!
@@ -4444,91 +4546,8 @@
                             (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                               [path (new-sound (internal path))])))
        (set! *stage-viewport* (fit-viewport/create 1440 900))
-       (let [
-             item-on-cursor-actor (actor/create {:act! (fn [_this _delta])
-                                                 :draw! (fn [_this _batch _parent-alpha]
-                                                          (draw-item-on-cursor!))})
-             player-message-actor (actor/create {:act! (fn [_this _delta])
-                                                 :draw! (fn [_this _batch _parent-alpha]
-                                                          (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))})
-             info-window-opts {:title "Entity Info"
-                               :actor-name "moon.ui.windows.entity-info"
-                               :visible? false
-                               :position [(ui-viewport-width) 0]
-                               :set-label-text! (fn []
-                                                  (if-let [eid @mouseover-eid]
-                                                    (info-text (apply dissoc @eid [:entity/skills
-                                                                                   :entity/faction
-                                                                                   :active-skill])
-                                                               timer-ratio-txt)
-                                                    ""))
-                               :skin *skin*}
-             hp-mana-bars (actor/create {:act!
-                                         (fn [_this _delta])
-                                         :draw!
-                                         (fn [_this batch _parent-alpha]
-                                           (let [stats (:entity/stats @(player-eid))
-                                                 bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
-                                             (draw-bar! rahmenw 
-                                                        rahmenh 
-                                                        rahmen-file 
-                                                        *default-font* 
-                                                        image->texture-region 
-                                                        get-unit-scale 
-                                                        batch 
-                                                        bar-x 
-                                                        y-hp 
-                                                        hpcontent-file 
-                                                        (get-hitpoints stats) 
-                                                        "HP")
-                                             (draw-bar! rahmenw 
-                                                        rahmenh 
-                                                        rahmen-file 
-                                                        *default-font* 
-                                                        image->texture-region 
-                                                        get-unit-scale 
-                                                        batch 
-                                                        bar-x 
-                                                        y-mana 
-                                                        manacontent-file 
-                                                        (get-mana stats)
-                                                        "MP")))})
-             stage (stage/create *stage-viewport* *batch*)
-             stage-act! #(stage/act! stage)
-             stage-draw! #(stage/draw! stage)
-             show-modal! (fn [opts]
-                           (show-modal! *skin* stage opts))
-             actionbar-add-skill! (fn [skill-id image tooltip-text]
-                                    (-> (stage/root stage)
-                                        (group/find-actor "moon.ui.action-bar")
-                                        (add-skill! {:skill-id skill-id
-                                                     :texture-region (image->texture-region image)
-                                                     :tooltip-text tooltip-text}
-                                                    *skin*)))
-             get-selected-skill #(-> (stage/root stage)
-                                     (group/find-actor "moon.ui.action-bar")
-                                     selected-skill)
-             close-windows! #(close-windows! stage)
-             toggle-inventory-visible! #(toggle-inventory-visible! stage)
-             inventory-visible? #(-> (stage/root stage)
-                                     (group/find-actor "moon.ui.windows.inventory")
-                                     actor/visible?)
-             inventory-window-set-item! (fn [cell image tooltip-text]
-                                          (-> (stage/root stage)
-                                              (group/find-actor "moon.ui.windows.inventory")
-                                              (set-item!* cell
-                                                          {:texture-region (image->texture-region image)
-                                                           :tooltip-text tooltip-text}
-                                                          *skin*)))
-             inventory-window-remove-item! (fn [cell] 
-                                             (remove-item! stage cell))
-             toggle-entity-info! #(toggle-entity-info! stage)
-             get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
-                                    (stage/hit stage x y))
-             mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
-                                     (mouseover-actor-info actor)
-                                     nil)
-             cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
+       (set! *stage* (stage/create *stage-viewport* *batch*))
+       (let [cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                   (fn [[path [hotspot-x hotspot-y]]]
                                     (let [pixmap (pixmap/create (internal path))
                                           cursor (new-cursor pixmap hotspot-x hotspot-y)]
@@ -4621,7 +4640,7 @@
                                                 (->inventory-cell :inventory.slot/bag :position [x y]))))
                                     "inventory-cell-table")
              ui-windows (doto (group/create)
-                          (add-actors! [(create-info-window info-window-opts)
+                          (add-actors! [(info-window*)
                                         (build-inventory-window inventory-cell-table
                                                                 {:skin *skin*
                                                                  :position [(ui-viewport-width) (ui-viewport-height)]
@@ -4645,11 +4664,11 @@
                                         :skin *skin*})
              _ (doseq [actor [(create-action-bar) 
                               dev-menu
-                              hp-mana-bars
+                              (hp-mana-bars)
                               ui-windows
-                              item-on-cursor-actor
-                              player-message-actor]]
-                 (stage/add-actor! stage actor))
+                              (item-on-cursor-actor)
+                              (player-message-actor)]]
+                 (stage/add-actor! *stage* actor))
 
              init-game-state! #(init-game-state! capabilities *textures* image->texture-region)
              remove-destroyed-entities! #(remove-destroyed-entities! capabilities)
@@ -4673,7 +4692,7 @@
                                                                   unit-scale
                                                                   (fn [] (world-unit-scale-draw-operations draw-capabilities viewport)))
              ]
-         (set-input-processor! stage)
+         (set-input-processor! *stage*)
          (init-game-state!)
          (reset! state {:dispose! (fn []
                                     (disposable/dispose! *batch*)
@@ -4747,5 +4766,6 @@
               *shape-drawer* nil
               *skin* nil
               *sounds* nil
-              *stage-viewport* nil]
+              *stage-viewport* nil
+              *stage* nil]
       (application/create listener config))))
