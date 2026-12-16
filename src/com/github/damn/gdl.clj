@@ -1,12 +1,13 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics.g2d SpriteBatch)
+           (com.badlogic.gdx.graphics.g2d BitmapFont SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table))
   (:require [gdl.align :as align]
             [gdl.actor :as actor]
             [gdl.batch :as batch]
+            [gdl.bitmap-font :as bitmap-font]
             [gdl.event-listener :as event-listener]
             [gdl.group :as group]
             [gdl.skin :as skin]
@@ -174,3 +175,21 @@
      (.setPosition actor (float x) (float y) (align/coerce align))))
   (first-ascendant [actor class]
     (.firstAscendant actor class)))
+
+(extend-type BitmapFont
+  bitmap-font/BitmapFont
+  (data [font]
+    (.getData font))
+  (draw [font batch text x y target-width align wrap?]
+    (.draw font 
+           (batch/coerce batch)
+           text 
+           (float x) 
+           (float y) 
+           (float target-width) 
+           (align/coerce align) 
+           wrap?))
+  (line-height [font]
+    (.getLineHeight font))
+  (set-use-integer-positions! [font v]
+    (.setUseIntegerPositions font v)))
