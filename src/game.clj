@@ -1,90 +1,88 @@
 (ns game
-  (:require
-   [clj-commons.pretty.repl :as pretty-repl]
-   [clojure.com.badlogic.gdx.application-listener :as application-listener]
-   [clojure.com.badlogic.gdx.audio :as audio]
-   [clojure.com.badlogic.gdx.audio.sound :as sound]
-   [clojure.com.badlogic.gdx.backends.lwjgl3.lwjgl3-application :as lwjgl3-application]
-   [clojure.com.badlogic.gdx.backends.lwjgl3.lwjgl3-application-configuration :as lwjgl3-application-configuration]
-   [clojure.com.badlogic.gdx.files :as files]
-   [clojure.com.badlogic.gdx.files.file-handle :as file-handle]
-   [clojure.com.badlogic.gdx.gdx :as gdx]
-   [clojure.com.badlogic.gdx.graphics :as graphics]
-   [clojure.com.badlogic.gdx.graphics.color :as color]
-   [clojure.com.badlogic.gdx.graphics.colors :as colors]
-   [clojure.com.badlogic.gdx.graphics.g2d.batch :as batch]
-   [clojure.com.badlogic.gdx.graphics.g2d.bitmap-font :as bitmap-font]
-   [clojure.com.badlogic.gdx.graphics.g2d.bitmap-font-bitmap-font-data :as bitmap-font-data]
-   [clojure.com.badlogic.gdx.graphics.g2d.freetype.free-type-font-generator :as free-type-font-generator]
-   [clojure.com.badlogic.gdx.graphics.g2d.freetype.free-type-font-generator-free-type-font-parameter :as font-parameter]
-   [clojure.com.badlogic.gdx.graphics.g2d.sprite-batch :as sprite-batch]
-   [clojure.com.badlogic.gdx.graphics.g2d.texture-region :as texture-region]
-   [clojure.com.badlogic.gdx.graphics.orthographic-camera :as orthographic-camera]
-   [clojure.com.badlogic.gdx.graphics.pixmap :as pixmap]
-   [clojure.com.badlogic.gdx.graphics.pixmap-format :as pixmap-format]
-   [clojure.com.badlogic.gdx.graphics.texture :as texture]
-   [clojure.com.badlogic.gdx.graphics.texture-texture-filter :as texture-filter]
-   [clojure.com.badlogic.gdx.maps.map-layers :as map-layers]
-   [clojure.com.badlogic.gdx.maps.map-properties :as map-properties]
-   [clojure.com.badlogic.gdx.maps.tiled.tiled-map :as tiled-map]
-   [clojure.com.badlogic.gdx.maps.tiled.tiled-map-tile :as tiled-map-tile]
-   [clojure.com.badlogic.gdx.maps.tiled.tiled-map-tile-layer :as tiled-map-tile-layer]
-   [clojure.com.badlogic.gdx.maps.tiled.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
-   [clojure.com.badlogic.gdx.maps.tiled.tiles.static-tiled-map-tile :as static-tiled-map-tile]
-   [clojure.com.badlogic.gdx.maps.tiled.tmx-map-loader :as tmx-map-loader]
-   [clojure.com.badlogic.gdx.math.circle :as circle]
-   [clojure.com.badlogic.gdx.math.frustum :as frustum]
-   [clojure.com.badlogic.gdx.math.intersector :as intersector]
-   [clojure.com.badlogic.gdx.math.rectangle :as rectangle]
-   [clojure.com.badlogic.gdx.math.vector2 :as vector2]
-   [clojure.com.badlogic.gdx.math.vector3 :as vector3]
-   [clojure.com.badlogic.gdx.scenes.scene2d.actor :as actor]
-   [clojure.com.badlogic.gdx.scenes.scene2d.event :as event]
-   [clojure.com.badlogic.gdx.scenes.scene2d.group :as group]
-   [clojure.com.badlogic.gdx.scenes.scene2d.stage :as stage]
-   [clojure.com.badlogic.gdx.scenes.scene2d.touchable :as touchable]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.button :as button]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.button-group :as button-group]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.cell :as cell]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.check-box :as check-box]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.horizontal-group :as horizontal-group]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.image :as image]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.image-button :as image-button]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.label :as label]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.scroll-pane :as scroll-pane]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.select-box :as select-box]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.skin :as skin]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.stack :as stack]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.table :as table]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.text-button :as text-button]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.text-field :as text-field]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.text-tooltip :as text-tooltip]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.tooltip-manager :as tooltip-manager]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.widget :as widget]
-   [clojure.com.badlogic.gdx.scenes.scene2d.ui.window :as window]
-   [clojure.com.badlogic.gdx.scenes.scene2d.utils.change-listener :as change-listener]
-   [clojure.com.badlogic.gdx.scenes.scene2d.utils.click-listener :as click-listener]
-   [clojure.com.badlogic.gdx.scenes.scene2d.utils.layout :as layout]
-   [clojure.com.badlogic.gdx.scenes.scene2d.utils.texture-region-drawable :as texture-region-drawable]
-   [clojure.com.badlogic.gdx.utils.align :as align]
-   [clojure.com.badlogic.gdx.utils.disposable :as disposable]
-   [clojure.com.badlogic.gdx.utils.screen-utils :as screen-utils]
-   [clojure.com.badlogic.gdx.utils.viewport.fit-viewport :as fit-viewport]
-   [clojure.com.badlogic.gdx.utils.viewport.viewport :as viewport]
-   [clojure.edn :as edn]
-   [clojure.java.io :as io]
-   [clojure.java.util.random :as random]
-   [clojure.math :as math]
-   [clojure.pprint :as pprint]
-   [clojure.set :as set]
-   [clojure.space.earlygrey.shapedrawer.shape-drawer :as shape-drawer]
-   [clojure.string :as str]
-   [game.input :as input]
-   [malli.core :as m]
-   [malli.error :as me]
-   [reduce-fsm :as fsm])
-  (:import
-   (clojure RayCaster)))
+  (:require [clj-commons.pretty.repl :as pretty-repl]
+            [gdl.application :as application]
+            [gdl.audio :as audio]
+            [gdl.config :as config]
+            [gdl.file-handle :as file-handle]
+            [gdl.files :as files]
+            [gdl.graphics :as graphics]
+            [gdl.listener :as listener]
+            [gdl.sound :as sound]
+            [gdl.state :as state]
+            [gdl.color :as color]
+            [gdl.colors :as colors]
+            [gdl.batch :as batch]
+            [gdl.bitmap-font :as bitmap-font]
+            [gdl.bitmap-font.data :as bitmap-font-data]
+            [gdl.free-type-font-generator :as free-type-font-generator]
+            [gdl.free-type-font-generator.parameter :as font-parameter]
+            [gdl.sprite-batch :as sprite-batch]
+            [gdl.texture-region :as texture-region]
+            [gdl.orthographic-camera :as orthographic-camera]
+            [gdl.pixmap :as pixmap]
+            [gdl.pixmap-format :as pixmap-format]
+            [gdl.texture :as texture]
+            [gdl.texture-texture-filter :as texture-filter]
+            [gdl.map-layers :as map-layers]
+            [gdl.map-properties :as map-properties]
+            [gdl.tiled-map :as tiled-map]
+            [gdl.tiled-map-tile :as tiled-map-tile]
+            [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
+            [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
+            [gdl.static-tiled-map-tile :as static-tiled-map-tile]
+            [gdl.tmx-map-loader :as tmx-map-loader]
+            [gdl.circle :as circle]
+            [gdl.frustum :as frustum]
+            [gdl.intersector :as intersector]
+            [gdl.rectangle :as rectangle]
+            [gdl.vector2 :as vector2]
+            [gdl.vector3 :as vector3]
+            [gdl.actor :as actor]
+            [gdl.event :as event]
+            [gdl.group :as group]
+            [gdl.stage :as stage]
+            [gdl.touchable :as touchable]
+            [gdl.button :as button]
+            [gdl.button-group :as button-group]
+            [gdl.cell :as cell]
+            [gdl.check-box :as check-box]
+            [gdl.horizontal-group :as horizontal-group]
+            [gdl.image :as image]
+            [gdl.image-button :as image-button]
+            [gdl.label :as label]
+            [gdl.scroll-pane :as scroll-pane]
+            [gdl.select-box :as select-box]
+            [gdl.skin :as skin]
+            [gdl.stack :as stack]
+            [gdl.table :as table]
+            [gdl.text-button :as text-button]
+            [gdl.text-field :as text-field]
+            [gdl.text-tooltip :as text-tooltip]
+            [gdl.tooltip-manager :as tooltip-manager]
+            [gdl.widget :as widget]
+            [gdl.window :as window]
+            [gdl.change-listener :as change-listener]
+            [gdl.click-listener :as click-listener]
+            [gdl.layout :as layout]
+            [gdl.texture-region-drawable :as texture-region-drawable]
+            [gdl.align :as align]
+            [gdl.disposable :as disposable]
+            [gdl.random :as random]
+            [gdl.screen-utils :as screen-utils]
+            [gdl.shape-drawer :as shape-drawer]
+            [gdl.fit-viewport :as fit-viewport]
+            [gdl.viewport :as viewport]
+            [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.math :as math]
+            [clojure.pprint :as pprint]
+            [clojure.set :as set]
+            [clojure.string :as str]
+            [game.input :as input]
+            [malli.core :as m]
+            [malli.error :as me]
+            [reduce-fsm :as fsm])
+  (:import (clojure RayCaster)))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -5333,7 +5331,7 @@
                                    (group/add-actor! window (actor/create
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (input/key-just-pressed? (gdx/input) :keys/enter)
+                                                                 (when (input/key-just-pressed? (state/input) :keys/enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -5390,10 +5388,10 @@
      }))
 
 (defn create-capabilities []
-  (let [audio (gdx/audio)
-        files (gdx/files)
-        graphics (gdx/graphics)
-        input (gdx/input)]
+  (let [audio (state/audio)
+        files (state/files)
+        graphics (state/graphics)
+        input (state/input)]
     {
      :frames-per-second (fn [] 
                           (graphics/frames-per-second graphics))
@@ -5427,18 +5425,18 @@
            width 
            height 
            fps]}]
-  (lwjgl3-application/create
-    (application-listener/create
+  (application/create
+    (listener/create
       {:create! (fn [] (create! (create-capabilities)))
        :dispose! dispose!
        :render! render!
        :resize! resize!
        :pause! (fn [])
        :resume! (fn [])})
-    (doto (lwjgl3-application-configuration/create)
-      (lwjgl3-application-configuration/set-title! title)
-      (lwjgl3-application-configuration/set-windowed-mode! width height)
-      (lwjgl3-application-configuration/set-foreground-fps! fps))))
+    (doto (config/create)
+      (config/set-title! title)
+      (config/set-windowed-mode! width height)
+      (config/set-foreground-fps! fps))))
 
 (defn draw-text-demo-listener []
   (let [batch (atom nil)
@@ -5538,7 +5536,7 @@
        (viewport/update! @viewport width height true))}))
 
 (defn draw-text-demo! []
-  (lwjgl3-application-configuration/use-glfw-async!)
+  (config/use-glfw-async!)
   (lwjgl3-application! (draw-text-demo-listener)
                        {:title "draw-text! demo"
                         :width 1440
@@ -5546,7 +5544,7 @@
                         :fps 60}))
 
 (defn levelgen! []
-  (lwjgl3-application-configuration/use-glfw-async!)
+  (config/use-glfw-async!)
   (lwjgl3-application! (levelgen-listener)
                        {:title "Levelgen", 
                         :width 1440, 
@@ -5554,7 +5552,7 @@
                         :fps 60}))
 
 (defn editor! []
-  (lwjgl3-application-configuration/use-glfw-async!)
+  (config/use-glfw-async!)
   (lwjgl3-application! (editor-application-listener
                          {
                           :skin "skin/uiskin.json"
@@ -5871,5 +5869,5 @@
                 :height 900 
                 :fps 60}]
     (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
-    (lwjgl3-application-configuration/use-glfw-async!)
+    (config/use-glfw-async!)
     (lwjgl3-application! listener config)))

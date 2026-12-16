@@ -1,0 +1,14 @@
+(ns gdl.state
+  (:import (com.badlogic.gdx Gdx)))
+
+(defn audio []
+  Gdx/audio)
+
+(defn files []
+  Gdx/files)
+
+(defn input []
+  Gdx/input)
+
+(defn graphics []
+  Gdx/graphics)

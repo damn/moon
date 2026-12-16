@@ -1,8 +1,8 @@
 (ns game.input
   (:require
-   [clojure.com.badlogic.gdx.input :as input]
-   [clojure.com.badlogic.gdx.input-buttons :as input-buttons]
-   [clojure.com.badlogic.gdx.input-keys :as input-keys]))
+   [gdl.input :as input]
+   [gdl.input-buttons :as input-buttons]
+   [gdl.input-keys :as input-keys]))
 
 (def ^:private key->code
   {:keys/a input-keys/A
