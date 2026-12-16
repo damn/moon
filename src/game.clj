@@ -3065,9 +3065,7 @@
                               (horizontal-group/space! 2)
                               (horizontal-group/pad! 2) ; horizontal group pad not 'pad!' from cell
                               (actor/set-name! "moon.ui.action-bar.horizontal-group")
-                              (actor/set-user-object! (doto (button-group/create)
-                                                  (button-group/set-max-check-count! 1)
-                                                  (button-group/set-min-check-count! 0)))))
+                              (actor/set-user-object! (gdl/button-group))))
       (cell/expand!)
       (cell/bottom!))
     (table/row! table)
