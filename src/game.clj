@@ -8,7 +8,7 @@
             [gdl.files :as files]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [gdl.state :as state]
+            [com.github.damn.gdl :as gdl]
             [gdl.color :as color]
             [gdl.colors :as colors]
             [gdl.input :as input]
@@ -86,36 +86,36 @@
             [reduce-fsm :as fsm]))
 
 (defn frames-per-second [] 
-  (graphics/frames-per-second (state/graphics)))
+  (graphics/frames-per-second (gdl/graphics)))
 
 (defn internal [path]
-  (files/internal (state/files) path))
+  (files/internal (gdl/files) path))
 
 (defn new-sound [file-handle]
-  (audio/new-sound (state/audio) file-handle))
+  (audio/new-sound (gdl/audio) file-handle))
 
 (defn new-cursor [pixmap hotspot-x hotspot-y]
-  (graphics/new-cursor (state/graphics) pixmap hotspot-x hotspot-y))
+  (graphics/new-cursor (gdl/graphics) pixmap hotspot-x hotspot-y))
 
 (defn set-input-processor! [processor]
-  (input/set-input-processor! (state/input) processor))
+  (input/set-input-processor! (gdl/input) processor))
 
 (defn clear-screen! []
   (screen-utils/clear 0 0 0 0))
 
 (defn get-input-position []
-  [(input/x (state/input))
-   (input/y (state/input))])
+  [(input/x (gdl/input))
+   (input/y (gdl/input))])
 
 (defn set-cursor! [cursor]
-  (graphics/set-cursor! (state/graphics) cursor))
+  (graphics/set-cursor! (gdl/graphics) cursor))
 
 (defn get-delta-time []
-  (graphics/delta-time (state/graphics)))
+  (graphics/delta-time (gdl/graphics)))
 
-(def key-pressed? #(input/key-pressed? (state/input) %))
-(def key-just-pressed? #(input/key-just-pressed? (state/input) %))
-(def button-just-pressed? #(input/button-just-pressed? (state/input) %))
+(def key-pressed? #(input/key-pressed? (gdl/input) %))
+(def key-just-pressed? #(input/key-just-pressed? (gdl/input) %))
+(def button-just-pressed? #(input/button-just-pressed? (gdl/input) %))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]

@@ -15,7 +15,7 @@
             [gdl.files :as files]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [gdl.state :as state]
+            [com.github.damn.gdl :as gdl]
             [gdl.color :as color]
             [gdl.colors :as colors]
             [gdl.batch :as batch]
@@ -798,7 +798,7 @@
                                    (group/add-actor! window (actor/create
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (input/key-just-pressed? (state/input) keys/enter)
+                                                                 (when (input/key-just-pressed? (gdl/input) keys/enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -824,15 +824,15 @@
     {:create!
      (fn []
        (let [batch (sprite-batch/create)]
-         (reset! skin (skin/create (files/internal (state/files) (:skin editor-config))))
+         (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (stage/create (fit-viewport/create 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (audio/new-sound (state/audio) (files/internal (state/files) path))])))
-         (reset! textures (create-textures #(files/internal (state/files) %) 
+                                [path (audio/new-sound (gdl/audio) (files/internal (gdl/files) path))])))
+         (reset! textures (create-textures #(files/internal (gdl/files) %) 
                                            (:textures editor-config)))
-         (input/set-input-processor! (state/input) @editor-stage)
+         (input/set-input-processor! (gdl/input) @editor-stage)
          (stage/add-actor! @editor-stage (main-window))
          (reset! state {
                         :dispose! (fn []

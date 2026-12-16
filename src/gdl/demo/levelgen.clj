@@ -30,7 +30,7 @@
             [gdl.screen-utils :as screen-utils]
             [gdl.sprite-batch :as sprite-batch]
             [gdl.stage :as stage]
-            [gdl.state :as state]
+            [com.github.damn.gdl :as gdl]
             [gdl.skin :as skin]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
@@ -114,8 +114,8 @@
 
 (defn create! []
   (set! *batch* (sprite-batch/create))
-  (set! *skin* (skin/create (files/internal (state/files) skin-path)))
-  (set! *textures* (create-textures #(files/internal (state/files) %)
+  (set! *skin* (skin/create (files/internal (gdl/files) skin-path)))
+  (set! *textures* (create-textures #(files/internal (gdl/files) %)
                                     {:folder "resources/"
                                      :extensions #{"png" "bmp"}}))
   (set! *camera* (doto (camera/create)
@@ -135,7 +135,7 @@
                                         (table/row! window))
                                       (layout/pack! window)
                                       window))))
-  (input/set-input-processor! (state/input) *stage*) 
+  (input/set-input-processor! (gdl/input) *stage*) 
   (set! *tiled-map* (generate-level create-uf-caves)) 
   (adjust-camera!))
 
@@ -156,7 +156,7 @@
                    world-unit-scale)
   (batch/end *batch*)
   (doseq [[k f] key-pressed-actions]
-    (when (input/key-pressed? (state/input) k)
+    (when (input/key-pressed? (gdl/input) k)
       (f)))
   (stage/act! *stage*)
   (stage/draw! *stage*))

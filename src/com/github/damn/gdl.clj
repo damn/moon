@@ -1,4 +1,4 @@
-(ns gdl.state
+(ns com.github.damn.gdl
   (:import (com.badlogic.gdx Gdx)))
 
 (defn audio []

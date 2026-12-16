@@ -12,7 +12,7 @@
             [gdl.orthographic-camera :as orthographic-camera]
             [gdl.screen-utils :as screen-utils]
             [gdl.sprite-batch :as sprite-batch]
-            [gdl.state :as state]
+            [com.github.damn.gdl :as gdl]
             [gdl.texture-filter :as texture-filter]
             [gdl.viewport :as viewport]))
 
@@ -23,7 +23,7 @@
 (defn create! []
   (set! *batch* (sprite-batch/create))
   (set! *font*
-        (let [generator (free-type-font-generator/create (files/internal (state/files) "fonts/films.EXL_____.ttf"))
+        (let [generator (free-type-font-generator/create (files/internal (gdl/files) "fonts/films.EXL_____.ttf"))
               ; coerce parameteers and texture filter?
               parameter (doto (font-parameter/create)
                           (font-parameter/set-size! 16)
