@@ -4362,136 +4362,148 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
+(def k->txs {
+             :tx/swap swap!
+             :tx/spawn-entity spawn-entity!
+             :tx/update-position update-entity-position!
+             :tx/remove-entity remove-entity!*
+             :tx/modal show-modal!
+             :tx/set-item inventory-window-set-item!
+             :tx/sound play-sound! 
+             :tx/remove-item inventory-window-remove-item!
+             :tx/toggle-inventory-visible toggle-inventory-visible!
+             :tx/show-message show-player-message!
+             :tx/set-skill actionbar-add-skill!
+             })
+
 (def handle-txs! (fn [txs]
-                   (let [k->txs {
-                                 :tx/swap swap!
-                                 :tx/spawn-entity spawn-entity!
-                                 :tx/update-position update-entity-position!
-                                 :tx/remove-entity remove-entity!*
-                                 :tx/modal show-modal!
-                                 :tx/set-item inventory-window-set-item!
-                                 :tx/sound play-sound! 
-                                 :tx/remove-item inventory-window-remove-item!
-                                 :tx/toggle-inventory-visible toggle-inventory-visible!
-                                 :tx/show-message show-player-message!
-                                 :tx/set-skill actionbar-add-skill!
-                                 }]
-                     (doseq [[k & params] txs]
-                       (try (apply (safe-get k->txs k) params)
-                            (catch Throwable t
-                              (throw (ex-info "handle-txs! error" 
-                                              {:k k :params params}
-                                              t))))))))
+                   (doseq [[k & params] txs]
+                     (try (apply (safe-get k->txs k) params)
+                          (catch Throwable t
+                            (throw (ex-info "handle-txs! error" 
+                                            {:k k :params params}
+                                            t)))))))
 
 
-             (def draw-capabilities {
-                                :draw-line! draw-line!
-                                :filled-rect! filled-rect!
-                                :draw-rect! draw-rect!
-                                :draw-text! draw-text!
-                                :draw-tx-rg! draw-tx-rg!
-                                :with-line-width! with-line-width!
-                                :draw-ellipse! draw-ellipse!
-                                :get-unit-scale get-unit-scale
-                                :draw-filled-circle! draw-filled-circle!
-                                :draw-sector! draw-sector!
-                                :draw-circle! draw-circle!
-                                :world-mouse-position world-mouse-position
-                                })
+(def draw-capabilities {
+                        :draw-line! draw-line!
+                        :filled-rect! filled-rect!
+                        :draw-rect! draw-rect!
+                        :draw-text! draw-text!
+                        :draw-tx-rg! draw-tx-rg!
+                        :with-line-width! with-line-width!
+                        :draw-ellipse! draw-ellipse!
+                        :get-unit-scale get-unit-scale
+                        :draw-filled-circle! draw-filled-circle!
+                        :draw-sector! draw-sector!
+                        :draw-circle! draw-circle!
+                        :world-mouse-position world-mouse-position
+                        })
 
-             (def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
-             (def slot->drawable (fn [slot]
-                              (doto (texture-region-drawable/create (slot->texture-region* slot))
-                                (texture-region-drawable/set-min-size! inventory-cell-size inventory-cell-size)
-                                (texture-region-drawable/tint (color/create 1 1 1 0.4)))))
-             (def draw-cell-rect! (fn [x y mouseover? cell]
-                               (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (color/float-bits 0.5 0.5 0.5 1))
-                               (let [player-entity @(player-eid)]
-                                 (when (and mouseover? (:entity/item-on-cursor player-entity))
-                                   (let [item (:entity/item-on-cursor player-entity)
-                                         color (if (valid-slot? cell item)
-                                                 (color/float-bits 0 0.6 0 0.8)
-                                                 (color/float-bits 0.6 0 0 0.8))]
-                                     (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
-             (def on-click-cell (fn [_event cell]
-                             (handle-txs! (handle-clicked-inventory-cell (player-eid) cell))))
-             (def ->inventory-cell (fn [slot & {:keys [position]}]
-                                (let [cell [slot (or position [0 0])]
-                                      background-drawable (slot->drawable slot)]
-                                  (inv-window-cell
-                                    [(inventory-window-cell-highlight-widget cell draw-cell-rect!)
-                                     (inventory-window-cell-image-widget background-drawable inventory-cell-size)]
-                                    "inventory-cell"
-                                    cell
-                                    on-click-cell))))
-             (def inventory-cell-table (fn []
-                                    (build-inventory-cell-table
-                                    (concat [[nil
-                                              nil
-                                              (->inventory-cell :inventory.slot/helm)
-                                              (->inventory-cell :inventory.slot/necklace)]
-                                             [nil
-                                              (->inventory-cell :inventory.slot/weapon)
-                                              (->inventory-cell :inventory.slot/chest)
-                                              (->inventory-cell :inventory.slot/cloak)
-                                              (->inventory-cell :inventory.slot/shield)]
-                                             [nil
-                                              nil
-                                              (->inventory-cell :inventory.slot/leg)]
-                                             [nil
-                                              (->inventory-cell :inventory.slot/glove)
-                                              (->inventory-cell :inventory.slot/rings :position [0 0])
-                                              (->inventory-cell :inventory.slot/rings :position [1 0])
-                                              (->inventory-cell :inventory.slot/boot)]]
-                                            (for [y (range 4)]
-                                              (for [x (range 6)]
-                                                (->inventory-cell :inventory.slot/bag :position [x y]))))
-                                    "inventory-cell-table")))
-             (def ui-windows (fn []
-                          (doto (group/create)
-                          (add-actors! [(info-window*)
-                                        (build-inventory-window (inventory-cell-table)
-                                                                {:skin *skin*
-                                                                 :position [(ui-viewport-width) (ui-viewport-height)]
-                                                                 :title "Inventory"
-                                                                 :pad 4
-                                                                 :name "moon.ui.windows.inventory"
-                                                                 :visible? false})])
-                          (actor/set-name! "moon.ui.windows"))))
-             (def unproject-viewport #(unproject *viewport* %))
-             (def camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera *viewport*))))
+(def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
 
-             (def game-update-labels (fn []
-                                  (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
-             (def update-labels (fn []
-                             (map (fn [item]
-                                  (if (:icon item)
-                                    (update item :icon #(get *textures* %))
-                                    item))
-                                (game-update-labels))))
-             (def dev-menu (fn []
-                        (dev-menu/create {:menus game-menus
-                                        :update-labels (update-labels) 
-                                        :skin *skin*})))
+(def slot->drawable (fn [slot]
+                      (doto (texture-region-drawable/create (slot->texture-region* slot))
+                        (texture-region-drawable/set-min-size! inventory-cell-size inventory-cell-size)
+                        (texture-region-drawable/tint (color/create 1 1 1 0.4)))))
 
-             (def draw-tiled-map!* (fn []
-                                (draw-tiled-map! @tiled-map*
-                                                 *batch*
-                                                 (camera-view-bounds (viewport/camera *viewport*))
-                                                 (tile-color-setter*
-                                                   {:ray-blocked? ray-blocked?*
-                                                    :explored-tile-corners explored-tile-corners
-                                                    :light-position (let [pos (orthographic-camera/position (viewport/camera *viewport*))]
-                                                                      [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
-                                                    :see-all-tiles? false
-                                                    :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)
-                                                    :visible-tile-color (color/float-bits 1 1 1 1)
-                                                    :invisible-tile-color (color/float-bits 0 0 0 1)})
-                                                 world-unit-scale)))
-             (def draw-with-world-unit-scale! #(draw-world-unit-scale! with-line-width!
-                                                                  world-unit-scale
-                                                                  unit-scale
-                                                                  (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*))))
+(def draw-cell-rect! (fn [x y mouseover? cell]
+                       (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (color/float-bits 0.5 0.5 0.5 1))
+                       (let [player-entity @(player-eid)]
+                         (when (and mouseover? (:entity/item-on-cursor player-entity))
+                           (let [item (:entity/item-on-cursor player-entity)
+                                 color (if (valid-slot? cell item)
+                                         (color/float-bits 0 0.6 0 0.8)
+                                         (color/float-bits 0.6 0 0 0.8))]
+                             (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
+
+(def on-click-cell (fn [_event cell]
+                     (handle-txs! (handle-clicked-inventory-cell (player-eid) cell))))
+
+(def ->inventory-cell (fn [slot & {:keys [position]}]
+                        (let [cell [slot (or position [0 0])]
+                              background-drawable (slot->drawable slot)]
+                          (inv-window-cell
+                            [(inventory-window-cell-highlight-widget cell draw-cell-rect!)
+                             (inventory-window-cell-image-widget background-drawable inventory-cell-size)]
+                            "inventory-cell"
+                            cell
+                            on-click-cell))))
+
+(def inventory-cell-table (fn []
+                            (build-inventory-cell-table
+                              (concat [[nil
+                                        nil
+                                        (->inventory-cell :inventory.slot/helm)
+                                        (->inventory-cell :inventory.slot/necklace)]
+                                       [nil
+                                        (->inventory-cell :inventory.slot/weapon)
+                                        (->inventory-cell :inventory.slot/chest)
+                                        (->inventory-cell :inventory.slot/cloak)
+                                        (->inventory-cell :inventory.slot/shield)]
+                                       [nil
+                                        nil
+                                        (->inventory-cell :inventory.slot/leg)]
+                                       [nil
+                                        (->inventory-cell :inventory.slot/glove)
+                                        (->inventory-cell :inventory.slot/rings :position [0 0])
+                                        (->inventory-cell :inventory.slot/rings :position [1 0])
+                                        (->inventory-cell :inventory.slot/boot)]]
+                                      (for [y (range 4)]
+                                        (for [x (range 6)]
+                                          (->inventory-cell :inventory.slot/bag :position [x y]))))
+                              "inventory-cell-table")))
+
+(def ui-windows (fn []
+                  (doto (group/create)
+                    (add-actors! [(info-window*)
+                                  (build-inventory-window (inventory-cell-table)
+                                                          {:skin *skin*
+                                                           :position [(ui-viewport-width) (ui-viewport-height)]
+                                                           :title "Inventory"
+                                                           :pad 4
+                                                           :name "moon.ui.windows.inventory"
+                                                           :visible? false})])
+                    (actor/set-name! "moon.ui.windows"))))
+
+(def unproject-viewport #(unproject *viewport* %))
+
+(def camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera *viewport*))))
+
+(def game-update-labels (fn []
+                          (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
+
+(def update-labels (fn []
+                     (map (fn [item]
+                            (if (:icon item)
+                              (update item :icon #(get *textures* %))
+                              item))
+                          (game-update-labels))))
+
+(def dev-menu (fn []
+                (dev-menu/create {:menus game-menus
+                                  :update-labels (update-labels) 
+                                  :skin *skin*})))
+
+(def draw-tiled-map!* (fn []
+                        (draw-tiled-map! @tiled-map*
+                                         *batch*
+                                         (camera-view-bounds (viewport/camera *viewport*))
+                                         (tile-color-setter*
+                                           {:ray-blocked? ray-blocked?*
+                                            :explored-tile-corners explored-tile-corners
+                                            :light-position (let [pos (orthographic-camera/position (viewport/camera *viewport*))]
+                                                              [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
+                                            :see-all-tiles? false
+                                            :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)
+                                            :visible-tile-color (color/float-bits 1 1 1 1)
+                                            :invisible-tile-color (color/float-bits 0 0 0 1)})
+                                         world-unit-scale)))
+
+(def draw-with-world-unit-scale! #(draw-world-unit-scale! with-line-width!
+                                                          world-unit-scale
+                                                          unit-scale
+                                                          (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*))))
 
 (defn create! []
   (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
