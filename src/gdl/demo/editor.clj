@@ -37,7 +37,6 @@
             [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
-            [gdl.actor :as actor]
             [gdl.event :as event]
             [gdl.group :as group]
             [gdl.stage :as stage]
@@ -182,14 +181,14 @@
                          (doto (texture-region-drawable/create texture-region)
                            (texture-region-drawable/set-min-size! (* image-scale (texture-region/region-width texture-region))
                                                                   (* image-scale (texture-region/region-height texture-region)))))
-                   (actor/add-listener! (change-listener/create
+                   (gdl/add-listener! (change-listener/create
                                           (fn [event actor]
                                             (clicked-id-fn actor (:property/id property)))))
-                   (actor/add-listener! (text-tooltip (binding [*print-level* 2]
+                   (gdl/add-listener! (text-tooltip (binding [*print-level* 2]
                                                         (with-out-str
                                                           (pprint/pprint property))))))
                  (doto (new-label (extra-info-text property))
-                   (actor/set-touchable! touchable/disabled))])
+                   (gdl/set-touchable! touchable/disabled))])
           stack)))))
 
 (defn property-overview-window [property-type clicked-id-fn {:keys [editor/new-window
@@ -202,9 +201,9 @@
     (layout/pack! window)
     (table/add! (window/title-table window)
           (doto (new-text-button "X")
-            (actor/add-listener! (change-listener/create
+            (gdl/add-listener! (change-listener/create
                              (fn [_event _actor]
-                               (actor/remove! window))))))
+                               (gdl/remove! window))))))
     (window/set-modal! window true)
     window))
 
@@ -235,7 +234,7 @@
     (check-box/set-checked! checked?)))
 
 (defn- default-widget-value [widget]
-  ((actor/user-object widget) 1))
+  ((gdl/user-object widget) 1))
 
 (defn- truncate ^String [s limit]
   (if (> (count s) limit)
@@ -261,21 +260,21 @@
 
 (defn- create-number-widget [schema v skin]
   (doto (text-field/create (pr-str v) skin)
-    (actor/add-listener! (text-tooltip/create (str schema) skin))))
+    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
 
 (defn- string-widget-value [widget]
   (text-field/text widget))
 
 (defn- create-string-widget [schema v skin]
   (doto (text-field/create (str v) skin)
-    (actor/add-listener! (text-tooltip/create (str schema) skin))))
+    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
 
 (defn- val-max-widget-value [widget]
   (edn/read-string (text-field/text widget)))
 
 (defn- create-val-max-widget [schema v skin]
   (doto (text-field/create (pr-str v) skin)
-    (actor/add-listener! (text-tooltip/create (str schema) skin))))
+    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
   (let [table (gdl/table)]
@@ -292,21 +291,21 @@
     (cell/pad! (table/defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (text-button/create "play!" skin)
-                (actor/add-listener! (change-listener/create
+                (gdl/add-listener! (change-listener/create
                                  (fn [event _actor]
                                    (play-sound! sound-name))))))
             (choose-sound-button [sound-name]
               (doto (text-button/create sound-name skin)
-                (actor/add-listener! (change-listener/create
+                (gdl/add-listener! (change-listener/create
                                  (fn [event actor]
                                    (group/clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
                                      (table/add! table (:actor cell)))
                                    (table/row! table)
-                                   (actor/remove! (actor/first-ascendant actor window/class))
-                                   (layout/pack! (actor/first-ascendant table window/class))
-                                   (let [[k _] (actor/user-object table)]
-                                     (actor/set-user-object! table [k sound-name])))))))
+                                   (gdl/remove! (gdl/first-ascendant actor window/class))
+                                   (layout/pack! (gdl/first-ascendant table window/class))
+                                   (let [[k _] (gdl/user-object table)]
+                                     (gdl/set-user-object! table [k sound-name])))))))
             (choose-sound-window []
               (let [list-table (list-sounds-table
                                  5
@@ -315,21 +314,21 @@
                                     (play-sound-button sound-name)]))
                     window (window/create "Choose" skin)]
                 (doto (table/add! window (gdl/scroll-pane list-table skin))
-                  (cell/width! (+ (actor/width list-table) 50))
+                  (cell/width! (+ (gdl/get-width list-table) 50))
                   (cell/height! (min (- (gdl/world-height stage-viewport) 50)
-                                (actor/height list-table))))
+                                (gdl/get-height list-table))))
                 (table/row! window)
                 (layout/pack! window)
                 (table/add! (window/title-table window)
                       (doto (text-button/create "X" skin)
-                        (actor/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener/create
                                          (fn [_event _actor]
-                                           (actor/remove! window))))))
+                                           (gdl/remove! window))))))
                 (window/set-modal! window true)
                 window))
             (sound-columns-fn [sound-name]
               [{:actor (doto (text-button/create sound-name skin)
-                         (actor/add-listener! (change-listener/create
+                         (gdl/add-listener! (change-listener/create
                                           (fn [_event _actor]
                                             (open-select-fn)))))}
                {:actor (play-sound-button sound-name)}])
@@ -339,7 +338,7 @@
                      (sound-columns-fn sound-name)
                      [{:actor
                        (doto (text-button/create "No sound" skin)
-                         (actor/add-listener! (change-listener/create
+                         (gdl/add-listener! (change-listener/create
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
         (table/add! table (:actor cell)))
@@ -348,7 +347,7 @@
 
 (defn- one-to-one-widget-value [widget]
   (->> (group/children widget)
-       (keep actor/user-object)
+       (keep gdl/user-object)
        first))
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
@@ -358,17 +357,17 @@
               (let [redo-rows (fn [id]
                                 (group/clear-children! table)
                                 (add-one-to-one-rows id)
-                                (layout/pack! (actor/first-ascendant table window/class)))]
+                                (layout/pack! (gdl/first-ascendant table window/class)))]
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
-                                               (actor/add-listener! (change-listener/create
+                                               (gdl/add-listener! (change-listener/create
                                                                 (fn [event _actor]
                                                                   ((:editor/add-actor! editor)
                                                                    (property-overview-window
                                                                      property-type
                                                                      (fn [actor id]
-                                                                       (actor/remove! (actor/first-ascendant actor window/class))
+                                                                       (gdl/remove! (gdl/first-ascendant actor window/class))
                                                                        (redo-rows id))
                                                                      editor))))))}])
                               property-id
@@ -378,13 +377,13 @@
                                                (doto (image/create-from-texture-region ((:editor/get-texture-region editor) 
                                                                             (or (:entity/image property)
                                                                                 (first (:animation/frames (:entity/animation property))))))
-                                                 (actor/add-listener! ((:editor/text-tooltip editor) 
+                                                 (gdl/add-listener! ((:editor/text-tooltip editor) 
                                                                  (binding [*print-level* 2]
                                                                    (with-out-str
                                                                      (pprint/pprint property)))))
-                                                 (actor/set-user-object! property-id)))}]
+                                                 (gdl/set-user-object! property-id)))}]
                                     [{:actor (doto ((:editor/new-text-button editor) "-")
-                                               (actor/add-listener! (change-listener/create
+                                               (gdl/add-listener! (change-listener/create
                                                                 (fn [event _actor]
                                                                   (redo-rows nil)))))}]))]
                   (doseq [cell row]
@@ -396,7 +395,7 @@
 
 (defn- one-to-many-widget-value [widget]
   (->> (group/children widget)
-       (keep actor/user-object)
+       (keep gdl/user-object)
        set))
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
@@ -407,17 +406,17 @@
                                 (group/clear-children! table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
-                                (layout/pack! (actor/first-ascendant table window/class))
+                                (layout/pack! (gdl/first-ascendant table window/class))
                                 )]
                 (doseq [row
                         [[{:actor (doto (text-button/create "+" skin)
-                                    (actor/add-listener! (change-listener/create
+                                    (gdl/add-listener! (change-listener/create
                                                      (fn [event _actor]
                                                        ((:editor/add-actor! editor)
                                                         (property-overview-window
                                                           property-type
                                                           (fn [actor id]
-                                                            (actor/remove! (actor/first-ascendant actor window/class))
+                                                            (gdl/remove! (gdl/first-ascendant actor window/class))
                                                             (redo-rows (conj property-ids id)))
                                                           editor))))))}]
                          (for [property-id property-ids]
@@ -425,14 +424,14 @@
                              {:actor (doto (image/create-from-texture-region ((:editor/get-texture-region editor) 
                                                                   (or (:entity/image property)
                                                                       (first (:animation/frames (:entity/animation property))))))
-                                       (actor/add-listener! (text-tooltip/create (binding [*print-level* 2]
+                                       (gdl/add-listener! (text-tooltip/create (binding [*print-level* 2]
                                                                       (with-out-str
                                                                         (pprint/pprint property)))
                                                                     skin))
-                                       (actor/set-user-object! property-id))}))
+                                       (gdl/set-user-object! property-id))}))
                          (for [id property-ids]
                            {:actor (doto (text-button/create "-" skin)
-                                     (actor/add-listener! (change-listener/create
+                                     (gdl/add-listener! (change-listener/create
                                                       (fn [event _actor]
                                                         (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
@@ -459,15 +458,15 @@
     (cell/pad! (table/defaults window) 5)
     (table/add! (window/title-table window)
           (doto (text-button/create "X" skin)
-            (actor/add-listener! (change-listener/create
+            (gdl/add-listener! (change-listener/create
                              (fn [_event _actor]
-                               (actor/remove! window))))))
+                               (gdl/remove! window))))))
     (window/set-modal! window true)
     (doseq [{:keys [text f]} columns]
       (table/add! window (doto (text-button/create text skin)
-                     (actor/add-listener! (change-listener/create
+                     (gdl/add-listener! (change-listener/create
                                       (fn [event _actor]
-                                        (actor/remove! window)
+                                        (gdl/remove! window)
                                         (f))))))
       (table/row! window))
     (layout/pack! window)
@@ -488,7 +487,7 @@
            map-schema-keys
            ]}]
   (let [table (doto (gdl/table)
-                (actor/set-name! "moon.db.schema.map.ui.widget"))
+                (gdl/set-name! "moon.db.schema.map.ui.widget"))
         component-row-table (fn
                               [{:keys [display-remove-component-button?
                                        k]}]
@@ -496,11 +495,11 @@
                                 (cell/pad! (table/defaults table) 2)
                                 (doto (table/add! row-table (when display-remove-component-button?
                                                         (doto (text-button/create "-" skin)
-                                                          (actor/add-listener! (change-listener/create
+                                                          (gdl/add-listener! (change-listener/create
                                                                            (fn [event _actor]
-                                                                             (actor/remove! (first (filter (fn [actor]
-                                                                                                       (and (actor/user-object actor)
-                                                                                                            (= k ((actor/user-object actor) 0))))
+                                                                             (gdl/remove! (first (filter (fn [actor]
+                                                                                                       (and (gdl/user-object actor)
+                                                                                                            (= k ((gdl/user-object actor) 0))))
                                                                                                      (group/children table))))
                                                                              (rebuild-editor-window!)))))
                                                         (label/create "." skin)))
@@ -537,7 +536,7 @@
     (cell/pad! (table/defaults table) 5)
     (when opt?
       (doto (table/add! table (doto (text-button/create "Add component" skin)
-                          (actor/add-listener! (change-listener/create
+                          (gdl/add-listener! (change-listener/create
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
         (cell/colspan! colspan))
@@ -558,12 +557,12 @@
       (cell/colspan! 2))
     (table/row! table)
     (doto (table/add! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
-                        (actor/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener/create
                                          (fn [event actor]
                                            (on-save actor))))))
       (cell/center!))
     (doto (table/add! table (doto (text-button/create "Delete" skin)
-                        (actor/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener/create
                                          (fn [event actor]
                                            (on-delete actor))))))
       (cell/center!))
@@ -668,8 +667,8 @@
                                                         :s/enum (enum-widget-value widget)
                                                         :s/image (default-widget-value widget)
                                                         :s/map (into {}
-                                                                     (for [widget (filter (comp vector? actor/user-object) (group/children widget))
-                                                                           :let [[k _] (actor/user-object widget)]]
+                                                                     (for [widget (filter (comp vector? gdl/user-object) (group/children widget))
+                                                                           :let [[k _] (gdl/user-object widget)]]
                                                                        [k (widget-value (get schemas k) widget)]))
                                                         :s/number (number-widget-value widget)
                                                         :s/one-to-many (one-to-many-widget-value widget)
@@ -684,7 +683,7 @@
                                                                                  (group/find-actor "moon.ui.clojure.editor-window"))
                                                                       map-widget-table (group/find-actor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
-                                                                  (actor/remove! window)
+                                                                  (gdl/remove! window)
                                                                   (stage/add-actor! @editor-stage (property-editor-window property))))
                                        create-map-widget (fn [schema m build-widget]
                                                            (map-widget-table-create
@@ -720,7 +719,7 @@
                                                          :s/map (create-map-widget schema v
                                                                                    (fn build-widget [schema k v] 
                                                                                      (let [widget (create-widget schema v)]
-                                                                                       (actor/set-user-object! widget [k v])
+                                                                                       (gdl/set-user-object! widget [k v])
                                                                                        widget)))
                                                          :s/number (create-number-widget schema v @skin)
                                                          :s/one-to-many (create-one-to-many-widget schema v @skin editor)
@@ -742,7 +741,7 @@
                                                            (fn [actor]
                                                              (try
                                                                (swap! db f)
-                                                               (actor/remove! (actor/first-ascendant actor window/class))
+                                                               (gdl/remove! (gdl/first-ascendant actor window/class))
                                                                (catch Throwable t
                                                                  (binding [*print-level* 3]
                                                                    (pretty-repl/pretty-pst t 24))))))
@@ -767,16 +766,16 @@
                                        window (window/create "[SKY]Property[]" @skin)]
                                    (cell/pad! (table/defaults window) 5)
                                    (let [c (table/add! window (gdl/scroll-pane table @skin))]
-                                     (cell/width! c (+ (actor/width table) 50))
+                                     (cell/width! c (+ (gdl/get-width table) 50))
                                      (cell/height! c (min (- scroll-pane-height 50)
-                                                     (actor/height table))))
+                                                     (gdl/get-height table))))
                                    (table/row! window)
                                    (layout/pack! window)
                                    (table/add! (window/title-table window)
                                          (doto (text-button/create "X" @skin)
-                                           (actor/add-listener! (change-listener/create
+                                           (gdl/add-listener! (change-listener/create
                                                             (fn [_event _actor]
-                                                              (actor/remove! window))))))
+                                                              (gdl/remove! window))))))
                                    (window/set-modal! window true)
                                    (group/add-actor! window (gdl/actor
                                                               {:act!
@@ -785,13 +784,13 @@
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
-                                   (actor/set-name! window "moon.ui.clojure.editor-window")
+                                   (gdl/set-name! window "moon.ui.clojure.editor-window")
                                    window))
         main-window (fn []
                       (let [window (window/create "Edit" @skin)]
                         (doseq [property-type property-types]
                           (table/add! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
-                                         (actor/add-listener! (change-listener/create
+                                         (gdl/add-listener! (change-listener/create
                                                           (fn [_event _actor]
                                                             (stage/add-actor! @editor-stage
                                                                         (property-overview-window

@@ -29,7 +29,6 @@
             [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
-            [gdl.actor :as actor]
             [gdl.event :as event]
             [gdl.group :as group]
             [gdl.stage :as stage]
@@ -765,18 +764,18 @@
   (widget/create
     {:draw!
      (fn [this _batch _parent-alpha]
-       (let [stage-mouse-coords (unproject (stage/viewport (actor/stage this)) (get-input-position))
-             local (let [v2 (actor/stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
+       (let [stage-mouse-coords (unproject (stage/viewport (gdl/get-stage this)) (get-input-position))
+             local (let [v2 (gdl/stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
                      [(vector2/x v2) (vector2/y v2)])]
-         (draw-cell-rect! (actor/x this)
-                          (actor/y this)
-                          (actor/hit this (local 0) (local 1) true)
+         (draw-cell-rect! (gdl/get-x this)
+                          (gdl/get-y this)
+                          (gdl/hit this (local 0) (local 1) true)
                           cell)))}))
 
 (defn inventory-window-cell-image-widget [background-drawable cell-size]
   (doto (image/create-from-drawable background-drawable)
-    (actor/set-name! "image-widget")
-    (actor/set-user-object! {:background-drawable background-drawable
+    (gdl/set-name! "image-widget")
+    (gdl/set-user-object! {:background-drawable background-drawable
                        :cell-size cell-size})))
 
 (defn add-actors! [g actors]
@@ -785,14 +784,14 @@
 (defn- inv-window-cell [actors name cell on-click-cell]
   (doto (stack/create)
     (add-actors! actors)
-    (actor/add-listener! (click-listener/create
+    (gdl/add-listener! (click-listener/create
                            (fn [event _x _y]
                              (on-click-cell event cell))))
-    (actor/set-name! name)
-    (actor/set-user-object! cell)))
+    (gdl/set-name! name)
+    (gdl/set-user-object! cell)))
 
 (defn toggle-visible! [obj]
-  (actor/set-visible! obj (not (actor/visible? obj))))
+  (gdl/set-visible! obj (not (gdl/visible? obj))))
 
 (defn- build-inventory-cell-table [rows name]
   (let [cell-table (gdl/table)]
@@ -801,7 +800,7 @@
         (table/add! cell-table actor))
       (table/row! cell-table))
     (layout/pack! cell-table)
-    (actor/set-name! cell-table name)
+    (gdl/set-name! cell-table name)
     cell-table))
 
 (defn- build-inventory-window
@@ -812,10 +811,10 @@
       (cell/pad! pad))
     (table/row! window)
     (layout/pack! window)
-    (actor/set-name! window name)
-    (actor/set-visible! window visible?)
+    (gdl/set-name! window name)
+    (gdl/set-visible! window visible?)
     (let [[x y] position]
-      (actor/set-position! window x y))
+      (gdl/set-position! window x y))
     window))
 
 (defn create-content-grid [width height cell-size]
@@ -1419,16 +1418,16 @@
 
 (defn- inv-get-cell [inventory-window cell]
   (->> (group/children (group/find-actor inventory-window "inventory-cell-table"))
-       (filter #(= (actor/user-object %) cell))
+       (filter #(= (gdl/user-object %) cell))
        first))
 
 (defn set-item!* [inventory-window cell {:keys [texture-region tooltip-text]} skin]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (group/find-actor cell-widget "image-widget")
-        cell-size (:cell-size (actor/user-object image-widget))]
+        cell-size (:cell-size (gdl/user-object image-widget))]
     (image/set-drawable! image-widget (doto (texture-region-drawable/create texture-region)
                                         (texture-region-drawable/set-min-size! cell-size cell-size)))
-    (actor/add-listener! cell-widget (text-tooltip/create tooltip-text skin))
+    (gdl/add-listener! cell-widget (text-tooltip/create tooltip-text skin))
     nil))
 
 (defn item-info-text [item]
@@ -1448,13 +1447,13 @@
    skin]
   (let [scale 2
         horizontal-group (group/find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (actor/user-object horizontal-group)
+        button-group (gdl/user-object horizontal-group)
         button (doto (image-button/create
                       (doto (texture-region-drawable/create texture-region)
                         (texture-region-drawable/set-min-size! (* scale (texture-region/region-width texture-region))
                                                                (* scale (texture-region/region-height texture-region)))))
-                 (actor/add-listener! (text-tooltip/create tooltip-text skin))
-                 (actor/set-user-object! skill-id))]
+                 (gdl/add-listener! (text-tooltip/create tooltip-text skin))
+                 (gdl/set-user-object! skill-id))]
     (group/add-actor! horizontal-group button)
     (button-group/add! button-group button)
     nil))
@@ -1462,16 +1461,16 @@
 #_(defn remove-skill!
   [action-bar skill-id]
   (let [horizontal-group (group/find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (actor/user-object horizontal-group)
+        button-group (gdl/user-object horizontal-group)
         button (get horizontal-group skill-id)]
-    (actor/remove! button)
+    (gdl/remove! button)
     (button-group/remove! button-group button)
     nil))
 
 (defn inventory-window-remove-item!* [inventory-window cell]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (group/find-actor cell-widget "image-widget")]
-    (image/set-drawable! image-widget (:background-drawable (actor/user-object image-widget)))
+    (image/set-drawable! image-widget (:background-drawable (gdl/user-object image-widget)))
     ; !! TODO FIXME FIXME FIXME !!!
     ;(.removeListener actor (.getListeners actor))
     ; ... first find the listener
@@ -1485,7 +1484,7 @@
 
 (defn close-windows!* [stage]
   (->> (group/children (group/find-actor (stage/root stage) "moon.ui.windows"))
-       (run! #(actor/set-visible! % false))))
+       (run! #(gdl/set-visible! % false))))
 
 (defn toggle-entity-info!* [stage]
   (-> (stage/root stage)
@@ -1500,15 +1499,15 @@
     (table/add! window (label/create text skin))
     (table/row! window)
     (table/add! window (doto (text-button/create button-text skin)
-                   (actor/add-listener! (change-listener/create
+                   (gdl/add-listener! (change-listener/create
                                     (fn [_event _actor]
-                                      (actor/remove! (group/find-actor (stage/root stage) "moon.ui.modal-window"))
+                                      (gdl/remove! (group/find-actor (stage/root stage) "moon.ui.modal-window"))
                                       (on-click))))))
     (table/row! window)
     (layout/pack! window)
     (window/set-modal! window true)
-    (actor/set-name! window "moon.ui.modal-window")
-    (actor/set-position! window
+    (gdl/set-name! window "moon.ui.modal-window")
+    (gdl/set-position! window
                   (/ (gdl/world-width (stage/viewport stage)) 2)
                   (* (gdl/world-height (stage/viewport stage)) (/ 3 4))
                   :align/center)
@@ -1528,14 +1527,14 @@
     (cell/expand! c)
     (table/row! window)
     (layout/pack! window)
-    (actor/set-name! window actor-name)
-    (actor/set-visible! window visible?)
+    (gdl/set-name! window actor-name)
+    (gdl/set-visible! window visible?)
     (let [[x y] position]
-      (actor/set-position! window x y))
+      (gdl/set-position! window x y))
     (group/add-actor! window (gdl/actor
                                {:act!
                                 (fn [this _delta]
-                                  (when (actor/stage this)
+                                  (when (gdl/get-stage this)
                                     (label/set-text! label (set-label-text!)))
                                   (layout/pack! window))
                                 :draw!
@@ -1962,20 +1961,20 @@
 (defn- button?
   [actor]
   (or (gdl/button? actor)
-      (when-let [parent (actor/parent actor)]
+      (when-let [parent (gdl/parent actor)]
         (gdl/button? parent))))
 
 (defn mouseover-actor-info* [actor]
-  (let [inventory-slot (and (actor/parent actor)
-                            (= "inventory-cell" (actor/name (actor/parent actor)))
-                            (actor/user-object (actor/parent actor)))]
+  (let [inventory-slot (and (gdl/parent actor)
+                            (= "inventory-cell" (gdl/name (gdl/parent actor)))
+                            (gdl/user-object (gdl/parent actor)))]
     (cond
       inventory-slot
       [:mouseover-actor/inventory-cell inventory-slot]
 
       (when (label/label? actor)
-        (when-let [p (actor/parent actor)]
-          (when-let [p (actor/parent p)]
+        (when-let [p (gdl/parent actor)]
+          (when-let [p (gdl/parent p)]
             (and (window/window? p)
                  (= (window/title-label p) actor)))))
       [:mouseover-actor/window-title-bar]
@@ -3053,15 +3052,15 @@
     (doto (table/add! table (doto (horizontal-group/create)
                               (horizontal-group/space! 2)
                               (horizontal-group/pad! 2) ; horizontal group pad not 'pad!' from cell
-                              (actor/set-name! "moon.ui.action-bar.horizontal-group")
-                              (actor/set-user-object! (gdl/button-group))))
+                              (gdl/set-name! "moon.ui.action-bar.horizontal-group")
+                              (gdl/set-user-object! (gdl/button-group))))
       (cell/expand!)
       (cell/bottom!))
     (table/row! table)
     (doto table
       (layout/pack!)
       (table/set-fill-parent! true)
-      (actor/set-name! "moon.ui.action-bar"))))
+      (gdl/set-name! "moon.ui.action-bar"))))
 
 (defn destroy-entities
   [game-db entity-ids generate-id!]
@@ -3091,9 +3090,9 @@
 
 (defn selected-skill [action-bar]
   (let [horizontal-group (group/find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (actor/user-object horizontal-group)]
+        button-group (gdl/user-object horizontal-group)]
     (when-let [skill-button (button-group/checked button-group)]
-      (actor/user-object skill-button))))
+      (gdl/user-object skill-button))))
 
 (defn validate-hum [schema value]
   (when-not (m/validate schema value)
@@ -4257,7 +4256,7 @@
 
 (def inventory-visible? #(-> (stage/root *stage*)
                              (group/find-actor "moon.ui.windows.inventory")
-                             actor/visible?))
+                             gdl/visible?))
 
 (def inventory-window-set-item! (fn [cell item]
                                   (-> (stage/root *stage*)
@@ -4447,7 +4446,7 @@
                                                            :pad 4
                                                            :name "moon.ui.windows.inventory"
                                                            :visible? false})])
-                    (actor/set-name! "moon.ui.windows"))))
+                    (gdl/set-name! "moon.ui.windows"))))
 
 (def unproject-viewport #(unproject *viewport* %))
 

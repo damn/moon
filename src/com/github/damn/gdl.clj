@@ -8,8 +8,8 @@
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
-  (:require [gdl.actor :as actor]
-            [gdl.audio :as audio]
+  (:refer-clojure :exclude [name])
+  (:require [gdl.audio :as audio]
             [gdl.button-group :as button-group]
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
@@ -22,6 +22,27 @@
             [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
             [gdl.vector2 :as vector2]))
+
+(defprotocol PActor
+  (get-width [actor])
+  (get-height [actor])
+  (get-x [actor])
+  (get-y [actor])
+  (get-stage [actor])
+  (add-listener! [actor listener])
+  (remove! [actor])
+  (set-touchable! [actor touchable])
+  (user-object [actor])
+  (set-user-object! [actor obj])
+  (name [actor])
+  (set-name! [actor name])
+  (parent [actor])
+  (stage->local-coordinates [actor v2])
+  (hit [actor x y touchable?])
+  (visible? [actor])
+  (set-visible! [actor v])
+  (set-position! [actor x y] [actor x y align])
+  (first-ascendant [actor class]))
 
 (defn internal [files path]
   (Files/.internal files path))
@@ -198,16 +219,16 @@
     :align/center Align/center))
 
 (extend-type Actor
-  actor/Actor
-  (width [actor]
+  PActor
+  (get-width [actor]
     (.getWidth actor))
-  (height [actor]
+  (get-height [actor]
     (.getHeight actor))
-  (x [actor]
+  (get-x [actor]
     (.getX actor))
-  (y [actor]
+  (get-y [actor]
     (.getY actor))
-  (stage [actor]
+  (get-stage [actor]
     (.getStage actor))
   (add-listener!
     [actor listener]

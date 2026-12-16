@@ -11,7 +11,6 @@
                           camera-view-bounds]]
             [clojure.java.io :as io]
             [clojure.edn :as edn]
-            [gdl.actor :as actor]
             [gdl.color :as color]
             [gdl.change-listener :as change-listener]
             [gdl.input :as input]
@@ -118,7 +117,7 @@
                                                                 ["UF Caves" create-uf-caves]
                                                                 ["Modules" create-modules-level]]]
                                         (table/add! window (doto (text-button/create (str "Generate " label) *skin*)
-                                                             (actor/add-listener! (change-listener/create
+                                                             (gdl/add-listener! (change-listener/create
                                                                                     (fn [_event _actor]
                                                                                       (gdl/dispose! *tiled-map*)
                                                                                       (set! *tiled-map* (generate-level level-fn))
