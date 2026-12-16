@@ -67,6 +67,7 @@
             [gdl.texture-region-drawable :as texture-region-drawable]
             [gdl.align :as align]
             [gdl.disposable :as disposable]
+            [gdl.raycaster :as raycaster]
             [gdl.random :as random]
             [gdl.screen-utils :as screen-utils]
             [gdl.shape-drawer :as shape-drawer]
@@ -81,8 +82,7 @@
             [game.input :as input]
             [malli.core :as m]
             [malli.error :as me]
-            [reduce-fsm :as fsm])
-  (:import (clojure RayCaster)))
+            [reduce-fsm :as fsm]))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -612,22 +612,7 @@
          [x y])
        [[l b] [l t] [r b] [r t]]))))
 
-(defn raycaster-blocked?
-  [[bool-arr
-    int-width
-    int-height]
-   [start-x start-y]
-   [target-x target-y]]
-  (RayCaster/rayBlocked (double start-x)
-                        (double start-y)
-                        (double target-x)
-                        (double target-y)
-                        int-width
-                        int-height
-                        bool-arr))
-
-
-
+(def raycaster-blocked? raycaster/blocked?)
 
 (defn- set-label-text-actor [label-widget text-fn]
   (actor/create
