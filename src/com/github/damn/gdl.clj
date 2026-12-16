@@ -1,7 +1,7 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Audio Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics.g2d Batch BitmapFont SpriteBatch)
+           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table)
            (com.badlogic.gdx.utils.viewport FitViewport)
@@ -10,6 +10,7 @@
             [gdl.audio :as audio]
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
+            [gdl.bitmap-font.data :as bitmap-font.data]
             [gdl.camera :as camera]
             [gdl.event-listener :as event-listener]
             [gdl.file-handle :as file-handle]
@@ -252,3 +253,12 @@
    (FitViewport. (float world-width) (float world-height)))
   ([world-width world-height camera]
    (FitViewport. (float world-width) (float world-height) (camera/coerce camera))))
+
+(extend-type BitmapFont$BitmapFontData
+  bitmap-font.data/Data
+  (scale-x [font-data]
+    (.scaleX font-data))
+  (set-scale! [font-data scale]
+    (.setScale font-data scale))
+  (set-markup-enabled! [font-data v]
+    (set! (.markupEnabled font-data) v)))
