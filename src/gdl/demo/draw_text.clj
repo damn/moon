@@ -1,6 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.batch :as batch]
-            [gdl.bitmap-font :as bitmap-font]
+  (:require [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.disposable :as disposable]
             [gdl.files :as files]

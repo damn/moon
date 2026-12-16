@@ -17,7 +17,6 @@
             [com.github.damn.gdl :as gdl]
             [gdl.color :as color]
             [gdl.colors :as colors]
-            [gdl.batch :as batch]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]

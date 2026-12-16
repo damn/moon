@@ -12,7 +12,6 @@
             [clojure.java.io :as io]
             [clojure.edn :as edn]
             [gdl.actor :as actor]
-            [gdl.batch :as batch]
             [gdl.color :as color]
             [gdl.change-listener :as change-listener]
             [gdl.disposable :as disposable]
@@ -143,14 +142,14 @@
 
 (defn render! []
   (gdl/clear! 0 0 0 0) 
-  (batch/set-projection-matrix! *batch* (camera/combined *camera*))
-  (batch/begin *batch*)
+  (gdl/set-projection-matrix! *batch* (camera/combined *camera*))
+  (gdl/begin *batch*)
   (draw-tiled-map! *tiled-map*
                    *batch*
                    (camera-view-bounds *camera*)
                    tiled-map-color-setter
                    world-unit-scale)
-  (batch/end *batch*)
+  (gdl/end *batch*)
   (doseq [[k f] key-pressed-actions]
     (when (input/key-pressed? (gdl/input) k)
       (f)))

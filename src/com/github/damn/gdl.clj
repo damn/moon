@@ -9,7 +9,6 @@
            (com.badlogic.gdx.utils Align ScreenUtils))
   (:require [gdl.actor :as actor]
             [gdl.audio :as audio]
-            [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font.data]
             [gdl.button-group :as button-group]
@@ -25,6 +24,37 @@
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
+
+(def X1 Batch/X1)
+(def Y1 Batch/Y1)
+(def C1 Batch/C1)
+(def U1 Batch/U1)
+(def V1 Batch/V1)
+(def X2 Batch/X2)
+(def Y2 Batch/Y2)
+(def C2 Batch/C2)
+(def U2 Batch/U2)
+(def V2 Batch/V2)
+(def X3 Batch/X3)
+(def Y3 Batch/Y3)
+(def C3 Batch/C3)
+(def U3 Batch/U3)
+(def V3 Batch/V3)
+(def X4 Batch/X4)
+(def Y4 Batch/Y4)
+(def C4 Batch/C4)
+(def U4 Batch/U4)
+(def V4 Batch/V4)
+
+(defprotocol PBatch
+  (color [batch])
+  (set-color! [batch r g b a])
+  (begin [batch])
+  (end [batch])
+  (set-projection-matrix! [batch matrix])
+  (draw [batch texture verts offset count]
+        [batch texture-region x y w h]
+        [batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]))
 
 (defn clear!
   [r g b a]
@@ -220,7 +250,7 @@
     (.newSound audio (file-handle/coerce file-handle))))
 
 (extend-type SpriteBatch
-  batch/Batch
+  PBatch
   (color [batch]
     (.getColor batch))
   (set-color! [batch r g b a]

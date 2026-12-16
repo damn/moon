@@ -1,7 +1,6 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
             [gdl.audio :as audio]
-            [gdl.batch :as batch]
             [gdl.dev-menu :as dev-menu]
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
@@ -402,27 +401,27 @@
         color12 (float (color-setter batch-color x1 y2))
         color22 (float (color-setter batch-color x2 y2))
         color21 (float (color-setter batch-color x2 y1))]
-    (aset-float verts batch/X1 x1)
-    (aset-float verts batch/Y1 y1)
-    (aset-float verts batch/C1 color11)
-    (aset-float verts batch/U1 u1)
-    (aset-float verts batch/V1 v1)
-    (aset-float verts batch/X2 x1)
-    (aset-float verts batch/Y2 y2)
-    (aset-float verts batch/C2 color12)
-    (aset-float verts batch/U2 u1)
-    (aset-float verts batch/V2 v2)
-    (aset-float verts batch/X3 x2)
-    (aset-float verts batch/Y3 y2)
-    (aset-float verts batch/C3 color22)
-    (aset-float verts batch/U3 u2)
-    (aset-float verts batch/V3 v2)
-    (aset-float verts batch/X4 x2)
-    (aset-float verts batch/Y4 y1)
-    (aset-float verts batch/C4 color21)
-    (aset-float verts batch/U4 u2)
-    (aset-float verts batch/V4 v1)
-    (batch/draw batch
+    (aset-float verts gdl/X1 x1)
+    (aset-float verts gdl/Y1 y1)
+    (aset-float verts gdl/C1 color11)
+    (aset-float verts gdl/U1 u1)
+    (aset-float verts gdl/V1 v1)
+    (aset-float verts gdl/X2 x1)
+    (aset-float verts gdl/Y2 y2)
+    (aset-float verts gdl/C2 color12)
+    (aset-float verts gdl/U2 u1)
+    (aset-float verts gdl/V2 v2)
+    (aset-float verts gdl/X3 x2)
+    (aset-float verts gdl/Y3 y2)
+    (aset-float verts gdl/C3 color22)
+    (aset-float verts gdl/U3 u2)
+    (aset-float verts gdl/V3 v2)
+    (aset-float verts gdl/X4 x2)
+    (aset-float verts gdl/Y4 y1)
+    (aset-float verts gdl/C4 color21)
+    (aset-float verts gdl/U4 u2)
+    (aset-float verts gdl/V4 v1)
+    (gdl/draw batch
                 (texture-region/texture region)
                 verts
                 0
@@ -436,7 +435,7 @@
    world-unit-scale]
   (let [num-vertices 20
         vertices (float-array num-vertices)
-        batch-color (batch/color batch)
+        batch-color (gdl/color batch)
         layer-width (tiled-map-tile-layer/width layer)
         layer-height (tiled-map-tile-layer/height layer)
         layer-tile-width (* (tiled-map-tile-layer/tile-width layer) world-unit-scale)
@@ -2086,7 +2085,7 @@
                   (mapv (comp float (partial * unit-scale))
                         dimensions)))]
     (if center?
-      (batch/draw batch
+      (gdl/draw batch
                   texture-region
                   (- (float x) (/ (float w) 2))
                   (- (float y) (/ (float h) 2))
@@ -2097,7 +2096,7 @@
                   1
                   1
                   (or rotation 0))
-      (batch/draw batch
+      (gdl/draw batch
                   texture-region
                   x
                   y
@@ -4107,9 +4106,9 @@
 
 (def ^:dynamic *batch*)
 
-(def batch-begin! #(batch/begin *batch*))
-(def batch-end! #(batch/end *batch*))
-(def set-batch-color! #(batch/set-color! *batch* 1 1 1 1))  ; hotfix for tooltips they set the color every creature flashes
+(def batch-begin! #(gdl/begin *batch*))
+(def batch-end! #(gdl/end *batch*))
+(def set-batch-color! #(gdl/set-color! *batch* 1 1 1 1))  ; hotfix for tooltips they set the color every creature flashes
 
 (def ^:dynamic *textures*)
 
@@ -4295,7 +4294,7 @@
 
 (def ^:dynamic *viewport*)
 
-(def set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
 
 (def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
 
