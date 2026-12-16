@@ -1492,7 +1492,7 @@
 (defn timer-stopped? [{:keys [stop-time]} elapsed-time]
   (>= elapsed-time stop-time))
 
-(defn timer-ratio [{:keys [duration stop-time] :as timer} elapsed-time]
+(defn timer-ratio* [{:keys [duration stop-time] :as timer} elapsed-time]
   {:post [(<= 0 % 1)]}
   (if (timer-stopped? timer elapsed-time)
     0
@@ -4135,25 +4135,32 @@
 
 (def world-unit-scale (/ 48))
 
+(def elapsed-time (atom 0))
+
+(defn create-timer* [duration]
+  (timer-create duration @elapsed-time))
+
+(defn timer-info [] 
+  (str (readable @elapsed-time) " seconds"))
+
+(defn timer-ratio [timer]
+  (timer-ratio* timer @elapsed-time))
+
+(defn timer-ratio-txt [timer]
+  (str (readable (timer-ratio timer)) "/1"))
+
+(defn tick-main-timer! [delta-time]
+  (swap! elapsed-time + delta-time))
+
+(defn timer-stopped*? [timer]
+  (timer-stopped? timer @elapsed-time))
+
 (defn game-listener 
   []
   (let [key-just-pressed-checks! (fn [key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!]
                                    (key-just-pressed-checks! key-just-pressed? {(:close-windows-key controls) close-windows!
                                                                                 (:toggle-inventory controls) toggle-inventory-visible!
                                                                                 (:toggle-entity-info controls) toggle-entity-info!}))
-        elapsed-time (atom 0)
-        create-timer* (fn [duration]
-                        (timer-create duration @elapsed-time))
-        timer-info (fn [] 
-                     (str (readable @elapsed-time) " seconds"))
-        timer-ratio (fn [timer]
-                      (timer-ratio timer @elapsed-time))
-        timer-ratio-txt (fn [timer]
-                          (str (readable (timer-ratio timer)) "/1"))
-        tick-main-timer! (fn [delta-time]
-                           (swap! elapsed-time + delta-time))
-        timer-stopped*? (fn [timer]
-                          (timer-stopped? timer @elapsed-time))
 
         id-counter (atom 0)
         generate-id!* #(swap! id-counter inc)
