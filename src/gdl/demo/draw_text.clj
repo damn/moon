@@ -79,8 +79,8 @@
                          :render! render!
                          :resize! resize!
                          :pause! (fn [])
-                         :resume! (fn [])}
-                        {:title "draw-text! demo"
+                         :resume! (fn [])
+                         :title "draw-text! demo"
                          :width 1440
                          :height 900
                          :fps 60})))

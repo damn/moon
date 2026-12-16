@@ -178,8 +178,8 @@
                          :render! render! 
                          :resize! resize!
                          :pause! (fn [])
-                         :resume! (fn [])}
-                        {:title "Levelgen", 
+                         :resume! (fn [])
+                         :title "Levelgen", 
                          :width 1440, 
                          :height 900, 
                          :fps 60})))

@@ -4647,8 +4647,8 @@
                          :render!  render!
                          :resize!  resize!
                          :pause! (fn [])
-                         :resume! (fn [])} 
-                        {:title "Moon"
+                         :resume! (fn [])
+                         :title "Moon"
                          :width 1440 
                          :height 900 
                          :fps 60})))

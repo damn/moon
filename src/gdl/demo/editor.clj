@@ -855,14 +855,15 @@
      }))
 
 (defn -main []
-  (application/create (editor-application-listener
-                         {
-                          :skin "skin/uiskin.json"
-                          :sounds "sounds.edn"
-                          :textures {:folder "resources/"
-                                     :extensions #{"png" "bmp"}}
-                          })
-                       {:title "Editor"
-                        :width 1440 
-                        :height 900 
-                        :fps 60}))
+  (application/create (merge
+                        (editor-application-listener
+                          {
+                           :skin "skin/uiskin.json"
+                           :sounds "sounds.edn"
+                           :textures {:folder "resources/"
+                                      :extensions #{"png" "bmp"}}
+                           })
+                        {:title "Editor"
+                         :width 1440 
+                         :height 900 
+                         :fps 60})))
