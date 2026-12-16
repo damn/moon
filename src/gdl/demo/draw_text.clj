@@ -1,49 +1,99 @@
 (ns gdl.demo.draw-text
   (:require [gdl.application :as application]
+
+            ; noch spritebatch 
             [gdl.batch :as batch]
+
+            ; as one?
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
+
+            ; use proper fn? or refer?
             [gdl.disposable :as disposable]
+
+            ; ?
             [gdl.files :as files]
+
+            ; 2 viewports?
             [gdl.fit-viewport :as fit-viewport]
+
+            ; 2 this?
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
+
+            ; sep?
             [gdl.orthographic-camera :as orthographic-camera]
+
+            ; graphics?
             [gdl.screen-utils :as screen-utils]
+
+            ; pass impls? create & protocols?
             [gdl.sprite-batch :as sprite-batch]
+
+            ; ? 
             [com.github.damn.gdl :as gdl]
+
+            ; coerce
             [gdl.texture-filter :as texture-filter]
+
+            ; protocol?
             [gdl.viewport :as viewport]))
 
-(def ^:dynamic *batch*)
-(def ^:dynamic *font*)
-(def ^:dynamic *viewport*)
+(def font-path "fonts/films.EXL_____.ttf")
+(def font-size 16)
+(def viewport-width 1440)
+(def viewport-height 900)
+(def enable-markup? true)
 
-(defn create! []
-  (set! *batch* (sprite-batch/create))
+(def ^:dynamic *batch*)
+
+(defn init-batch! []
+  (set! *batch* (sprite-batch/create)))
+
+(defn dispose-batch! []
+  (disposable/dispose! *batch*))
+
+(def ^:dynamic *font*)
+
+(defn init-font! []
   (set! *font*
-        (let [generator (free-type-font-generator/create (files/internal (gdl/files) "fonts/films.EXL_____.ttf"))
+        (let [generator (free-type-font-generator/create (files/internal (gdl/files) font-path))
               parameter (doto (font-parameter/create)
-                          (font-parameter/set-size! 16)
+                          (font-parameter/set-size! font-size)
                           (font-parameter/set-min-filter! texture-filter/linear)
                           (font-parameter/set-mag-filter! texture-filter/linear))
               font (free-type-font-generator/generate-font generator parameter)]
           (disposable/dispose! generator)
-          (bitmap-font-data/set-markup-enabled! (bitmap-font/data font) true)
-          font))
-  (set! *viewport* (fit-viewport/create 1440
-                                        900 
-                                        (doto (orthographic-camera/create)
-                                          (orthographic-camera/set-to-ortho! false 1440 900)))))
+          (bitmap-font-data/set-markup-enabled! (bitmap-font/data font) enable-markup?)
+          font)))
 
-(defn dispose! []
-  (disposable/dispose! *batch*)
+(defn dispose-font! []
   (disposable/dispose! *font*))
 
-(defn render! []
-  (screen-utils/clear 0.08 0.08 0.1 1)
-  (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*)))
-  (batch/begin *batch*)
+(def ^:dynamic *viewport*)
+
+(defn init-viewport! []
+  (set! *viewport* (fit-viewport/create viewport-width
+                                        viewport-height
+                                        (doto (orthographic-camera/create)
+                                          (orthographic-camera/set-to-ortho! false viewport-width viewport-height)))))
+
+(defn create! []
+  (init-batch!)
+  (init-font!)
+  (init-viewport!))
+
+(defn dispose! []
+  (dispose-batch!)
+  (dispose-font!))
+
+(defn clear! []
+  (screen-utils/clear 0.08 0.08 0.1 1))
+
+(defn set-projection-matrix! []
+  (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+
+(defn draw-text! []
   (bitmap-font/draw *font* 
                     *batch* 
                     "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
@@ -51,11 +101,25 @@
                     240
                     0
                     :align/center
-                    false)
-  (batch/end *batch*))
+                    false))
+
+(defmacro with-drawing [& body]
+  `(do
+     (batch/begin *batch*)
+     ~@body
+     (batch/end *batch*)))
+
+(defn render! []
+  (clear!)
+  (set-projection-matrix!)
+  (with-drawing 
+    (draw-text!)))
+
+(defn resize-viewport! [width height]
+  (viewport/update! *viewport* width height true))
 
 (defn resize! [width height]
-  (viewport/update! *viewport* width height true))
+  (resize-viewport! width height))
 
 (defn -main []
   (binding [*batch* nil
