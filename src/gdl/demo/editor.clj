@@ -9,7 +9,6 @@
                           malli-schema
                           create-textures]]
             [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.application :as application]
             [gdl.audio :as audio]
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
@@ -854,15 +853,15 @@
      }))
 
 (defn -main []
-  (application/create (merge
-                        (editor-application-listener
-                          {
-                           :skin "skin/uiskin.json"
-                           :sounds "sounds.edn"
-                           :textures {:folder "resources/"
-                                      :extensions #{"png" "bmp"}}
-                           })
-                        {:title "Editor"
-                         :width 1440 
-                         :height 900 
-                         :fps 60})))
+  (gdl/application (merge
+                     (editor-application-listener
+                       {
+                        :skin "skin/uiskin.json"
+                        :sounds "sounds.edn"
+                        :textures {:folder "resources/"
+                                   :extensions #{"png" "bmp"}}
+                        })
+                     {:title "Editor"
+                      :width 1440 
+                      :height 900 
+                      :fps 60})))

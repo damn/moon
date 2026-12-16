@@ -1,6 +1,5 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.application :as application]
             [gdl.audio :as audio]
             [gdl.batch :as batch]
             [gdl.dev-menu :as dev-menu]
@@ -4641,13 +4640,13 @@
             *stage* nil
             *cursors* nil
             *viewport* nil]
-    (application/create {:create! create!
-                         :dispose! dispose!
-                         :render!  render!
-                         :resize!  resize!
-                         :pause! (fn [])
-                         :resume! (fn [])
-                         :title "Moon"
-                         :width 1440 
-                         :height 900 
-                         :fps 60})))
+    (gdl/application {:create! create!
+                      :dispose! dispose!
+                      :render!  render!
+                      :resize!  resize!
+                      :pause! (fn [])
+                      :resume! (fn [])
+                      :title "Moon"
+                      :width 1440 
+                      :height 900 
+                      :fps 60})))

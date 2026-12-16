@@ -11,7 +11,6 @@
                           camera-view-bounds]]
             [clojure.java.io :as io]
             [clojure.edn :as edn]
-            [gdl.application :as application]
             [gdl.actor :as actor]
             [gdl.batch :as batch]
             [gdl.color :as color]
@@ -173,13 +172,13 @@
             *tiled-map* nil
             *stage* nil
             *camera* nil]
-    (application/create {:create! create!
-                         :dispose! dispose! 
-                         :render! render! 
-                         :resize! resize!
-                         :pause! (fn [])
-                         :resume! (fn [])
-                         :title "Levelgen", 
-                         :width 1440, 
-                         :height 900, 
-                         :fps 60})))
+    (gdl/application {:create! create!
+                      :dispose! dispose! 
+                      :render! render! 
+                      :resize! resize!
+                      :pause! (fn [])
+                      :resume! (fn [])
+                      :title "Levelgen", 
+                      :width 1440, 
+                      :height 900, 
+                      :fps 60})))

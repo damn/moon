@@ -1,7 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.application :as application]
-
-            ; noch spritebatch 
+  (:require ; noch spritebatch 
             [gdl.batch :as batch]
 
             ; as one?
@@ -125,13 +123,13 @@
   (binding [*batch* nil
             *font* nil
             *viewport* nil]
-    (application/create {:create! create!
-                         :dispose! dispose!
-                         :render! render!
-                         :resize! resize!
-                         :pause! (fn [])
-                         :resume! (fn [])
-                         :title "draw-text! demo"
-                         :width 1440
-                         :height 900
-                         :fps 60})))
+    (gdl/application {:create! create!
+                      :dispose! dispose!
+                      :render! render!
+                      :resize! resize!
+                      :pause! (fn [])
+                      :resume! (fn [])
+                      :title "draw-text! demo"
+                      :width 1440
+                      :height 900
+                      :fps 60})))
