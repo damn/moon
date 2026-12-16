@@ -1,9 +1,6 @@
 (ns gdl.config
   (:import (com.badlogic.gdx.backends.lwjgl3 Lwjgl3ApplicationConfiguration)))
 
-(defn coerce ^Lwjgl3ApplicationConfiguration [x]
-  x)
-
 (defn create []
   (Lwjgl3ApplicationConfiguration.))
 
@@ -33,3 +30,14 @@
   0."
   [^Lwjgl3ApplicationConfiguration config fps]
   (.setForegroundFPS config fps))
+
+(defn coerce 
+  ^Lwjgl3ApplicationConfiguration 
+  [{:keys [title 
+           width 
+           height 
+           fps]}]
+  (doto (create)
+    (set-title! title)
+    (set-windowed-mode! width height)
+    (set-foreground-fps! fps)))

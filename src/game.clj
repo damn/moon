@@ -5412,10 +5412,7 @@
            dispose! 
            render! 
            resize!]}
-   {:keys [title 
-           width 
-           height 
-           fps]}]
+   config]
   (application/create
     (listener/create
       {:create! (fn [] (create! (create-capabilities)))
@@ -5424,10 +5421,7 @@
        :resize! resize!
        :pause! (fn [])
        :resume! (fn [])})
-    (doto (config/create)
-      (config/set-title! title)
-      (config/set-windowed-mode! width height)
-      (config/set-foreground-fps! fps))))
+    config))
 
 (defn draw-text-demo-listener []
   (let [batch (atom nil)
@@ -5489,12 +5483,12 @@
        (disposable/dispose! @shape-drawer-texture))
 
      :render!
-     (fn [{:keys [clear-screen! key-just-pressed?]}]
-       (when (key-just-pressed? keys/u)
+     (fn []
+       (when (input/key-just-pressed? (state/input) keys/u)
          (swap! unit-scale #(if (== ^double % 1.0)
                               world-unit-scale
                               1.0)))
-       (clear-screen! 0.08 0.08 0.1 1)
+       (screen-utils/clear 0.08 0.08 0.1 1)
        (batch/set-projection-matrix! @batch (orthographic-camera/combined (viewport/camera @viewport)))
        (batch/begin @batch)
        (let [b @batch
