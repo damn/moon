@@ -4670,10 +4670,6 @@
   (batch-end!)
   (stage-draw!))
 
-
-; TODO actually the listener should go in one ns only public 1 thing or the listener fns and state dynamic private
-; our whole app is another layer on top of this?
-; und dann kann man 1 object draus machen wenn man weiss was was is
 (defn game! []
   (config/use-glfw-async!)
   (binding [*batch* nil
