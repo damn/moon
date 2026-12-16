@@ -1,7 +1,10 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics.g2d SpriteBatch)))
+           (com.badlogic.gdx.graphics.g2d SpriteBatch)
+           (com.badlogic.gdx.scenes.scene2d Group))
+  (:require [gdl.actor :as actor]
+            [gdl.group :as group]))
 
 (defn audio []
   Gdx/audio)
@@ -49,3 +52,17 @@
 
 (defn sprite-batch []
   (SpriteBatch.))
+
+(defn group []
+  (Group.))
+
+(extend-type Group
+  group/Group
+  (add-actor! [group actor]
+    (.addActor group (actor/coerce actor)))
+  (find-actor [group actor-name]
+    (.findActor group actor-name))
+  (children [group]
+    (.getChildren group))
+  (clear-children! [group]
+    (.clearChildren group)))

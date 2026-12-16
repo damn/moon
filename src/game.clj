@@ -4451,7 +4451,7 @@
                               "inventory-cell-table")))
 
 (def ui-windows (fn []
-                  (doto (group/create)
+                  (doto (gdl/group)
                     (add-actors! [(info-window*)
                                   (build-inventory-window (inventory-cell-table)
                                                           {:skin *skin*
