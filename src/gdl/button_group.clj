@@ -1,9 +1,6 @@
 (ns gdl.button-group
-  "Manages a group of buttons to enforce a minimum and maximum number of checked buttons. This enables \"radio button\"
-  functionality and more. A button may only be in one group at a time.
-  
-  The can check method can be overridden to control if a button check or uncheck is allowed."
-  (:import (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup)))
+  (:import (com.badlogic.gdx.scenes.scene2d.ui ButtonGroup))
+  (:require [gdl.button :as button]))
 
 (defn create []
   (ButtonGroup.))
@@ -11,13 +8,13 @@
 (defn add!
   "Adds a new cell with a label. This may only be called if a skin has been set with table or
   set skin."
-  [^ButtonGroup button-group ^Button button]
-  (.add button-group button))
+  [^ButtonGroup button-group button]
+  (.add button-group (button/coerce button)))
 
 (defn remove!
   "Removes this actor from its parent, if it has a parent."
-  [^ButtonGroup button-group ^Button button]
-  (.remove button-group button))
+  [^ButtonGroup button-group button]
+  (.remove button-group (button/coerce button)))
 
 (defn checked [^ButtonGroup button-group]
   (.getChecked button-group))

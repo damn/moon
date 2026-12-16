@@ -22,7 +22,7 @@
             [gdl.pixmap :as pixmap]
             [gdl.pixmap-format :as pixmap-format]
             [gdl.texture :as texture]
-            [gdl.texture-texture-filter :as texture-filter]
+            [gdl.texture-filter :as texture-filter]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]

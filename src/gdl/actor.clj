@@ -1,7 +1,9 @@
 (ns gdl.actor
-  (:import (com.badlogic.gdx.scenes.scene2d Actor EventListener Touchable))
+  (:import (com.badlogic.gdx.scenes.scene2d Actor))
   (:refer-clojure :exclude [name])
-  (:require [gdl.vector2 :as vector2]))
+  (:require [gdl.event-listener :as event-listener]
+            [gdl.touchable :as touchable]
+            [gdl.vector2 :as vector2]))
 
 (defn create [{:keys [act! draw!]}]
   (proxy [Actor] []
@@ -30,16 +32,16 @@
   (.getStage actor))
 
 (defn add-listener!
-  [^Actor actor ^EventListener listener]
-  (.addListener actor listener))
+  [^Actor actor listener]
+  (.addListener actor (event-listener/coerce listener)))
 
 (defn remove!
   [^Actor actor]
   (.remove actor))
 
 (defn set-touchable!
-  [^Actor actor ^Touchable touchable]
-  (.setTouchable actor touchable))
+  [^Actor actor touchable]
+  (.setTouchable actor (touchable/coerce touchable)))
 
 (defn user-object [^Actor actor]
   (.getUserObject actor))

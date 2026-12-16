@@ -1,9 +1,9 @@
 (ns gdl.check-box
-  "A checkbox is a button that contains an image indicating the checked or unchecked state and a label."
-  (:import (com.badlogic.gdx.scenes.scene2d.ui CheckBox Skin)))
+  (:import (com.badlogic.gdx.scenes.scene2d.ui CheckBox))
+  (:require [gdl.skin :as skin]))
 
-(defn create [^String text ^Skin skin]
-  (CheckBox. text skin))
+(defn create [^String text skin]
+  (CheckBox. text (skin/coerce skin)))
 
 (defn checked? [^CheckBox check-box]
   (.isChecked check-box))

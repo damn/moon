@@ -1,7 +1,8 @@
 (ns gdl.application
-  (:import (com.badlogic.gdx ApplicationListener)
-           (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application
-                                             Lwjgl3ApplicationConfiguration)))
+  (:import (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application))
+  (:require [gdl.config :as config]
+            [gdl.listener :as listener]))
 
-(defn create [^ApplicationListener listener ^Lwjgl3ApplicationConfiguration config]
-  (Lwjgl3Application. listener config))
+(defn create [listener config]
+  (Lwjgl3Application. (listener/coerce listener) 
+                      (config/coerce config)))

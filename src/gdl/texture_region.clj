@@ -4,6 +4,9 @@
   (:import (com.badlogic.gdx.graphics Texture)
            (com.badlogic.gdx.graphics.g2d TextureRegion)))
 
+(defn coerce ^TextureRegion [x]
+  x)
+
 (defn create
   "Constructs a region the size of the specified texture."
   ([^Texture texture]

@@ -1,5 +1,4 @@
 (ns gdl.cell
-  "A cell for a [[clojure.com.badlogic.gdx.scenes.scene2d.ui.table]]."
   (:import (com.badlogic.gdx.scenes.scene2d.ui Cell)))
 
 (defn bottom!

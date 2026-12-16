@@ -1,6 +1,9 @@
 (ns gdl.listener
   (:import (com.badlogic.gdx ApplicationListener)))
 
+(defn coerce ^ApplicationListener [x]
+  x)
+
 (defn create [{:keys [create! dispose! render! resize! pause! resume!]}]
   (reify ApplicationListener
     (create [_]
