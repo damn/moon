@@ -4531,6 +4531,8 @@
                              (mouseover-actor-info* actor)
                              nil))
 
+(def ^:dynamic *cursors*)
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4547,12 +4549,13 @@
                               [path (new-sound (internal path))])))
        (set! *stage-viewport* (fit-viewport/create 1440 900))
        (set! *stage* (stage/create *stage-viewport* *batch*))
-       (let [cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
-                                  (fn [[path [hotspot-x hotspot-y]]]
-                                    (let [pixmap (pixmap/create (internal path))
-                                          cursor (new-cursor pixmap hotspot-x hotspot-y)]
-                                      (disposable/dispose! pixmap)
-                                      cursor)))
+       (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
+                                    (fn [[path [hotspot-x hotspot-y]]]
+                                      (let [pixmap (pixmap/create (internal path))
+                                            cursor (new-cursor pixmap hotspot-x hotspot-y)]
+                                        (disposable/dispose! pixmap)
+                                        cursor))))
+       (let [
              viewport (create-viewport! 1440 900 world-unit-scale)
              set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera viewport)))
              key-pressed-checks! #(key-pressed-checks! controls viewport)
@@ -4568,7 +4571,7 @@
                            :inventory-visible? inventory-visible?
                            :mouseover-actor-info mouseover-actor-info
                            :world-mouse-position #(unproject viewport (get-input-position))
-                           :cursors cursors
+                           :cursors *cursors*
                            :get-selected-skill get-selected-skill
                            :play-sound! play-sound!
                            :show-modal! show-modal!
@@ -4696,7 +4699,7 @@
          (init-game-state!)
          (reset! state {:dispose! (fn []
                                     (disposable/dispose! *batch*)
-                                    (run! disposable/dispose! (vals cursors))
+                                    (run! disposable/dispose! (vals *cursors*))
                                     (disposable/dispose! *default-font*)
                                     (disposable/dispose! *shape-drawer-texture*)
                                     (disposable/dispose! *skin*)
@@ -4767,5 +4770,6 @@
               *skin* nil
               *sounds* nil
               *stage-viewport* nil
-              *stage* nil]
+              *stage* nil
+              *cursors* nil]
       (application/create listener config))))
