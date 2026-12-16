@@ -4359,6 +4359,10 @@
 (def batch-end! #(batch/end *batch*))
 (def set-batch-color! #(batch/set-color! *batch* 1 1 1 1))  ; hotfix for tooltips they set the color every creature flashes
 
+(def ^:dynamic *textures*)
+
+(def image->texture-region #(get-texture-region *textures* %))
+
 (defn game-listener 
   []
     {
@@ -4366,11 +4370,10 @@
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
        (set! *batch* (sprite-batch/create))
+       (set! *textures* (create-textures internal {:folder "resources/"
+                                                   :extensions #{"png" "bmp"}}))
        (let [ 
 
-             textures (create-textures internal {:folder "resources/"
-                                                 :extensions #{"png" "bmp"}})
-             image->texture-region #(get-texture-region textures %)
 
              default-font (create-default-font! font-params)
 
@@ -4623,7 +4626,7 @@
              game-update-labels (game-update-labels timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)
              update-labels (map (fn [item]
                                   (if (:icon item)
-                                    (update item :icon #(get textures %))
+                                    (update item :icon #(get *textures* %))
                                     item))
                                 game-update-labels)
              dev-menu (create-dev-menu {:menus game-menus
@@ -4637,7 +4640,7 @@
                               player-message-actor]]
                  (stage/add-actor! stage actor))
 
-             init-game-state! #(init-game-state! capabilities textures image->texture-region)
+             init-game-state! #(init-game-state! capabilities *textures* image->texture-region)
              remove-destroyed-entities! #(remove-destroyed-entities! capabilities)
              when-not-paused-updates! #(when-not-paused-updates! capabilities (get-delta-time))
              draw-tiled-map! (fn []
@@ -4668,7 +4671,7 @@
                                     (disposable/dispose! shape-drawer-texture)
                                     (disposable/dispose! skin)
                                     (run! disposable/dispose! (vals sounds))
-                                    (run! disposable/dispose! (vals textures))
+                                    (run! disposable/dispose! (vals *textures*))
                                     (disposable/dispose! @tiled-map*))
                         :resize! (fn [width height]
                                    (viewport/update! stage-viewport width height true)
@@ -4726,5 +4729,6 @@
                 :fps 60}]
     (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
     (config/use-glfw-async!)
-    (binding [*batch* nil]
+    (binding [*batch* nil
+              *textures* nil]
       (application/create listener config))))
