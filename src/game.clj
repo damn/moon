@@ -85,17 +85,18 @@
             [malli.error :as me]
             [reduce-fsm :as fsm]))
 
+(defn frames-per-second [] 
+  (graphics/frames-per-second (state/graphics)))
+
+(defn internal [path]
+  (files/internal (state/files) path))
+
 (defn create-capabilities []
   (let [audio (state/audio)
         files (state/files)
         graphics (state/graphics)
         input (state/input)]
-    {
-     :frames-per-second (fn [] 
-                          (graphics/frames-per-second graphics))
-     :internal (fn [path] 
-                 (files/internal files path))
-     :new-sound (fn [file-handle]
+    {:new-sound (fn [file-handle]
                   (audio/new-sound audio file-handle))
      :new-cursor (fn [pixmap hotspot-x hotspot-y]
                    (graphics/new-cursor graphics pixmap hotspot-x hotspot-y))
@@ -2348,7 +2349,7 @@
                          (doto (orthographic-camera/create)
                            (orthographic-camera/set-to-ortho! false world-width world-height)))))
 
-(defn create-default-font! [internal {:keys [path size quality-scaling use-integer-positions?]}]
+(defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
   (let [generator (free-type-font-generator/create (internal path))
         parameter (doto (font-parameter/create)
                     (font-parameter/set-size! (* size quality-scaling))
@@ -3728,7 +3729,7 @@
                 (entity-tick-txs eid delta-time))
               @active-entities))))
 
-(defn game-update-labels [frames-per-second timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom] 
+(defn game-update-labels [timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom] 
   [{:label "elapsed-time"
     :update-fn timer-info
     :icon "images/clock.png"}
@@ -4390,11 +4391,9 @@
                      key-just-pressed? 
                      button-just-pressed?
                      set-cursor!
-                     internal
                      get-input-position 
                      set-input-processor! 
                      new-sound
-                     frames-per-second
                      new-cursor]} (create-capabilities)
              clear-screen! #(clear-screen! 0 0 0 0)
              update-paused-state! #(update-paused-state! key-just-pressed? key-pressed?)
@@ -4407,7 +4406,7 @@
                                                  :extensions #{"png" "bmp"}})
              image->texture-region #(get-texture-region textures %)
 
-             default-font (create-default-font! internal font-params)
+             default-font (create-default-font! font-params)
 
              shape-drawer-texture (white-pixel-texture)
 
@@ -4661,7 +4660,7 @@
              unproject-viewport #(unproject viewport %)
              camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera viewport)))
 
-             game-update-labels (game-update-labels frames-per-second timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom)
+             game-update-labels (game-update-labels timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom)
              update-labels (map (fn [item]
                                   (if (:icon item)
                                     (update item :icon #(get textures %))
