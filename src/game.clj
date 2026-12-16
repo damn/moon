@@ -3272,7 +3272,7 @@
     (vector3/set-y! pos y)
     (orthographic-camera/update! camera)))
 
-(defn set-camera-position! [viewport xy]
+(defn set-camera-position!* [viewport xy]
   (update-xy! (viewport/camera viewport) xy))
 
 (defn tx-event-txs* 
@@ -3626,7 +3626,7 @@
                    (not (or (key-just-pressed? (:unpause-once controls))
                             (key-pressed? (:unpause-continously controls))))))))
 
-(defn key-pressed-checks! [controls viewport]
+(defn key-pressed-checks!* [controls viewport]
   (doseq [[k f] {(:zoom-in controls) (fn []
                                        (let [camera (viewport/camera viewport)]
                                          (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.025)))
@@ -3643,7 +3643,7 @@
     (when (key-just-pressed? k)
       (f))))
 
-(defn update-mouseover-eid! [render-z-order line-of-sight? grid player-eid mouseover-eid mouseover-actor world-mouse-position]
+(defn update-mouseover-eid!* [render-z-order line-of-sight? grid player-eid mouseover-eid mouseover-actor world-mouse-position]
   (let [old-mouseover-eid @mouseover-eid
         new-eid (if mouseover-actor
                   nil
@@ -4533,6 +4533,22 @@
 
 (def ^:dynamic *cursors*)
 
+(def ^:dynamic *viewport*)
+
+(def set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+
+(def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
+
+(def set-camera-position! #(set-camera-position!* *viewport* (:entity/position @(player-eid))))
+
+(def update-mouseover-eid! #(update-mouseover-eid!* render-z-order 
+                                                   line-of-sight?* 
+                                                   grid 
+                                                   player-eid 
+                                                   mouseover-eid 
+                                                   (get-mouseover-actor)
+                                                   (unproject *viewport* (get-input-position))))
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4555,22 +4571,12 @@
                                             cursor (new-cursor pixmap hotspot-x hotspot-y)]
                                         (disposable/dispose! pixmap)
                                         cursor))))
+       (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
        (let [
-             viewport (create-viewport! 1440 900 world-unit-scale)
-             set-projection-matrix! #(batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera viewport)))
-             key-pressed-checks! #(key-pressed-checks! controls viewport)
-             set-camera-position! #(set-camera-position! viewport (:entity/position @(player-eid)))
-             update-mouseover-eid! #(update-mouseover-eid! render-z-order 
-                                                           line-of-sight?* 
-                                                           grid 
-                                                           player-eid 
-                                                           mouseover-eid 
-                                                           (get-mouseover-actor)
-                                                           (unproject viewport (get-input-position)))
              capabilities {
                            :inventory-visible? inventory-visible?
                            :mouseover-actor-info mouseover-actor-info
-                           :world-mouse-position #(unproject viewport (get-input-position))
+                           :world-mouse-position #(unproject *viewport* (get-input-position))
                            :cursors *cursors*
                            :get-selected-skill get-selected-skill
                            :play-sound! play-sound!
@@ -4592,7 +4598,7 @@
                                 :draw-filled-circle! draw-filled-circle!
                                 :draw-sector! draw-sector!
                                 :draw-circle! draw-circle!
-                                :world-mouse-position #(unproject viewport (get-input-position))
+                                :world-mouse-position #(unproject *viewport* (get-input-position))
                                 }
 
              slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot)))
@@ -4653,8 +4659,8 @@
                                                                  :visible? false})])
                           (actor/set-name! "moon.ui.windows"))
              update-message-counter! #(update-message-counter! (get-delta-time))
-             unproject-viewport #(unproject viewport %)
-             camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera viewport)))
+             unproject-viewport #(unproject *viewport* %)
+             camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera *viewport*)))
 
              game-update-labels (game-update-labels timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)
              update-labels (map (fn [item]
@@ -4679,11 +4685,11 @@
              draw-tiled-map! (fn []
                                 (draw-tiled-map! @tiled-map*
                                                  *batch*
-                                                 (camera-view-bounds (viewport/camera viewport))
+                                                 (camera-view-bounds (viewport/camera *viewport*))
                                                  (tile-color-setter*
                                                    {:ray-blocked? ray-blocked?*
                                                     :explored-tile-corners explored-tile-corners
-                                                    :light-position (let [pos (orthographic-camera/position (viewport/camera viewport))]
+                                                    :light-position (let [pos (orthographic-camera/position (viewport/camera *viewport*))]
                                                                       [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
                                                     :see-all-tiles? false
                                                     :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)
@@ -4693,7 +4699,7 @@
              draw-with-world-unit-scale! #(draw-world-unit-scale! with-line-width!
                                                                   world-unit-scale
                                                                   unit-scale
-                                                                  (fn [] (world-unit-scale-draw-operations draw-capabilities viewport)))
+                                                                  (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*)))
              ]
          (set-input-processor! *stage*)
          (init-game-state!)
@@ -4708,7 +4714,7 @@
                                     (disposable/dispose! @tiled-map*))
                         :resize! (fn [width height]
                                    (viewport/update! *stage-viewport* width height true)
-                                   (viewport/update! viewport width height false))
+                                   (viewport/update! *viewport* width height false))
                         :render! (fn []
                                    (update-mouseover-eid!)
                                    (reset! active-entities (active-entities* @content-grid @(player-eid)))
@@ -4771,5 +4777,6 @@
               *sounds* nil
               *stage-viewport* nil
               *stage* nil
-              *cursors* nil]
+              *cursors* nil
+              *viewport* nil]
       (application/create listener config))))
