@@ -91,29 +91,31 @@
 (defn internal [path]
   (files/internal (state/files) path))
 
-(defn create-capabilities []
-  (let [audio (state/audio)
-        files (state/files)
-        graphics (state/graphics)
-        input (state/input)]
-    {:new-sound (fn [file-handle]
-                  (audio/new-sound audio file-handle))
-     :new-cursor (fn [pixmap hotspot-x hotspot-y]
-                   (graphics/new-cursor graphics pixmap hotspot-x hotspot-y))
-     :set-input-processor! (fn [processor]
-                             (input/set-input-processor! input processor))
-     :clear-screen! (fn [r g b a]
-                      (screen-utils/clear r g b a))
-     :get-input-position (fn []
-                           [(input/x input)
-                            (input/y input)])
-     :set-cursor! (fn [cursor]
-                    (graphics/set-cursor! graphics cursor))
-     :get-delta-time #(graphics/delta-time graphics)
-     :key-pressed? #(input/key-pressed? input %)
-     :key-just-pressed? #(input/key-just-pressed? input %)
-     :button-just-pressed? #(input/button-just-pressed? input %)
-     }))
+(defn new-sound [file-handle]
+  (audio/new-sound (state/audio) file-handle))
+
+(defn new-cursor [pixmap hotspot-x hotspot-y]
+  (graphics/new-cursor (state/graphics) pixmap hotspot-x hotspot-y))
+
+(defn set-input-processor! [processor]
+  (input/set-input-processor! (state/input) processor))
+
+(defn clear-screen! [r g b a]
+  (screen-utils/clear r g b a))
+
+(defn get-input-position []
+  [(input/x (state/input))
+   (input/y (state/input))])
+
+(defn set-cursor! [cursor]
+  (graphics/set-cursor! (state/graphics) cursor))
+
+(defn get-delta-time []
+  (graphics/delta-time (state/graphics)))
+
+(def key-pressed? #(input/key-pressed? (state/input) %))
+(def key-just-pressed? #(input/key-just-pressed? (state/input) %))
+(def button-just-pressed? #(input/button-just-pressed? (state/input) %))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -853,11 +855,11 @@
     (viewport/unproject! vp v2)
     [(vector2/x v2) (vector2/y v2)]))
 
-(defn inventory-window-cell-highlight-widget [cell draw-cell-rect! get-mouse-position]
+(defn inventory-window-cell-highlight-widget [cell draw-cell-rect!]
   (widget/create
     {:draw!
      (fn [this _batch _parent-alpha]
-       (let [stage-mouse-coords (unproject (stage/viewport (actor/stage this)) (get-mouse-position))
+       (let [stage-mouse-coords (unproject (stage/viewport (actor/stage this)) (get-input-position))
              local (let [v2 (actor/stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
                      [(vector2/x v2) (vector2/y v2)])]
          (draw-cell-rect! (actor/x this)
@@ -3178,7 +3180,7 @@
                           @eid)))
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
-(defn- movement-vector [key-pressed?]
+(defn- movement-vector []
   (let [r (when (key-pressed? keys/d) [1  0])
         l (when (key-pressed? keys/a) [-1 0])
         u (when (key-pressed? keys/w) [0  1])
@@ -3581,16 +3583,16 @@
             [:interaction-state.skill/not-usable state]))
         [:interaction-state/no-skill-selected]))))
 
-(defn handle-player-input [player-eid interaction-state inventory-visible? key-pressed? button-just-pressed? tx-event-txs generate-id! create-timer*]
+(defn handle-player-input [player-eid interaction-state inventory-visible? tx-event-txs generate-id! create-timer*]
   (case (:state (:entity/fsm @player-eid))
     :player-idle
-    (if-let [move-v (movement-vector key-pressed?)]
+    (if-let [move-v (movement-vector)]
       (tx-event-txs player-eid :movement-input move-v)
       (when (button-just-pressed? buttons/left)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
-    (if-let [move-v (movement-vector key-pressed?)]
+    (if-let [move-v (movement-vector)]
       [[:tx/swap player-eid assoc :player-moving {:direction move-v
                                                   :speed (or (get-value (:entity/stats @player-eid) :stats/movement-speed)
                                                              0)}]]
@@ -3604,13 +3606,11 @@
    tx-event-txs
    generate-id!
    create-timer*
-   {:keys [set-cursor!
-           get-selected-skill
+   {:keys [get-selected-skill
            mouseover-actor-info
            world-mouse-position
            inventory-visible?
-           key-pressed?
-           button-just-pressed?]
+           cursors]
     :as capabilities}]
   (let [interaction-state (create-interaction-state (mouseover-actor-info) 
                                                     (world-mouse-position) 
@@ -3621,12 +3621,10 @@
         txs (handle-player-input player-eid
                                  interaction-state
                                  inventory-visible?
-                                 key-pressed?
-                                 button-just-pressed?
                                  tx-event-txs
                                  generate-id!
                                  create-timer*)]
-    (set-cursor! cursor-key)
+    (set-cursor! (safe-get cursors cursor-key))
     (handle-txs! capabilities txs)))
 
 (defn message-counter-update! [player-message message-duration-seconds delta-time]
@@ -3635,7 +3633,7 @@
     (when (>= (:counter @player-message) message-duration-seconds)
       (reset! player-message nil))))
 
-(defn update-paused-state! [pausing? paused? state->pause-game? controls player-entity key-just-pressed? key-pressed?]
+(defn update-paused-state! [pausing? paused? state->pause-game? controls player-entity]
   (reset! paused?
           (or #_error
               (and pausing?
@@ -3643,7 +3641,7 @@
                    (not (or (key-just-pressed? (:unpause-once controls))
                             (key-pressed? (:unpause-continously controls))))))))
 
-(defn key-pressed-checks! [controls viewport key-pressed?]
+(defn key-pressed-checks! [controls viewport]
   (doseq [[k f] {(:zoom-in controls) (fn []
                                        (let [camera (viewport/camera viewport)]
                                          (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.025)))
@@ -3655,7 +3653,7 @@
     (when (key-pressed? k)
       (f))))
 
-(defn key-just-pressed-checks! [key-just-pressed? key-just-pressed-mapping]
+(defn key-just-pressed-checks! [key-just-pressed-mapping]
   (doseq [[k f] key-just-pressed-mapping]
     (when (key-just-pressed? k)
       (f))))
@@ -3729,7 +3727,7 @@
                 (entity-tick-txs eid delta-time))
               @active-entities))))
 
-(defn game-update-labels [timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom] 
+(defn game-update-labels [timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom] 
   [{:label "elapsed-time"
     :update-fn timer-info
     :icon "images/clock.png"}
@@ -4166,8 +4164,8 @@
 
 (defn game-listener 
   []
-  (let [key-just-pressed-checks! (fn [key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!]
-                                   (key-just-pressed-checks! key-just-pressed? {(:close-windows-key controls) close-windows!
+  (let [key-just-pressed-checks! (fn [close-windows! toggle-inventory-visible! toggle-entity-info!]
+                                   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
                                                                                 (:toggle-inventory controls) toggle-inventory-visible!
                                                                                 (:toggle-entity-info controls) toggle-entity-info!}))
         create-entity-state (fn [[k v] entity]
@@ -4377,26 +4375,16 @@
                                show-potential-field-colors?
                                show-potential-field-colors?
                                controls-info)
-        update-paused-state! (fn [key-just-pressed? key-pressed?]
-                               (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) key-just-pressed? key-pressed?))
+        update-paused-state! (fn []
+                               (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) ))
         state (atom nil)
         ]
     {
      :create!
      (fn []
        (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-       (let [{:keys [clear-screen!
-                     get-delta-time
-                     key-pressed?
-                     key-just-pressed? 
-                     button-just-pressed?
-                     set-cursor!
-                     get-input-position 
-                     set-input-processor! 
-                     new-sound
-                     new-cursor]} (create-capabilities)
-             clear-screen! #(clear-screen! 0 0 0 0)
-             update-paused-state! #(update-paused-state! key-just-pressed? key-pressed?)
+       (let [clear-screen! #(clear-screen! 0 0 0 0)
+             update-paused-state! #(update-paused-state! )
              batch (sprite-batch/create)
              batch-begin! #(batch/begin batch) 
              batch-end! #(batch/end batch)
@@ -4451,8 +4439,8 @@
                             (sound/play! (safe-get sounds sound-name)))
 
              stage-viewport (fit-viewport/create 1440 900)
-             ui-viewport-width (viewport/world-width stage-viewport) ; changes?
-             ui-viewport-height (viewport/world-height stage-viewport) ; changes?
+             ui-viewport-width (viewport/world-width stage-viewport) 
+             ui-viewport-height (viewport/world-height stage-viewport) 
              ui-viewport-mouse-position #(unproject stage-viewport (get-input-position))
              ui-mouse-info-text (fn []
                                   (mapv int (unproject stage-viewport (get-input-position))))
@@ -4549,7 +4537,7 @@
                                      (mouseover-actor-info actor)
                                      nil)
              key-just-pressed-checks! (fn []
-                                        (key-just-pressed-checks! key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!))
+                                        (key-just-pressed-checks! close-windows! toggle-inventory-visible! toggle-entity-info!))
 
              cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                   (fn [[path [hotspot-x hotspot-y]]]
@@ -4559,7 +4547,7 @@
                                       cursor)))
              viewport (create-viewport! 1440 900 world-unit-scale)
              set-projection-matrix! #(batch/set-projection-matrix! batch (orthographic-camera/combined (viewport/camera viewport)))
-             key-pressed-checks! #(key-pressed-checks! controls viewport key-pressed?)
+             key-pressed-checks! #(key-pressed-checks! controls viewport)
              set-camera-position! #(set-camera-position! viewport (:entity/position @(player-eid)))
              update-mouseover-eid! #(update-mouseover-eid! render-z-order 
                                                            line-of-sight?* 
@@ -4569,13 +4557,10 @@
                                                            (get-mouseover-actor)
                                                            (unproject viewport (get-input-position)))
              capabilities {
-                           :get-delta-time get-delta-time
-                           :key-pressed? key-pressed?
-                           :button-just-pressed? button-just-pressed?
                            :inventory-visible? inventory-visible?
                            :mouseover-actor-info mouseover-actor-info
                            :world-mouse-position #(unproject viewport (get-input-position))
-                           :set-cursor! #(set-cursor! (safe-get cursors %)) 
+                           :cursors cursors
                            :get-selected-skill get-selected-skill
                            :play-sound! play-sound!
                            :show-modal! show-modal!
@@ -4619,7 +4604,7 @@
                                 (let [cell [slot (or position [0 0])]
                                       background-drawable (slot->drawable slot)]
                                   (inv-window-cell
-                                    [(inventory-window-cell-highlight-widget cell draw-cell-rect! get-input-position)
+                                    [(inventory-window-cell-highlight-widget cell draw-cell-rect!)
                                      (inventory-window-cell-image-widget background-drawable inventory-cell-size)]
                                     "inventory-cell"
                                     cell
@@ -4660,7 +4645,7 @@
              unproject-viewport #(unproject viewport %)
              camera-zoom (fn [] (orthographic-camera/zoom (viewport/camera viewport)))
 
-             game-update-labels (game-update-labels timer-info mouseover-eid paused? ui-mouse-info-text get-input-position unproject-viewport camera-zoom)
+             game-update-labels (game-update-labels timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)
              update-labels (map (fn [item]
                                   (if (:icon item)
                                     (update item :icon #(get textures %))
