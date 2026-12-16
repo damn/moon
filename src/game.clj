@@ -3218,47 +3218,6 @@
                  [:tx/swap eid dissoc old-state-k]]
                 (entity-state-exit! eid old-state-obj))))))
 
-(defn spawn-entity! [entity-ids content-grid grid entity minimum-size z-orders]
-  (let [{:entity/keys [position width height collides? z-order rotation-angle]} entity
-        id (:entity/id entity)
-        eid (atom entity)]
-    (assert (number? id))
-    (assert (not (contains? @entity-ids id)))
-    (assert position)
-    (assert width)
-    (assert height)
-    (assert (>= width  (if collides? minimum-size 0)))
-    (assert (>= height (if collides? minimum-size 0)))
-    (assert (or (boolean? collides?) (nil? collides?)))
-    (assert ((set z-orders) z-order))
-    (assert (or (nil? rotation-angle)
-                (<= 0 rotation-angle 360)))
-    (swap! entity-ids assoc id eid)
-    (assert (:entity/position @eid))
-    (update-entity! content-grid eid)
-    (assert (:entity/position @eid))
-    (when (:entity/collides? @eid)
-      (assert (valid-position? grid @eid id)))
-    (set-touched-cells! grid eid)
-    (when (:entity/collides? @eid)
-      (set-occupied-cells! grid eid))
-    eid))
-
-(defn update-entity-position! [content-grid grid eid]
-  (update-entity! content-grid eid)
-  (remove-from-touched-cells! grid eid)
-  (set-touched-cells! grid eid)
-  (when (:entity/collides? @eid)
-    (remove-from-occupied-cells! grid eid)
-    (set-occupied-cells! grid eid)))
-
-(defn remove-entity!* [entity-ids content-grid grid eid]
-  (swap! entity-ids dissoc (:entity/id @eid))
-  (remove-entity! content-grid eid)
-  (remove-from-touched-cells! grid eid)
-  (when (:entity/collides? @eid)
-    (remove-from-occupied-cells! grid eid)))
-
 ; initial npc-idle npc-sleeping player-idle no create here
 (def entity-states
   {
@@ -4317,12 +4276,12 @@
                              (group/find-actor "moon.ui.windows.inventory")
                              actor/visible?))
 
-(def inventory-window-set-item! (fn [cell image tooltip-text]
+(def inventory-window-set-item! (fn [cell item]
                                   (-> (stage/root *stage*)
                                       (group/find-actor "moon.ui.windows.inventory")
                                       (set-item!* cell
-                                                  {:texture-region (image->texture-region image)
-                                                   :tooltip-text tooltip-text}
+                                                  {:texture-region (image->texture-region (:entity/image item))
+                                                   :tooltip-text (item-info-text item)}
                                                   *skin*))))
 
 (def inventory-window-remove-item! (fn [cell] 
@@ -4359,28 +4318,62 @@
 
 (def world-mouse-position #(unproject *viewport* (get-input-position)))
 
+(defn spawn-entity! [entity]
+  (let [{:entity/keys [position width height collides? z-order rotation-angle]} entity
+        id (:entity/id entity)
+        eid (atom entity)]
+    (assert (number? id))
+    (assert (not (contains? @entity-ids id)))
+    (assert position)
+    (assert width)
+    (assert height)
+    (assert (>= width  (if collides? minimum-size 0)))
+    (assert (>= height (if collides? minimum-size 0)))
+    (assert (or (boolean? collides?) (nil? collides?)))
+    (assert ((set z-orders) z-order))
+    (assert (or (nil? rotation-angle)
+                (<= 0 rotation-angle 360)))
+    (swap! entity-ids assoc id eid)
+    (assert (:entity/position @eid))
+    (update-entity! @content-grid eid)
+    (assert (:entity/position @eid))
+    (when (:entity/collides? @eid)
+      (assert (valid-position? @grid @eid id)))
+    (set-touched-cells! @grid eid)
+    (when (:entity/collides? @eid)
+      (set-occupied-cells! @grid eid))
+    eid))
+
+(defn update-entity-position! [eid]
+  (update-entity! @content-grid eid)
+  (remove-from-touched-cells! @grid eid)
+  (set-touched-cells! @grid eid)
+  (when (:entity/collides? @eid)
+    (remove-from-occupied-cells! @grid eid)
+    (set-occupied-cells! @grid eid)))
+
+(defn remove-entity!* [eid]
+  (swap! entity-ids dissoc (:entity/id @eid))
+  (remove-entity! @content-grid eid)
+  (remove-from-touched-cells! @grid eid)
+  (when (:entity/collides? @eid)
+    (remove-from-occupied-cells! @grid eid)))
+
+(defn show-player-message! [message]
+  (reset! player-message {:text message :counter 0}))
+
 (def handle-txs! (fn [txs]
                    (let [k->txs {
                                  :tx/swap swap!
-                                 :tx/spawn-entity 
-                                 (fn [entity]
-                                   (spawn-entity! entity-ids @content-grid @grid entity minimum-size z-orders))
-                                 :tx/update-position
-                                 (fn [eid]
-                                   (update-entity-position! @content-grid @grid eid))
-                                 :tx/remove-entity
-                                 (fn [eid]
-                                   (remove-entity!* entity-ids @content-grid @grid eid))
+                                 :tx/spawn-entity spawn-entity!
+                                 :tx/update-position update-entity-position!
+                                 :tx/remove-entity remove-entity!*
                                  :tx/modal show-modal!
-                                 :tx/set-item 
-                                 (fn [cell item]
-                                   (inventory-window-set-item! cell (:entity/image item) (item-info-text item)))
+                                 :tx/set-item inventory-window-set-item!
                                  :tx/sound play-sound! 
                                  :tx/remove-item inventory-window-remove-item!
                                  :tx/toggle-inventory-visible toggle-inventory-visible!
-                                 :tx/show-message
-                                 (fn [message]
-                                   (reset! player-message {:text message :counter 0}))
+                                 :tx/show-message show-player-message!
                                  :tx/set-skill actionbar-add-skill!
                                  }]
                      (doseq [[k & params] txs]
