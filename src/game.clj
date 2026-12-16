@@ -2,7 +2,9 @@
   (:require [clj-commons.pretty.repl :as pretty-repl]
             [gdl.application :as application]
             [gdl.audio :as audio]
+            [gdl.batch :as batch]
             [gdl.config :as config]
+            [gdl.dev-menu :as dev-menu]
             [gdl.file-handle :as file-handle]
             [gdl.files :as files]
             [gdl.graphics :as graphics]
@@ -10,7 +12,6 @@
             [gdl.state :as state]
             [gdl.color :as color]
             [gdl.colors :as colors]
-            [gdl.batch :as batch]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
@@ -650,83 +651,6 @@
        [[l b] [l t] [r b] [r t]]))))
 
 (def raycaster-blocked? raycaster/blocked?)
-
-(defn- set-label-text-actor [label-widget text-fn]
-  (actor/create
-    {:act!
-     (fn [this _delta]
-       (when (actor/stage this)
-         (label/set-text! label-widget (text-fn))))
-     :draw!
-     (fn [_this _batch _parent-alpha])}))
-(defn- add-upd-label!
-  ([skin tbl text-fn icon]
-   (let [lbl (label/create "" skin)
-         sub-table (table/create)]
-     (doseq [c [{:actor (image/create-from-texture icon)}
-                {:actor lbl}]]
-       (table/add! sub-table (:actor c)))
-     (table/row! sub-table)
-     (layout/pack! sub-table)
-     (group/add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (table/add! tbl sub-table)
-       (cell/right!)
-       (cell/expand-x!))))
-  ([skin tbl text-fn]
-   (let [lbl (label/create "" skin)]
-     (group/add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (table/add! tbl lbl)
-       (cell/right!)
-       (cell/expand-x!)))))
-(defn- main-table [skin menus update-labels]
-  (let [table (table/create)]
-    (doseq [cell (for [{:keys [label items]} menus]
-                   {:actor
-                    (doto (text-button/create label skin)
-                      (actor/add-listener! (change-listener/create
-                                       (fn [event actor]
-                                         (let [stage (event/stage event)]
-                                           (stage/add-actor! stage
-                                                      (let [window (window/create label skin)]
-                                                        (doseq [{:keys [label on-click]} items]
-                                                          (table/add! window (doto (text-button/create label skin)
-                                                                         (actor/add-listener! (change-listener/create
-                                                                                          (fn [_event _actor]
-                                                                                            (on-click)))))))
-                                                        (table/row! window)
-                                                        (layout/pack! window)
-                                                        (table/add! (window/title-table window)
-                                                              (doto (text-button/create "X" skin)
-                                                                (actor/add-listener! (change-listener/create
-                                                                                 (fn [_event _actor]
-                                                                                   (actor/remove! window))))))
-                                                        window)))))))})]
-      (table/add! table (:actor cell)))
-    (table/row! table)
-    (layout/pack! table)
-    (doseq [{:keys [label update-fn icon]} update-labels]
-      (let [update-fn #(str label ": " (update-fn))]
-        (if icon
-          (add-upd-label! skin table update-fn icon)
-          (add-upd-label! skin table update-fn))))
-    table))
-(defn create-dev-menu
-  [{:keys [menus update-labels skin]}]
-  (let [table (table/create)]
-    (doto (table/add! table (main-table skin menus update-labels))
-      (cell/expand-x!)
-      (cell/fill-x!)
-      (cell/colspan! 1))
-    (table/row! table)
-    (doto (table/add! table (doto (label/create "" skin)
-                        (actor/set-touchable! touchable/disabled)))
-      (cell/expand!)
-      (cell/fill-x!)
-      (cell/fill-y!))
-    (table/row! table)
-    (doto table
-      (layout/pack!)
-      (table/set-fill-parent! true))))
 
 (defn- nad-corner? [grid [fromx fromy] [tox toy]]
   (and
@@ -4648,7 +4572,7 @@
                                     item))
                                 (game-update-labels))))
              (def dev-menu (fn []
-                        (create-dev-menu {:menus game-menus
+                        (dev-menu/create {:menus game-menus
                                         :update-labels (update-labels) 
                                         :skin *skin*})))
 
