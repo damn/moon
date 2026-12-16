@@ -4,7 +4,7 @@
 lein game
 lein levelgen
 lein editor
-lein draw-text
+lein run -m gdl.demo.draw-text
 ```
 
 # Screenshot
