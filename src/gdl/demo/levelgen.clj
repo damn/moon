@@ -40,12 +40,41 @@
             [gdl.window :as window]))
 
 (def world-unit-scale (/ 48))
+
 (def world-width (* 1440 world-unit-scale))
+
 (def world-height (* 900 world-unit-scale))
+
 (def tiled-map-color-setter (constantly (color/float-bits color/white)))
+
 (def skin-path "skin/uiskin.json")
+
 (def db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
                    (-> "properties.edn" io/resource slurp edn/read-string)))
+
+(def key-pressed-actions 
+  {keys/minus (fn [camera]
+                (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
+                (orthographic-camera/update! camera))
+   keys/equals (fn [camera]
+                 (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
+                 (orthographic-camera/update! camera))
+   keys/left (fn [camera]
+               (let [pos (orthographic-camera/position camera)]
+                 (vector3/set-x! pos (- (vector3/x pos) 1))
+                 (orthographic-camera/update! camera)))
+   keys/right (fn [camera]
+                (let [pos (orthographic-camera/position camera)]
+                  (vector3/set-x! pos (+ (vector3/x pos) 1))
+                  (orthographic-camera/update! camera)))
+   keys/up (fn [camera]
+             (let [pos (orthographic-camera/position camera)]
+               (vector3/set-y! pos (+ (vector3/y pos) 1))
+               (orthographic-camera/update! camera)))
+   keys/down (fn [camera]
+               (let [pos (orthographic-camera/position camera)]
+                 (vector3/set-y! pos (- (vector3/y pos) 1))
+                 (orthographic-camera/update! camera)))})
 
 (def ^:dynamic *batch*)
 (def ^:dynamic *skin*)
@@ -134,28 +163,7 @@
                    tiled-map-color-setter
                    world-unit-scale)
   (batch/end *batch*)
-  (doseq [[k f] {keys/minus (fn [camera]
-                              (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) 0.1)))
-                              (orthographic-camera/update! camera))
-                 keys/equals (fn [camera]
-                               (orthographic-camera/set-zoom! camera (max 0.1 (+ (orthographic-camera/zoom camera) -0.1)))
-                               (orthographic-camera/update! camera))
-                 keys/left (fn [camera]
-                             (let [pos (orthographic-camera/position camera)]
-                               (vector3/set-x! pos (- (vector3/x pos) 1))
-                               (orthographic-camera/update! camera)))
-                 keys/right (fn [camera]
-                             (let [pos (orthographic-camera/position camera)]
-                                (vector3/set-x! pos (+ (vector3/x pos) 1))
-                                (orthographic-camera/update! camera)))
-                 keys/up (fn [camera]
-                           (let [pos (orthographic-camera/position camera)]
-                             (vector3/set-y! pos (+ (vector3/y pos) 1))
-                             (orthographic-camera/update! camera)))
-                 keys/down (fn [camera]
-                             (let [pos (orthographic-camera/position camera)]
-                               (vector3/set-y! pos (- (vector3/y pos) 1))
-                               (orthographic-camera/update! camera)))}]
+  (doseq [[k f] key-pressed-actions]
     (when (input/key-pressed? (state/input) k)
       (f (viewport/camera *viewport*))))
   (stage/act! *stage*)
