@@ -19,7 +19,7 @@
 
 (def ^:dynamic *batch*)
 (def ^:dynamic *font*)
-(def ^:dynamic *viewport*)
+(def ^:dynamic *viewport)
 
 (defn create! []
   (set! *batch* (sprite-batch/create))
