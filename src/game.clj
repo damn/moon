@@ -27,7 +27,6 @@
             [gdl.event :as event]
             [gdl.group :as group]
             [gdl.stage :as stage]
-            [gdl.touchable :as touchable]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]

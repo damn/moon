@@ -5,16 +5,15 @@
            (com.badlogic.gdx.graphics Camera OrthographicCamera Pixmap Texture Texture$TextureFilter)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-           (com.badlogic.gdx.scenes.scene2d Actor EventListener Group Stage)
+           (com.badlogic.gdx.math Matrix4)
+           (com.badlogic.gdx.scenes.scene2d Actor EventListener Group Stage Touchable)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table)
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:refer-clojure :exclude [name])
   (:require [gdl.group :as group]
-            [gdl.matrix4 :as matrix4]
             [gdl.stage :as stage]
             [gdl.table :as table]
-            [gdl.touchable :as touchable]
             [gdl.pixmap-format :as pixmap-format]
             [gdl.vector2 :as vector2]))
 
@@ -303,9 +302,17 @@
     (draw [batch parent-alpha]
       (draw! this batch parent-alpha))))
 
-(defn k->align [k]
+(defn k->align 
+  ^Align
+  [k]
   (case k
     :align/center Align/center))
+
+(defn k->touchable
+  ^Touchable 
+  [k]
+  (case k 
+    :touchable/disabled Touchable/disabled))
 
 (extend-type Actor
   PActor
@@ -326,7 +333,7 @@
     (.remove actor))
   (set-touchable!
     [actor touchable]
-    (.setTouchable actor (touchable/coerce touchable)))
+    (.setTouchable actor (k->touchable touchable)))
   (user-object [actor]
     (.getUserObject actor))
   (set-user-object!  [actor obj]
@@ -381,6 +388,9 @@
   (new-sound [audio file-handle]
     (.newSound audio (as-file-handle file-handle))))
 
+(defn as-matrix4 ^Matrix4 [x]
+  x)
+
 (extend-type SpriteBatch
   PBatch
   (color [batch]
@@ -392,7 +402,7 @@
   (end [batch]
     (.end batch))
   (set-projection-matrix! [batch matrix]
-    (.setProjectionMatrix batch (matrix4/coerce matrix)))
+    (.setProjectionMatrix batch (as-matrix4 matrix)))
   (draw
     ([batch texture verts offset count]
      (.draw batch (as-texture texture) ^floats verts (int offset) (int count)))

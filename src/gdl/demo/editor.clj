@@ -35,7 +35,6 @@
             [gdl.event :as event]
             [gdl.group :as group]
             [gdl.stage :as stage]
-            [gdl.touchable :as touchable]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]
@@ -181,7 +180,7 @@
                                                         (with-out-str
                                                           (pprint/pprint property))))))
                  (doto (new-label (extra-info-text property))
-                   (gdl/set-touchable! touchable/disabled))])
+                   (gdl/set-touchable! :touchable/disabled))])
           stack)))))
 
 (defn property-overview-window [property-type clicked-id-fn {:keys [editor/new-window

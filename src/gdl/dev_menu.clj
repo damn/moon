@@ -10,7 +10,6 @@
             [gdl.stage :as stage]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
-            [gdl.touchable :as touchable]
             [gdl.window :as window]))
 
 (defn- set-label-text-actor [label-widget text-fn]
@@ -84,7 +83,7 @@
       (cell/colspan! 1))
     (table/row! table)
     (doto (table/add! table (doto (label/create "" skin)
-                        (gdl/set-touchable! touchable/disabled)))
+                        (gdl/set-touchable! :touchable/disabled)))
       (cell/expand!)
       (cell/fill-x!)
       (cell/fill-y!))
