@@ -1545,7 +1545,7 @@
     (actor/set-visible! window visible?)
     (let [[x y] position]
       (actor/set-position! window x y))
-    (group/add-actor! window (actor/create
+    (group/add-actor! window (gdl/actor
                                {:act!
                                 (fn [this _delta]
                                   (when (actor/stage this)
@@ -4186,15 +4186,17 @@
                                                     (ui-viewport-mouse-position)
                                                     {:center? true}))))
 (defn item-on-cursor-actor []
-  (actor/create {:act! (fn [_this _delta])
-                 :draw! (fn [_this _batch _parent-alpha]
-                          (draw-item-on-cursor!))}))
+  (gdl/actor 
+    {:act! (fn [_this _delta])
+     :draw! (fn [_this _batch _parent-alpha]
+              (draw-item-on-cursor!))}))
 
 
 (defn player-message-actor []
-  (actor/create {:act! (fn [_this _delta])
-                 :draw! (fn [_this _batch _parent-alpha]
-                          (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))}))
+  (gdl/actor
+    {:act! (fn [_this _delta])
+     :draw! (fn [_this _batch _parent-alpha]
+              (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))}))
 
 (defn info-window* []
   (create-info-window 
@@ -4212,36 +4214,37 @@
      :skin *skin*}))
 
 (defn hp-mana-bars []
-  (actor/create {:act!
-                 (fn [_this _delta])
-                 :draw!
-                 (fn [_this batch _parent-alpha]
-                   (let [stats (:entity/stats @(player-eid))
-                         bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
-                     (draw-bar! rahmenw 
-                                rahmenh 
-                                rahmen-file 
-                                *default-font* 
-                                image->texture-region 
-                                get-unit-scale 
-                                batch 
-                                bar-x 
-                                y-hp 
-                                hpcontent-file 
-                                (get-hitpoints stats) 
-                                "HP")
-                     (draw-bar! rahmenw 
-                                rahmenh 
-                                rahmen-file 
-                                *default-font* 
-                                image->texture-region 
-                                get-unit-scale 
-                                batch 
-                                bar-x 
-                                y-mana 
-                                manacontent-file 
-                                (get-mana stats)
-                                "MP")))}))
+  (gdl/actor
+    {:act!
+     (fn [_this _delta])
+     :draw!
+     (fn [_this batch _parent-alpha]
+       (let [stats (:entity/stats @(player-eid))
+             bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
+         (draw-bar! rahmenw 
+                    rahmenh 
+                    rahmen-file 
+                    *default-font* 
+                    image->texture-region 
+                    get-unit-scale 
+                    batch 
+                    bar-x 
+                    y-hp 
+                    hpcontent-file 
+                    (get-hitpoints stats) 
+                    "HP")
+         (draw-bar! rahmenw 
+                    rahmenh 
+                    rahmen-file 
+                    *default-font* 
+                    image->texture-region 
+                    get-unit-scale 
+                    batch 
+                    bar-x 
+                    y-mana 
+                    manacontent-file 
+                    (get-mana stats)
+                    "MP")))}))
 
 (def ^:dynamic *stage*)
 

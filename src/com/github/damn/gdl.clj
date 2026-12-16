@@ -2,15 +2,19 @@
   (:import (com.badlogic.gdx ApplicationListener Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d SpriteBatch)
-           (com.badlogic.gdx.scenes.scene2d Group Stage)
+           (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table))
-  (:require [gdl.actor :as actor]
+  (:require [gdl.align :as align]
+            [gdl.actor :as actor]
             [gdl.batch :as batch]
+            [gdl.event-listener :as event-listener]
             [gdl.group :as group]
             [gdl.skin :as skin]
             [gdl.stage :as stage]
             [gdl.table :as table]
-            [gdl.viewport :as viewport]))
+            [gdl.touchable :as touchable]
+            [gdl.viewport :as viewport]
+            [gdl.vector2 :as vector2]))
 
 (defn audio []
   Gdx/audio)
@@ -62,10 +66,14 @@
 (defn group []
   (Group.))
 
+
+(defn actor-coerce ^Actor [x]
+  x)
+
 (extend-type Group
   group/Group
   (add-actor! [group actor]
-    (.addActor group (actor/coerce actor)))
+    (.addActor group (actor-coerce actor)))
   (find-actor [group actor-name]
     (.findActor group actor-name))
   (children [group]
@@ -74,7 +82,7 @@
     (.clearChildren group)))
 
 (defn scroll-pane [actor skin]
-  (ScrollPane. (actor/coerce actor) (skin/coerce skin)))
+  (ScrollPane. (actor-coerce actor) (skin/coerce skin)))
 
 (defn stage
   [viewport batch]
@@ -84,7 +92,7 @@
 (extend-type Stage
   stage/Stage
   (add-actor! [stage actor]
-    (.addActor stage (actor/coerce actor)))
+    (.addActor stage (actor-coerce actor)))
   (viewport [stage]
     (.getViewport stage))
   (root [stage]
@@ -102,7 +110,7 @@
 (extend-type Table
   table/Table
   (add! [table actor]
-    (.add table (actor/coerce actor)))
+    (.add table (actor-coerce actor)))
   (row! [table]
     (.row table))
   (defaults [table]
@@ -110,3 +118,59 @@
   (set-fill-parent! [table flag?]
     (.setFillParent table flag?)))
 
+(defn actor [{:keys [act! draw!]}]
+  (proxy [Actor] []
+    (act [delta]
+      (act! this delta)
+      (let [^Actor this this]
+        (proxy-super act delta)))
+    (draw [batch parent-alpha]
+      (draw! this batch parent-alpha))))
+
+(extend-type Actor
+  actor/Actor
+  (width [actor]
+    (.getWidth actor))
+  (height [actor]
+    (.getHeight actor))
+  (x [actor]
+    (.getX actor))
+  (y [actor]
+    (.getY actor))
+  (stage [actor]
+    (.getStage actor))
+  (add-listener!
+    [actor listener]
+    (.addListener actor (event-listener/coerce listener)))
+  (remove! [actor]
+    (.remove actor))
+  (set-touchable!
+    [actor touchable]
+    (.setTouchable actor (touchable/coerce touchable)))
+  (user-object [actor]
+    (.getUserObject actor))
+  (set-user-object!  [actor obj]
+    (.setUserObject actor obj))
+  (name [actor]
+    (.getName actor))
+  (set-name!
+    [actor name]
+    (.setName actor name))
+  (parent [actor]
+    (.getParent actor))
+  (stage->local-coordinates
+    [actor v2]
+    (.stageToLocalCoordinates actor (vector2/coerce v2)))
+  (hit [actor x y touchable?]
+    (.hit actor (float x) (float y) touchable?))
+  (visible? [actor]
+    (.isVisible actor))
+  (set-visible!  [actor v]
+    (.setVisible actor v))
+  (set-position!
+    ([actor x y]
+     (.setPosition actor (float x) (float y)))
+    ([actor x y align]
+     (.setPosition actor (float x) (float y) (align/coerce align))))
+  (first-ascendant [actor class]
+    (.firstAscendant actor class)))

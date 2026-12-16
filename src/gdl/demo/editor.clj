@@ -791,7 +791,7 @@
                                                             (fn [_event _actor]
                                                               (actor/remove! window))))))
                                    (window/set-modal! window true)
-                                   (group/add-actor! window (actor/create
+                                   (group/add-actor! window (gdl/actor
                                                               {:act!
                                                                (fn [this _delta]
                                                                  (when (input/key-just-pressed? (gdl/input) keys/enter)

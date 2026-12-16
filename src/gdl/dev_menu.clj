@@ -15,7 +15,7 @@
             [gdl.window :as window]))
 
 (defn- set-label-text-actor [label-widget text-fn]
-  (actor/create
+  (gdl/actor
     {:act!
      (fn [this _delta]
        (when (actor/stage this)
