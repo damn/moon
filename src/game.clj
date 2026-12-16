@@ -4409,6 +4409,26 @@
 
 (def ^:dynamic *stage-viewport*)
 
+(defn ui-viewport-width []
+  (viewport/world-width *stage-viewport*))
+
+(defn ui-viewport-height []
+  (viewport/world-height *stage-viewport*))
+
+(defn ui-viewport-mouse-position []
+  (unproject *stage-viewport* (get-input-position)))
+
+(def ui-mouse-info-text (fn []
+                          (mapv int (unproject *stage-viewport* (get-input-position)))))
+
+(def draw-item-on-cursor! (fn []
+                            (when-let [item (:entity/item-on-cursor @(player-eid))]
+                              (draw-texture-region! *batch*
+                                                    (get-unit-scale)
+                                                    (image->texture-region (:entity/image item))
+                                                    (ui-viewport-mouse-position)
+                                                    {:center? true}))))
+
 (defn game-listener []
     {:create!
      (fn []
@@ -4425,31 +4445,16 @@
                               [path (new-sound (internal path))])))
        (set! *stage-viewport* (fit-viewport/create 1440 900))
        (let [
-
-             ui-viewport-width (viewport/world-width *stage-viewport*) 
-             ui-viewport-height (viewport/world-height *stage-viewport*) 
-             ui-viewport-mouse-position #(unproject *stage-viewport* (get-input-position))
-             ui-mouse-info-text (fn []
-                                  (mapv int (unproject *stage-viewport* (get-input-position))))
-             draw-item-on-cursor! (fn [ui-viewport-mouse-position]
-                                    (when-let [item (:entity/item-on-cursor @(player-eid))]
-                                      (draw-texture-region! *batch*
-                                                            (get-unit-scale)
-                                                            (image->texture-region (:entity/image item))
-                                                            ui-viewport-mouse-position
-                                                            {:center? true})))
-
-             action-bar (create-action-bar)
              item-on-cursor-actor (actor/create {:act! (fn [_this _delta])
                                                  :draw! (fn [_this _batch _parent-alpha]
-                                                          (draw-item-on-cursor! (ui-viewport-mouse-position)))})
+                                                          (draw-item-on-cursor!))})
              player-message-actor (actor/create {:act! (fn [_this _delta])
                                                  :draw! (fn [_this _batch _parent-alpha]
-                                                          (draw-player-message! draw-text! ui-viewport-width ui-viewport-height))})
+                                                          (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))})
              info-window-opts {:title "Entity Info"
                                :actor-name "moon.ui.windows.entity-info"
                                :visible? false
-                               :position [ui-viewport-width 0]
+                               :position [(ui-viewport-width) 0]
                                :set-label-text! (fn []
                                                   (if-let [eid @mouseover-eid]
                                                     (info-text (apply dissoc @eid [:entity/skills
@@ -4463,7 +4468,7 @@
                                          :draw!
                                          (fn [_this batch _parent-alpha]
                                            (let [stats (:entity/stats @(player-eid))
-                                                 bar-x (- (/ ui-viewport-width 2) (/ rahmenw 2))]
+                                                 bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
                                              (draw-bar! rahmenw 
                                                         rahmenh 
                                                         rahmen-file 
@@ -4619,7 +4624,7 @@
                           (add-actors! [(create-info-window info-window-opts)
                                         (build-inventory-window inventory-cell-table
                                                                 {:skin *skin*
-                                                                 :position [ui-viewport-width ui-viewport-height]
+                                                                 :position [(ui-viewport-width) (ui-viewport-height)]
                                                                  :title "Inventory"
                                                                  :pad 4
                                                                  :name "moon.ui.windows.inventory"
@@ -4638,7 +4643,7 @@
              dev-menu (create-dev-menu {:menus game-menus
                                         :update-labels update-labels 
                                         :skin *skin*})
-             _ (doseq [actor [action-bar 
+             _ (doseq [actor [(create-action-bar) 
                               dev-menu
                               hp-mana-bars
                               ui-windows
