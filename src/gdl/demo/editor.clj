@@ -50,7 +50,6 @@
             [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.touchable :as touchable]
-            [gdl.button :as button]
             [gdl.button-group :as button-group]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]

@@ -42,7 +42,6 @@
             [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.touchable :as touchable]
-            [gdl.button :as button]
             [gdl.button-group :as button-group]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
@@ -1972,9 +1971,9 @@
 
 (defn- button?
   [actor]
-  (or (button/button? actor)
+  (or (gdl/button? actor)
       (when-let [parent (actor/parent actor)]
-        (button/button? parent))))
+        (gdl/button? parent))))
 
 (defn mouseover-actor-info* [actor]
   (let [inventory-slot (and (actor/parent actor)

@@ -3,7 +3,7 @@
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
-           (com.badlogic.gdx.scenes.scene2d.ui ButtonGroup ScrollPane Table)
+           (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
            (com.badlogic.gdx.utils.viewport FitViewport)
            (com.badlogic.gdx.utils Align ScreenUtils))
   (:require [gdl.actor :as actor]
@@ -11,7 +11,6 @@
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font.data]
-            [gdl.button :as button]
             [gdl.button-group :as button-group]
             [gdl.camera :as camera]
             [gdl.event-listener :as event-listener]
@@ -270,11 +269,17 @@
     (.setMaxCheckCount 1)
     (.setMinCheckCount 0)))
 
+(defn coerce-button ^Button [x]
+  x)
+
 (extend-type ButtonGroup
   button-group/ButtonGroup
   (add! [button-group button]
-    (.add button-group (button/coerce button)))
+    (.add button-group (coerce-button button)))
   (remove! [button-group button]
-    (.remove button-group (button/coerce button)))
+    (.remove button-group (coerce-button button)))
   (checked [button-group]
     (.getChecked button-group)))
+
+(defn button? [x]
+  (instance? Button x))
