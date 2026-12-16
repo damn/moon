@@ -1,6 +1,7 @@
 (ns com.github.damn.gdl
   (:import (com.badlogic.gdx ApplicationListener Gdx)
-           (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)))
+           (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
+           (com.badlogic.gdx.graphics.g2d SpriteBatch)))
 
 (defn audio []
   Gdx/audio)
@@ -45,3 +46,6 @@
 (defn application [application]
   (Lwjgl3Application. (application-listener application) 
                       (lwjgl3-application-configuration application)))
+
+(defn sprite-batch []
+  (SpriteBatch.))

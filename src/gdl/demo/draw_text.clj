@@ -1,40 +1,16 @@
 (ns gdl.demo.draw-text
-  (:require ; noch spritebatch 
-            [gdl.batch :as batch]
-
-            ; as one?
+  (:require [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
-
-            ; use proper fn? or refer?
             [gdl.disposable :as disposable]
-
-            ; ?
             [gdl.files :as files]
-
-            ; 2 viewports?
             [gdl.fit-viewport :as fit-viewport]
-
-            ; 2 this?
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
-
-            ; sep?
             [gdl.orthographic-camera :as orthographic-camera]
-
-            ; graphics?
             [gdl.screen-utils :as screen-utils]
-
-            ; pass impls? create & protocols?
-            [gdl.sprite-batch :as sprite-batch]
-
-            ; ? 
             [com.github.damn.gdl :as gdl]
-
-            ; coerce
             [gdl.texture-filter :as texture-filter]
-
-            ; protocol?
             [gdl.viewport :as viewport]))
 
 (def font-path "fonts/films.EXL_____.ttf")
@@ -46,7 +22,7 @@
 (def ^:dynamic *batch*)
 
 (defn init-batch! []
-  (set! *batch* (sprite-batch/create)))
+  (set! *batch* (gdl/sprite-batch)))
 
 (defn dispose-batch! []
   (disposable/dispose! *batch*))

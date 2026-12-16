@@ -27,7 +27,6 @@
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.screen-utils :as screen-utils]
-            [gdl.sprite-batch :as sprite-batch]
             [gdl.stage :as stage]
             [com.github.damn.gdl :as gdl]
             [gdl.skin :as skin]
@@ -112,7 +111,7 @@
     tiled-map))
 
 (defn create! []
-  (set! *batch* (sprite-batch/create))
+  (set! *batch* (gdl/sprite-batch))
   (set! *skin* (skin/create (files/internal (gdl/files) skin-path)))
   (set! *textures* (create-textures #(files/internal (gdl/files) %)
                                     {:folder "resources/"

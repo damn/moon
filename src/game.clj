@@ -17,7 +17,6 @@
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
-            [gdl.sprite-batch :as sprite-batch]
             [gdl.texture-region :as texture-region]
             [gdl.orthographic-camera :as orthographic-camera]
             [gdl.pixmap :as pixmap]
@@ -4505,7 +4504,7 @@
 (defn create! []
   (colors/put "PRETTY_NAME" (color/create 0.84 0.8 0.52 1))
   (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
-  (set! *batch* (sprite-batch/create))
+  (set! *batch* (gdl/sprite-batch))
   (set! *textures* (create-textures internal {:folder "resources/"
                                               :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))

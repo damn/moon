@@ -25,7 +25,6 @@
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
-            [gdl.sprite-batch :as sprite-batch]
             [gdl.texture-region :as texture-region]
             [gdl.orthographic-camera :as orthographic-camera]
             [gdl.pixmap :as pixmap]
@@ -821,7 +820,7 @@
         state (atom nil)]
     {:create!
      (fn []
-       (let [batch (sprite-batch/create)]
+       (let [batch (gdl/sprite-batch)]
          (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
          (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (stage/create (fit-viewport/create 1440 900) batch))
