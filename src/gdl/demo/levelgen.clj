@@ -27,7 +27,6 @@
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
-            [gdl.viewport :as viewport]
             [gdl.window :as window]))
 
 (def world-unit-scale (/ 48))
@@ -154,8 +153,8 @@
   (stage/draw! *stage*))
 
 (defn resize! [width height]
-  (viewport/update! (stage/viewport *stage*) width height true)
-  (viewport/update! *viewport* width height false))
+  (gdl/vp-update! (stage/viewport *stage*) width height true)
+  (gdl/vp-update! *viewport* width height false))
 
 (defn -main []
   (binding [*batch* nil

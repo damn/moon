@@ -6,7 +6,7 @@
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Table)
-           (com.badlogic.gdx.utils.viewport FitViewport)
+           (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:require [gdl.actor :as actor]
             [gdl.audio :as audio]
@@ -21,7 +21,6 @@
             [gdl.texture :as texture]
             [gdl.texture-region :as texture-region]
             [gdl.touchable :as touchable]
-            [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
 
 (defn internal [files path]
@@ -148,9 +147,12 @@
 (defn batch-coerce ^Batch [x]
   x)
 
+(defn as-viewport ^Viewport [x]
+  x)
+
 (defn stage
   [viewport batch]
-  (Stage. (viewport/coerce viewport) 
+  (Stage. (as-viewport viewport) 
           (batch-coerce batch)))
 
 (extend-type Stage
@@ -401,3 +403,18 @@
 (defn update!
   [^OrthographicCamera camera]
   (.update camera))
+
+(defn world-width [^Viewport viewport]
+  (.getWorldWidth viewport))
+
+(defn world-height [^Viewport viewport]
+  (.getWorldHeight viewport))
+
+(defn vp-camera [^Viewport viewport]
+  (.getCamera viewport))
+
+(defn unproject! [^Viewport viewport v2]
+  (.unproject viewport (vector2/coerce v2)))
+
+(defn vp-update! [^Viewport viewport width height center-camera?]
+  (.update viewport width height center-camera?))

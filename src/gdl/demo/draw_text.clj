@@ -1,6 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [com.github.damn.gdl :as gdl]
-            [gdl.viewport :as viewport]))
+  (:require [com.github.damn.gdl :as gdl]))
 
 (def font-path "fonts/films.EXL_____.ttf")
 (def font-size 16)
@@ -54,7 +53,7 @@
   (gdl/clear! 0.08 0.08 0.1 1))
 
 (defn set-projection-matrix! []
-  (gdl/set-projection-matrix! *batch* (gdl/combined (viewport/camera *viewport*))))
+  (gdl/set-projection-matrix! *batch* (gdl/combined (gdl/vp-camera *viewport*))))
 
 (defn draw-text! []
   (gdl/draw! *font* 
@@ -79,7 +78,7 @@
     (draw-text!)))
 
 (defn resize-viewport! [width height]
-  (viewport/update! *viewport* width height true))
+  (gdl/vp-update! *viewport* width height true))
 
 (defn resize! [width height]
   (resize-viewport! width height))

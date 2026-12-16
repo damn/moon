@@ -66,7 +66,6 @@
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
             [gdl.shape-drawer :as shape-drawer]
-            [gdl.viewport :as viewport]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -317,7 +316,7 @@
                     window (window/create "Choose" skin)]
                 (doto (table/add! window (gdl/scroll-pane list-table skin))
                   (cell/width! (+ (actor/width list-table) 50))
-                  (cell/height! (min (- (viewport/world-height stage-viewport) 50)
+                  (cell/height! (min (- (gdl/world-height stage-viewport) 50)
                                 (actor/height list-table))))
                 (table/row! window)
                 (layout/pack! window)
@@ -737,7 +736,7 @@
                                                          :s/string (create-string-widget schema v @skin)
                                                          :s/val-max (create-val-max-widget schema v @skin)))
                                        widget (create-widget schema property)
-                                       scroll-pane-height (viewport/world-height (stage/viewport @editor-stage))
+                                       scroll-pane-height (gdl/world-height (stage/viewport @editor-stage))
                                        property-id (:property/id property)
                                        with-window-close (fn [f]
                                                            (fn [actor]
@@ -829,7 +828,7 @@
                                    (stage/act! @editor-stage)
                                    (stage/draw! @editor-stage))
                         :resize! (fn [width height]
-                                   (viewport/update! (stage/viewport @editor-stage) width height true))
+                                   (gdl/vp-update! (stage/viewport @editor-stage) width height true))
                         })))
      :dispose! (fn [] ((:dispose! @state)))
      :render! (fn [] ((:render! @state)))

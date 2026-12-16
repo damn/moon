@@ -58,7 +58,6 @@
             [gdl.raycaster :as raycaster]
             [gdl.random :as random]
             [gdl.shape-drawer :as shape-drawer]
-            [gdl.viewport :as viewport]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -759,7 +758,7 @@
 
 (defn unproject [vp [x y]]
   (let [v2 (vector2/create x y)]
-    (viewport/unproject! vp v2)
+    (gdl/unproject! vp v2)
     [(vector2/x v2) (vector2/y v2)]))
 
 (defn inventory-window-cell-highlight-widget [cell draw-cell-rect!]
@@ -1510,8 +1509,8 @@
     (window/set-modal! window true)
     (actor/set-name! window "moon.ui.modal-window")
     (actor/set-position! window
-                  (/ (viewport/world-width (stage/viewport stage)) 2)
-                  (* (viewport/world-height (stage/viewport stage)) (/ 3 4))
+                  (/ (gdl/world-width (stage/viewport stage)) 2)
+                  (* (gdl/world-height (stage/viewport stage)) (/ 3 4))
                   :align/center)
     (stage/add-actor! stage window)))
 
@@ -2347,7 +2346,7 @@
 
 (defn draw-cell-debug
   [factions-iterations filled-rect! viewport show-cell-entities? show-cell-occupied? show-potential-field-colors? grid]
-  (let [camera (viewport/camera viewport)
+  (let [camera (gdl/vp-camera viewport)
         plane-points (mapv (fn [v3]
                              [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
                            (frustum/plane-points (gdl/frustum camera)))
@@ -2385,7 +2384,7 @@
 
 (defn draw-tile-grid
   [draw-line! viewport]
-  (let [camera (viewport/camera viewport)
+  (let [camera (gdl/vp-camera viewport)
         plane-points (mapv (fn [v3]
                              [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
                            (frustum/plane-points (gdl/frustum camera)))
@@ -2395,8 +2394,8 @@
     (draw-fn-grid draw-line!
                   (int left-x)
                   (int bottom-y)
-                  (inc (int (viewport/world-width viewport)))
-                  (+ 2 (int (viewport/world-height viewport)))
+                  (inc (int (gdl/world-width viewport)))
+                  (+ 2 (int (gdl/world-height viewport)))
                   1
                   1
                   (color/float-bits 1 1 1 0.8))))
@@ -3178,7 +3177,7 @@
     (gdl/update! camera)))
 
 (defn set-camera-position!* [viewport xy]
-  (update-xy! (viewport/camera viewport) xy))
+  (update-xy! (gdl/vp-camera viewport) xy))
 
 (defn tx-event-txs* 
   [create-entity-state entity-state-exit! eid event & [params]]
@@ -3464,11 +3463,11 @@
 
 (defn key-pressed-checks!* [controls viewport]
   (doseq [[k f] {(:zoom-in controls) (fn []
-                                       (let [camera (viewport/camera viewport)]
+                                       (let [camera (gdl/vp-camera viewport)]
                                          (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.025)))
                                          (gdl/update! camera)))
                  (:zoom-out controls) (fn []
-                                        (let [camera (viewport/camera viewport)]
+                                        (let [camera (gdl/vp-camera viewport)]
                                           (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.025)))
                                           (gdl/update! camera)))}]
     (when (key-pressed? k)
@@ -4153,10 +4152,10 @@
 (def ^:dynamic *stage-viewport*)
 
 (defn ui-viewport-width []
-  (viewport/world-width *stage-viewport*))
+  (gdl/world-width *stage-viewport*))
 
 (defn ui-viewport-height []
-  (viewport/world-height *stage-viewport*))
+  (gdl/world-height *stage-viewport*))
 
 (defn ui-viewport-mouse-position []
   (unproject *stage-viewport* (get-input-position)))
@@ -4286,7 +4285,7 @@
 
 (def ^:dynamic *viewport*)
 
-(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (gdl/combined (viewport/camera *viewport*))))
+(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (gdl/combined (gdl/vp-camera *viewport*))))
 
 (def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
 
@@ -4452,7 +4451,7 @@
 
 (def unproject-viewport #(unproject *viewport* %))
 
-(def camera-zoom (fn [] (gdl/zoom (viewport/camera *viewport*))))
+(def camera-zoom (fn [] (gdl/zoom (gdl/vp-camera *viewport*))))
 
 (def game-update-labels (fn []
                           (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
@@ -4472,11 +4471,11 @@
 (def draw-tiled-map!* (fn []
                         (draw-tiled-map! @tiled-map*
                                          *batch*
-                                         (camera-view-bounds (viewport/camera *viewport*))
+                                         (camera-view-bounds (gdl/vp-camera *viewport*))
                                          (tile-color-setter*
                                            {:ray-blocked? ray-blocked?*
                                             :explored-tile-corners explored-tile-corners
-                                            :light-position (let [pos (gdl/position (viewport/camera *viewport*))]
+                                            :light-position (let [pos (gdl/position (gdl/vp-camera *viewport*))]
                                                               [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
                                             :see-all-tiles? false
                                             :explored-tile-color (color/float-bits 0.5 0.5 0.5 1)
@@ -4556,8 +4555,8 @@
                            (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*))))))
 
 (defn resize! [width height]
-  (viewport/update! *stage-viewport* width height true)
-  (viewport/update! *viewport* width height false))
+  (gdl/vp-update! *stage-viewport* width height true)
+  (gdl/vp-update! *viewport* width height false))
 
 (defn dispose! []
   (gdl/dispose! *batch*)
