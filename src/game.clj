@@ -3849,6 +3849,10 @@
     :stunned
     (stunned-draw entity draw-circle!)))
 
+(def active-skill-radius (let [tile-size 48
+                               image-width 32]
+                           (/ (/ image-width tile-size) 2)))
+
 (defn game-listener 
   [{:keys [game-db
            build-property
@@ -3881,14 +3885,6 @@
            ]
     :as game-config}]
   (let [
-        textures (:textures game-config)
-        skin (:skin game-config)
-        sounds (:sounds game-config)
-        stage (:stage game-config)
-        cursors (:cursors game-config)
-        active-skill-radius (let [tile-size 48
-                                  image-width 32]
-                              (/ (/ image-width tile-size) 2))
 
         key-just-pressed-checks! (fn [key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!]
                                    (key-just-pressed-checks! key-just-pressed? {(:close-windows-key controls) close-windows!
@@ -3956,7 +3952,6 @@
         paused? (atom false)
         explored-tile-corners (atom nil)
         tiled-map* (atom nil)
-        dispose-tiled-map! #(disposable/dispose! @tiled-map*)
         content-grid (atom nil)
         update-active-entities! #(update-active-entities! active-entities content-grid player-eid)
         handle-txs! (fn [{:keys [play-sound!
@@ -4148,17 +4143,14 @@
              batch-begin! #(batch/begin batch) 
              batch-end! #(batch/end batch)
              set-batch-color! #(batch/set-color! batch 1 1 1 1)  ; hotfix for tooltips they set the color every creature flashes
-             dispose-batch! #(disposable/dispose! batch)
 
-             textures (create-textures internal textures)
+             textures (create-textures internal {:folder "resources/"
+                                                 :extensions #{"png" "bmp"}})
              image->texture-region #(get-texture-region textures %)
-             dispose-textures! #(run! disposable/dispose! (vals textures))
 
              default-font (create-default-font! internal font-params)
-             dispose-default-font! #(disposable/dispose! default-font)
 
              shape-drawer-texture (white-pixel-texture)
-             dispose-shape-drawer-teture! #(disposable/dispose! shape-drawer-texture)
 
              shape-drawer (shape-drawer/create batch (texture-region/create shape-drawer-texture 1 0 1 1))
              unit-scale (atom 1)
@@ -4193,24 +4185,19 @@
                                 (with-line-width shape-drawer width
                                   (f)))
 
-             skin (create-skin! (internal skin))
-             dispose-skin! #(disposable/dispose! skin)
-
+             skin (create-skin! (internal "skin/uiskin.json"))
              sounds (into {} 
-                          (for [path sounds] 
+                          (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                             [path (new-sound (internal path))]))
-             dispose-sounds! #(run! disposable/dispose! (vals sounds))
              play-sound! (fn [sound-name]
                             (sound/play! (safe-get sounds sound-name)))
 
-             stage-viewport (fit-viewport/create (:width stage) (:height stage))
+             stage-viewport (fit-viewport/create 1440 900)
              ui-viewport-width (viewport/world-width stage-viewport) ; changes?
              ui-viewport-height (viewport/world-height stage-viewport) ; changes?
              ui-viewport-mouse-position #(unproject stage-viewport (get-input-position))
              ui-mouse-info-text (fn []
                                   (mapv int (unproject stage-viewport (get-input-position))))
-             resize-stage! (fn [width height]
-                             (viewport/update! stage-viewport width height true))
              draw-item-on-cursor! (fn [ui-viewport-mouse-position]
                                     (when-let [item (:entity/item-on-cursor @(player-eid))]
                                       (draw-texture-region! batch
@@ -4306,14 +4293,12 @@
              key-just-pressed-checks! (fn []
                                         (key-just-pressed-checks! key-just-pressed? close-windows! toggle-inventory-visible! toggle-entity-info!))
 
-             cursors (update-vals cursors
+             cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                   (fn [[path [hotspot-x hotspot-y]]]
                                     (let [pixmap (pixmap/create (internal path))
                                           cursor (new-cursor pixmap hotspot-x hotspot-y)]
                                       (disposable/dispose! pixmap)
                                       cursor)))
-             dispose-cursors! #(run! disposable/dispose! (vals cursors))
-
              viewport (create-viewport! 1440 900 world-unit-scale)
              set-projection-matrix! #(batch/set-projection-matrix! batch (orthographic-camera/combined (viewport/camera viewport)))
              key-pressed-checks! #(key-pressed-checks! controls viewport key-pressed?)
@@ -4325,9 +4310,6 @@
                                                            mouseover-eid 
                                                            (get-mouseover-actor)
                                                            (unproject viewport (get-input-position)))
-             resize-viewport! (fn [width height]
-                                (viewport/update! viewport width height false))
-
              capabilities {
                            :get-delta-time get-delta-time
                            :key-pressed? key-pressed?
@@ -4464,17 +4446,17 @@
          (set-input-processor! stage)
          (init-game-state!)
          (reset! state {:dispose! (fn []
-                                    (dispose-batch!)
-                                    (dispose-cursors!)
-                                    (dispose-default-font!)
-                                    (dispose-shape-drawer-teture!)
-                                    (dispose-skin!)
-                                    (dispose-sounds!)
-                                    (dispose-textures!)
-                                    (dispose-tiled-map!))
+                                    (disposable/dispose! batch)
+                                    (run! disposable/dispose! (vals cursors))
+                                    (disposable/dispose! default-font)
+                                    (disposable/dispose! shape-drawer-texture)
+                                    (disposable/dispose! skin)
+                                    (run! disposable/dispose! (vals sounds))
+                                    (run! disposable/dispose! (vals textures))
+                                    (disposable/dispose! @tiled-map*))
                         :resize! (fn [width height]
-                                   (resize-stage! width height)
-                                   (resize-viewport! width height))
+                                   (viewport/update! stage-viewport width height true)
+                                   (viewport/update! viewport width height false))
                         :render! (fn []
                                    (update-mouseover-eid!)
                                    (update-active-entities!)
@@ -4817,13 +4799,6 @@
                                :close-windows-key keys/escape
                                :toggle-inventory keys/i
                                :toggle-entity-info keys/e}
-                    :cursors (-> "cursors.edn" io/resource slurp edn/read-string)
-                    :sounds (-> "sounds.edn" io/resource slurp edn/read-string)
-                    :skin "skin/uiskin.json"
-                    :stage {:width 1440 
-                            :height 900}
-                    :textures {:folder "resources/"
-                               :extensions #{"png" "bmp"}}
                     :world-unit-scale (/ 48)
                     :slot->y-sprite-idx slot->y-sprite-idx
                     })
