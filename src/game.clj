@@ -4511,243 +4511,260 @@
      :resume! (fn [])
      }))
 
-(defn game! []
-  (let [game-schemas (-> "schema.edn" io/resource slurp edn/read-string)
-        game-db (create-db game-schemas (-> "properties.edn" io/resource slurp edn/read-string))
-        k->info-fn {:creature/level (fn [v]
-                                      (str "Level: " v))
-                    :entity/stats (fn [entity-stats]
-                                    (stats-format-text entity-stats))
-                    :effects.target/convert (fn [_]
-                                              "Converts target to your side.")
-                    :effects.target/damage (fn [{[min max] :damage/min-max}]
-                                             (str min "-" max " damage"))
-                    :effects.target/kill (fn [_]
-                                           "Kills target")
-                    :effects.target/melee-damage (fn [_]
-                                                   "Damage based on entity strength.")
-                    :effects.target/spiderweb (fn [_]
-                                                "Spiderweb slows 50% for 5 seconds.")
-                    :effects.target/stun (fn [duration]
-                                           (str "Stuns for " (readable duration) " seconds"))
-                    :effects/spawn (fn [{:keys [property/pretty-name]}]
-                                     (str "Spawns a " pretty-name))
-                    :effects/target-all (fn [_]
-                                          "All visible targets")
-                    :entity/faction (fn [faction]
-                                      (str "Faction: " (name faction)))
-                    :entity/fsm (fn [fsm]
-                                  (str "State: " (name (:state fsm))))
-                    :stats/modifiers (fn [mods]
-                                       (mods-format-text mods))
-                    :entity/skills (fn [skills]
-                                     (when (seq skills)
-                                       (str "Skills: " (str/join "," (map name (keys skills))))))
-                    :entity/species (fn [species]
-                                      (str "Creature - " (str/capitalize (name species))))
-                    :projectile/piercing? (fn [_]
-                                            "Piercing")
-                    :property/pretty-name (fn [v]
-                                            v)
-                    :skill/action-time (fn [v]
-                                         (str "Action-Time: " (readable v) " seconds"))
-                    :skill/action-time-modifier-key (fn [v]
-                                                      (case v
-                                                        :stats/cast-speed "Spell"
-                                                        :stats/attack-speed "Attack"))
-                    :skill/cooldown (fn [v]
-                                      (str "Cooldown: " (readable v) " seconds"))
-                    :skill/cost (fn [v]
-                                  (str "Cost: " v " Mana"))
-                    :maxrange (fn [v]
-                                (str "Range: " v " Meters."))}
-        k-order-index (zipmap [:property/pretty-name
-                               :skill/action-time-modifier-key
-                               :skill/action-time
-                               :skill/cooldown
-                               :skill/cost
-                               :skill/effects
-                               :entity/species
-                               :creature/level
-                               :entity/stats
-                               :entity/delete-after-duration
-                               :projectile/piercing?
-                               :entity/projectile-collision
-                               :maxrange
-                               :entity-effects]
-                              (range))
-        k->colors {:property/pretty-name "PRETTY_NAME"
-                   :stats/modifiers "CYAN"
-                   :maxrange "LIGHT_GRAY"
-                   :creature/level "GRAY"
-                   :projectile/piercing? "LIME"
-                   :skill/action-time-modifier-key "VIOLET"
-                   :skill/action-time "GOLD"
-                   :skill/cooldown "SKY"
-                   :skill/cost "CYAN"
-                   :entity/delete-after-duration "LIGHT_GRAY"
-                   :entity/faction "SLATE"
-                   :entity/fsm "YELLOW"
-                   :entity/species "LIGHT_GRAY"
-                   :entity/temp-modifier "LIGHT_GRAY"}
-        info-text (fn info-text [entity timer-ratio-txt]
-                    (let [component-info (fn [[k v]]
-                                           (let [s (case k
-                                                     :entity/delete-after-duration
-                                                     (str "Remaining: " (timer-ratio-txt v))
+(def game-schemas (-> "schema.edn" io/resource slurp edn/read-string))
+(def game-db (create-db game-schemas (-> "properties.edn" io/resource slurp edn/read-string)))
+(def k->info-fn {:creature/level (fn [v]
+                                   (str "Level: " v))
+                 :entity/stats (fn [entity-stats]
+                                 (stats-format-text entity-stats))
+                 :effects.target/convert (fn [_]
+                                           "Converts target to your side.")
+                 :effects.target/damage (fn [{[min max] :damage/min-max}]
+                                          (str min "-" max " damage"))
+                 :effects.target/kill (fn [_]
+                                        "Kills target")
+                 :effects.target/melee-damage (fn [_]
+                                                "Damage based on entity strength.")
+                 :effects.target/spiderweb (fn [_]
+                                             "Spiderweb slows 50% for 5 seconds.")
+                 :effects.target/stun (fn [duration]
+                                        (str "Stuns for " (readable duration) " seconds"))
+                 :effects/spawn (fn [{:keys [property/pretty-name]}]
+                                  (str "Spawns a " pretty-name))
+                 :effects/target-all (fn [_]
+                                       "All visible targets")
+                 :entity/faction (fn [faction]
+                                   (str "Faction: " (name faction)))
+                 :entity/fsm (fn [fsm]
+                               (str "State: " (name (:state fsm))))
+                 :stats/modifiers (fn [mods]
+                                    (mods-format-text mods))
+                 :entity/skills (fn [skills]
+                                  (when (seq skills)
+                                    (str "Skills: " (str/join "," (map name (keys skills))))))
+                 :entity/species (fn [species]
+                                   (str "Creature - " (str/capitalize (name species))))
+                 :projectile/piercing? (fn [_]
+                                         "Piercing")
+                 :property/pretty-name (fn [v]
+                                         v)
+                 :skill/action-time (fn [v]
+                                      (str "Action-Time: " (readable v) " seconds"))
+                 :skill/action-time-modifier-key (fn [v]
+                                                   (case v
+                                                     :stats/cast-speed "Spell"
+                                                     :stats/attack-speed "Attack"))
+                 :skill/cooldown (fn [v]
+                                   (str "Cooldown: " (readable v) " seconds"))
+                 :skill/cost (fn [v]
+                               (str "Cost: " v " Mana"))
+                 :maxrange (fn [v]
+                             (str "Range: " v " Meters."))})
 
-                                                     :entity/temp-modifier
-                                                     (str "Spiderweb - remaining: " (timer-ratio-txt (:counter v)))
+(def k-order-index (zipmap [:property/pretty-name
+                            :skill/action-time-modifier-key
+                            :skill/action-time
+                            :skill/cooldown
+                            :skill/cost
+                            :skill/effects
+                            :entity/species
+                            :creature/level
+                            :entity/stats
+                            :entity/delete-after-duration
+                            :projectile/piercing?
+                            :entity/projectile-collision
+                            :maxrange
+                            :entity-effects]
+                           (range)))
 
-                                                     :skill/cooling-down?
-                                                     (str "Cooldown: " (timer-ratio-txt (:counter v)))
+(def k->colors {:property/pretty-name "PRETTY_NAME"
+                :stats/modifiers "CYAN"
+                :maxrange "LIGHT_GRAY"
+                :creature/level "GRAY"
+                :projectile/piercing? "LIME"
+                :skill/action-time-modifier-key "VIOLET"
+                :skill/action-time "GOLD"
+                :skill/cooldown "SKY"
+                :skill/cost "CYAN"
+                :entity/delete-after-duration "LIGHT_GRAY"
+                :entity/faction "SLATE"
+                :entity/fsm "YELLOW"
+                :entity/species "LIGHT_GRAY"
+                :entity/temp-modifier "LIGHT_GRAY"})
 
-                                                     (when-let [info-fn (k->info-fn k)]
-                                                       (str (info-fn v))))]
-                                             (if-let [color (k->colors k)]
-                                               (str "[" color "]" s "[]")
-                                               s)))]
-                      (->> entity
-                           (sort-by (fn [[k _]] (get k-order-index k Integer/MAX_VALUE)))
-                           (keep (fn [{k 0 v 1 :as component}]
-                                   (str (try (component-info component)
-                                             (catch Throwable _t
-                                               (str "*info-error* " k)))
-                                        (when (map? v)
-                                          (str "\n" (info-text v timer-ratio-txt))))))
-                           (str/join "\n")
-                           remove-newlines)))
-        slot->y-sprite-idx #:inventory.slot {:weapon 0
-                                             :shield 1
-                                             :rings 2
-                                             :necklace 3
-                                             :helm 4
-                                             :cloak 5
-                                             :chest 6
-                                             :leg 7
-                                             :glove 8
-                                             :boot 9
-                                             :bag 10}
-        build-values (fn build-values [property]
-                       (reduce (fn [m k]
-                                 (assoc m k
-                                        (try (let [v (k m)]
-                                               (case (first (get game-schemas k))
-                                                 :s/map
-                                                 (build-values v)
+(defn info-text [entity timer-ratio-txt]
+  (let [component-info (fn [[k v]]
+                         (let [s (case k
+                                   :entity/delete-after-duration
+                                   (str "Remaining: " (timer-ratio-txt v))
 
-                                                 :s/one-to-many
-                                                 (set (map (fn [property-id]
-                                                             (build-values (safe-get game-db property-id)))
-                                                           v))
+                                   :entity/temp-modifier
+                                   (str "Spiderweb - remaining: " (timer-ratio-txt (:counter v)))
 
-                                                 :s/one-to-one
-                                                 (build-values (safe-get game-db v))
+                                   :skill/cooling-down?
+                                   (str "Cooldown: " (timer-ratio-txt (:counter v)))
 
-                                                 v))
-                                             (catch Throwable t
-                                               (throw (ex-info " " {:k k
-                                                                    :v (k m)} t))))))
-                               property
-                               (keys property)))
-        z-orders [:z-order/on-ground
-                  :z-order/ground
-                  :z-order/flying
-                  :z-order/effect]
-        minimum-size 0.39
-        max-delta 0.04
-        max-speed (/ minimum-size max-delta)
-        ; states:
-        ; npc-sleeping\|npc-idle\|npc-moving\|active-skill\|stunned\|npc-dead\|player-idle\|player-moving\|player-dead
-        fsms {:npc (fsm/fsm-inc
-                     [[:npc-sleeping
-                       :kill -> :npc-dead
-                       :stun -> :stunned
-                       :alert -> :npc-idle]
-                      [:npc-idle
-                       :kill -> :npc-dead
+                                   (when-let [info-fn (k->info-fn k)]
+                                     (str (info-fn v))))]
+                           (if-let [color (k->colors k)]
+                             (str "[" color "]" s "[]")
+                             s)))]
+    (->> entity
+         (sort-by (fn [[k _]] (get k-order-index k Integer/MAX_VALUE)))
+         (keep (fn [{k 0 v 1 :as component}]
+                 (str (try (component-info component)
+                           (catch Throwable _t
+                             (str "*info-error* " k)))
+                      (when (map? v)
+                        (str "\n" (info-text v timer-ratio-txt))))))
+         (str/join "\n")
+         remove-newlines)))
+
+(def slot->y-sprite-idx #:inventory.slot {:weapon 0
+                                          :shield 1
+                                          :rings 2
+                                          :necklace 3
+                                          :helm 4
+                                          :cloak 5
+                                          :chest 6
+                                          :leg 7
+                                          :glove 8
+                                          :boot 9
+                                          :bag 10})
+
+(defn build-values [property]
+  (reduce (fn [m k]
+            (assoc m k
+                   (try (let [v (k m)]
+                          (case (first (get game-schemas k))
+                            :s/map
+                            (build-values v)
+
+                            :s/one-to-many
+                            (set (map (fn [property-id]
+                                        (build-values (safe-get game-db property-id)))
+                                      v))
+
+                            :s/one-to-one
+                            (build-values (safe-get game-db v))
+
+                            v))
+                        (catch Throwable t
+                          (throw (ex-info " " {:k k
+                                               :v (k m)} t))))))
+          property
+          (keys property)))
+
+
+(def z-orders [:z-order/on-ground
+               :z-order/ground
+               :z-order/flying
+               :z-order/effect])
+
+(def minimum-size 0.39)
+(def max-delta 0.04)
+(def max-speed (/ minimum-size max-delta))
+
+(def fsms {:npc (fsm/fsm-inc
+                  [[:npc-sleeping
+                    :kill -> :npc-dead
+                    :stun -> :stunned
+                    :alert -> :npc-idle]
+                   [:npc-idle
+                    :kill -> :npc-dead
+                    :stun -> :stunned
+                    :start-action -> :active-skill
+                    :movement-direction -> :npc-moving]
+                   [:npc-moving
+                    :kill -> :npc-dead
+                    :stun -> :stunned
+                    :timer-finished -> :npc-idle]
+                   [:active-skill
+                    :kill -> :npc-dead
+                    :stun -> :stunned
+                    :action-done -> :npc-idle]
+                   [:stunned
+                    :kill -> :npc-dead
+                    :effect-wears-off -> :npc-idle]
+                   [:npc-dead]])
+           :player (fsm/fsm-inc
+                     [[:player-idle
+                       :kill -> :player-dead
                        :stun -> :stunned
                        :start-action -> :active-skill
-                       :movement-direction -> :npc-moving]
-                      [:npc-moving
-                       :kill -> :npc-dead
+                       :movement-input -> :player-moving]
+                      [:player-moving
+                       :kill -> :player-dead
                        :stun -> :stunned
-                       :timer-finished -> :npc-idle]
+                       :no-movement-input -> :player-idle]
                       [:active-skill
-                       :kill -> :npc-dead
+                       :kill -> :player-dead
                        :stun -> :stunned
-                       :action-done -> :npc-idle]
+                       :action-done -> :player-idle]
                       [:stunned
-                       :kill -> :npc-dead
-                       :effect-wears-off -> :npc-idle]
-                      [:npc-dead]])
-              :player (fsm/fsm-inc
-                        [[:player-idle
-                          :kill -> :player-dead
-                          :stun -> :stunned
-                          :start-action -> :active-skill
-                          :movement-input -> :player-moving]
-                         [:player-moving
-                          :kill -> :player-dead
-                          :stun -> :stunned
-                          :no-movement-input -> :player-idle]
-                         [:active-skill
-                          :kill -> :player-dead
-                          :stun -> :stunned
-                          :action-done -> :player-idle]
-                         [:stunned
-                          :kill -> :player-dead
-                          :effect-wears-off -> :player-idle]
-                         [:player-dead]])}
-        inventory-cell-size 48
-        slot->texture-region (fn [slot]
-                               (let [width 48
-                                     height 48
-                                     sprite-x 21
-                                     sprite-y (+ (slot->y-sprite-idx slot) 2)
-                                     bounds [(* sprite-x width)
-                                             (* sprite-y height)
-                                             width
-                                             height]]
-                                 {:image/file "images/items.png"
-                                  :image/bounds bounds}))
-        factions-iterations {:good 15 :evil 5}
-        level-fn create-vampire-level
-                    ;create-uf-caves
-                    ;create-modules-level
-        create-level! (fn [textures image->texture-region]
-                        (let [{level-tiled-map :tiled-map
-                               level-start :start-position}
-                              (level-fn {:level/creature-properties (prepare-creature-tiles
-                                                                      (all-raw game-db :properties/creatures)
-                                                                      image->texture-region)
-                                         :textures textures})]
-                          {:tiled-map level-tiled-map
-                           :start-position level-start}))
-        render-z-order (apply hash-map (interleave z-orders (range)))
-        render-layers [#{:entity/mouseover?
-                         :stunned}
-                       #{:entity/clickable
-                         :entity/animation
-                         :entity/image
-                         :entity/line-render}
-                       #{:npc-sleeping
-                         :entity/temp-modifier
-                         :entity/string-effect}
-                       #{:entity/stats
-                         :active-skill}]
-        font-params {:path "fonts/films.EXL_____.ttf"
-                     :size 16
-                     :quality-scaling 2
-                     :use-integer-positions? false}
-        y-mana 80
-        rahmenw 150
-        rahmenh 26
-        y-hp (+ y-mana rahmenh)
-        rahmen-file "images/rahmen.png"
-        hpcontent-file "images/hp.png"
-        manacontent-file "images/mana.png"
-        listener (game-listener
+                       :kill -> :player-dead
+                       :effect-wears-off -> :player-idle]
+                      [:player-dead]])})
+
+(def inventory-cell-size 48)
+
+(defn slot->texture-region [slot]
+  (let [width 48
+        height 48
+        sprite-x 21
+        sprite-y (+ (slot->y-sprite-idx slot) 2)
+        bounds [(* sprite-x width)
+                (* sprite-y height)
+                width
+                height]]
+    {:image/file "images/items.png"
+     :image/bounds bounds}))
+
+(def factions-iterations {:good 15 :evil 5})
+(def level-fn create-vampire-level)
+;create-uf-caves
+;create-modules-level
+
+(defn create-level! [textures image->texture-region]
+  (let [{level-tiled-map :tiled-map
+         level-start :start-position}
+        (level-fn {:level/creature-properties (prepare-creature-tiles
+                                                (all-raw game-db :properties/creatures)
+                                                image->texture-region)
+                   :textures textures})]
+    {:tiled-map level-tiled-map
+     :start-position level-start}))
+
+(def render-z-order (apply hash-map (interleave z-orders (range))))
+
+(def render-layers [#{:entity/mouseover?
+                      :stunned}
+                    #{:entity/clickable
+                      :entity/animation
+                      :entity/image
+                      :entity/line-render}
+                    #{:npc-sleeping
+                      :entity/temp-modifier
+                      :entity/string-effect}
+                    #{:entity/stats
+                      :active-skill}])
+
+
+(def font-params {:path "fonts/films.EXL_____.ttf"
+                  :size 16
+                  :quality-scaling 2
+                  :use-integer-positions? false})
+
+(def y-mana 80)
+(def rahmenw 150)
+(def rahmenh 26)
+(def y-hp (+ y-mana rahmenh))
+(def rahmen-file "images/rahmen.png")
+(def hpcontent-file "images/hp.png")
+(def manacontent-file "images/mana.png")
+
+(defn game! []
+  (let [listener (game-listener
                    {
                     :render-z-order render-z-order
                     :render-layers render-layers
