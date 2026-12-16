@@ -1,14 +1,16 @@
 (ns com.github.damn.gdl
-  (:import (com.badlogic.gdx ApplicationListener Gdx)
+  (:import (com.badlogic.gdx ApplicationListener Audio Gdx)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics.g2d BitmapFont SpriteBatch)
            (com.badlogic.gdx.scenes.scene2d Actor Group Stage)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table)
            (com.badlogic.gdx.utils Align))
   (:require [gdl.actor :as actor]
+            [gdl.audio :as audio]
             [gdl.batch :as batch]
             [gdl.bitmap-font :as bitmap-font]
             [gdl.event-listener :as event-listener]
+            [gdl.file-handle :as file-handle]
             [gdl.group :as group]
             [gdl.skin :as skin]
             [gdl.stage :as stage]
@@ -197,3 +199,8 @@
     (.getLineHeight font))
   (set-use-integer-positions! [font v]
     (.setUseIntegerPositions font v)))
+
+(extend-type Audio
+  audio/Audio
+  (new-sound [audio file-handle]
+    (.newSound audio (file-handle/coerce file-handle))))
