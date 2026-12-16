@@ -20,7 +20,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
@@ -817,7 +816,7 @@
      (fn []
        (let [batch (gdl/sprite-batch)]
          (reset! skin (skin/create (files/internal (gdl/files) (:skin editor-config))))
-         (bitmap-font-data/set-markup-enabled! (bitmap-font/data (skin/font @skin "default-font")) true)
+         (bitmap-font-data/set-markup-enabled! (gdl/data (skin/font @skin "default-font")) true)
          (reset! editor-stage (gdl/stage (gdl/viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]

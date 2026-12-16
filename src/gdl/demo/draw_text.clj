@@ -1,6 +1,5 @@
 (ns gdl.demo.draw-text
-  (:require [gdl.bitmap-font :as bitmap-font]
-            [gdl.bitmap-font.data :as bitmap-font-data]
+  (:require [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.disposable :as disposable]
             [gdl.files :as files]
             [gdl.free-type-font-generator :as free-type-font-generator]
@@ -35,7 +34,7 @@
                           (font-parameter/set-mag-filter! texture-filter/linear))
               font (free-type-font-generator/generate-font generator parameter)]
           (disposable/dispose! generator)
-          (bitmap-font-data/set-markup-enabled! (bitmap-font/data font) enable-markup?)
+          (bitmap-font-data/set-markup-enabled! (gdl/data font) enable-markup?)
           font)))
 
 (defn dispose-font! []
@@ -62,23 +61,23 @@
   (gdl/clear! 0.08 0.08 0.1 1))
 
 (defn set-projection-matrix! []
-  (batch/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
+  (gdl/set-projection-matrix! *batch* (orthographic-camera/combined (viewport/camera *viewport*))))
 
 (defn draw-text! []
-  (bitmap-font/draw *font* 
-                    *batch* 
-                    "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
-                    220
-                    240
-                    0
-                    :align/center
-                    false))
+  (gdl/draw! *font* 
+             *batch* 
+             "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
+             220
+             240
+             0
+             :align/center
+             false))
 
 (defmacro with-drawing [& body]
   `(do
-     (batch/begin *batch*)
+     (gdl/begin *batch*)
      ~@body
-     (batch/end *batch*)))
+     (gdl/end *batch*)))
 
 (defn render! []
   (clear!)

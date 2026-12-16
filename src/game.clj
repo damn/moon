@@ -12,7 +12,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
-            [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font-data]
             [gdl.free-type-font-generator :as free-type-font-generator]
             [gdl.free-type-font-generator.parameter :as font-parameter]
@@ -2055,26 +2054,26 @@
    {:keys [font scale x y text up?]}]
   (let [font (or font default-font)
         scale (or scale 1)
-        font-data (bitmap-font/data font)
+        font-data (gdl/data font)
         old-scale (bitmap-font-data/scale-x font-data)
         target-width 0
         wrap? false
         scale (* (float unit-scale)
                  (float scale))]
     (bitmap-font-data/set-scale! font-data (* old-scale scale))
-    (bitmap-font/draw font
-                      batch
-                      text
-                      (float x)
-                      (float (+ y (if up?
-                                    (-> text
-                                        (str/split #"\n")
-                                        count
-                                        (* (bitmap-font/line-height font)))
-                                    0)))
-                      (float target-width)
-                      :align/center
-                      wrap?)
+    (gdl/draw! font
+               batch
+               text
+               (float x)
+               (float (+ y (if up?
+                             (-> text
+                                 (str/split #"\n")
+                                 count
+                                 (* (gdl/line-height font)))
+                             0)))
+               (float target-width)
+               :align/center
+               wrap?)
     (bitmap-font-data/set-scale! font-data old-scale)))
 
 (defn- draw-texture-region! [batch unit-scale texture-region [x y] & {:keys [center? rotation]}]
@@ -2249,7 +2248,7 @@
 (defn create-skin! [file-handle]
   (let [s (skin/create file-handle)]
     (bitmap-font-data/set-markup-enabled!
-     (bitmap-font/data (skin/font s "default-font"))
+     (gdl/data (skin/font s "default-font"))
      true)
     s))
 
@@ -2268,11 +2267,11 @@
                     (font-parameter/set-min-filter! texture-filter/linear)
                     (font-parameter/set-mag-filter! texture-filter/linear))
         font (free-type-font-generator/generate-font generator parameter)
-        font-data (bitmap-font/data font)]
+        font-data (gdl/data font)]
     (disposable/dispose! generator)
     (bitmap-font-data/set-scale! font-data (/ quality-scaling))
     (bitmap-font-data/set-markup-enabled! font-data true)
-    (bitmap-font/set-use-integer-positions! font use-integer-positions?)
+    (gdl/set-use-integer-positions! font use-integer-positions?)
     font))
 
 (defn create-vampire-level [_]

@@ -9,7 +9,6 @@
            (com.badlogic.gdx.utils Align ScreenUtils))
   (:require [gdl.actor :as actor]
             [gdl.audio :as audio]
-            [gdl.bitmap-font :as bitmap-font]
             [gdl.bitmap-font.data :as bitmap-font.data]
             [gdl.button-group :as button-group]
             [gdl.event-listener :as event-listener]
@@ -24,6 +23,12 @@
             [gdl.touchable :as touchable]
             [gdl.viewport :as viewport]
             [gdl.vector2 :as vector2]))
+
+(defprotocol PBitmapFont
+  (data [_])
+  (draw! [_ batch text x y target-width align wrap?])
+  (line-height [_])
+  (set-use-integer-positions! [_ bool]))
 
 (def X1 Batch/X1)
 (def Y1 Batch/Y1)
@@ -227,10 +232,10 @@
     (.firstAscendant actor class)))
 
 (extend-type BitmapFont
-  bitmap-font/BitmapFont
+  PBitmapFont
   (data [font]
     (.getData font))
-  (draw [font batch text x y target-width align wrap?]
+  (draw! [font batch text x y target-width align wrap?]
     (.draw font 
            (batch-coerce batch)
            text 
