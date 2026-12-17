@@ -19,7 +19,7 @@
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.stage :as stage]
-            [com.github.damn.gdl :as gdl :refer [float-bits white change-listener]]
+            [com.github.damn.gdl :as gdl :refer [float-bits white change-listener add-actor!]]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]

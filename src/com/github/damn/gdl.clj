@@ -265,7 +265,7 @@
   x)
 
 (defprotocol AddActor
-  (add-actor! [_ actor])
+  (add-actor! [_ actor]))
 
 (defprotocol PGroup
   (find-actor [_ actor-name])
