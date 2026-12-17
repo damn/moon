@@ -11,7 +11,11 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [change-listener]]
+            [com.github.damn.gdl :as gdl :refer [change-listener
+                                                 add-actor!
+                                                 clear-children!
+                                                 children
+                                                 find-actor]]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
@@ -30,7 +34,6 @@
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
             [gdl.event :as event]
-            [gdl.group :as group]
             [gdl.stage :as stage]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
@@ -164,7 +167,7 @@
         (let [stack (stack/create)
               texture-region (get-texture-region (or (:entity/image property)
                                                      (first (:animation/frames (:entity/animation property)))))]
-          (run! #(group/add-actor! stack %)
+          (run! #(add-actor! stack %)
                 [(doto (image-button/create
                          (doto (texture-region-drawable/create texture-region)
                            (texture-region-drawable/set-min-size! (* image-scale (gdl/region-width texture-region))
@@ -286,7 +289,7 @@
               (doto (text-button/create sound-name skin)
                 (gdl/add-listener! (change-listener
                                  (fn [event actor]
-                                   (group/clear-children! table)
+                                   (clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
                                      (table/add! table (:actor cell)))
                                    (table/row! table)
@@ -334,7 +337,7 @@
       table)))
 
 (defn- one-to-one-widget-value [widget]
-  (->> (group/children widget)
+  (->> (children widget)
        (keep gdl/user-object)
        first))
 
@@ -343,7 +346,7 @@
     (cell/pad! (table/defaults table) 5)
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
-                                (group/clear-children! table)
+                                (clear-children! table)
                                 (add-one-to-one-rows id)
                                 (layout/pack! (gdl/first-ascendant table window/class)))]
                 (doseq [row (cond-> []
@@ -382,7 +385,7 @@
     table))
 
 (defn- one-to-many-widget-value [widget]
-  (->> (group/children widget)
+  (->> (children widget)
        (keep gdl/user-object)
        set))
 
@@ -391,7 +394,7 @@
     (cell/pad! (table/defaults table) 5)
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
-                                (group/clear-children! table)
+                                (clear-children! table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
                                 (layout/pack! (gdl/first-ascendant table window/class))
@@ -488,7 +491,7 @@
                                                                              (gdl/remove! (first (filter (fn [actor]
                                                                                                        (and (gdl/user-object actor)
                                                                                                             (= k ((gdl/user-object actor) 0))))
-                                                                                                     (group/children table))))
+                                                                                                     (children table))))
                                                                              (rebuild-editor-window!)))))
                                                         (label/create "." skin)))
                                   (cell/left!))
@@ -655,7 +658,7 @@
                                                         :s/enum (enum-widget-value widget)
                                                         :s/image (default-widget-value widget)
                                                         :s/map (into {}
-                                                                     (for [widget (filter (comp vector? gdl/user-object) (group/children widget))
+                                                                     (for [widget (filter (comp vector? gdl/user-object) (children widget))
                                                                            :let [[k _] (gdl/user-object widget)]]
                                                                        [k (widget-value (get schemas k) widget)]))
                                                         :s/number (number-widget-value widget)
@@ -668,8 +671,8 @@
                                                         :s/val-max (val-max-widget-value widget)))
                                        rebuild-editor-window! (fn []
                                                                 (let [window (-> (stage/root @editor-stage)
-                                                                                 (group/find-actor "moon.ui.clojure.editor-window"))
-                                                                      map-widget-table (group/find-actor window "moon.db.schema.map.ui.widget")
+                                                                                 (find-actor "moon.ui.clojure.editor-window"))
+                                                                      map-widget-table (find-actor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
                                                                   (gdl/remove! window)
                                                                   (stage/add-actor! @editor-stage (property-editor-window property))))
@@ -765,7 +768,7 @@
                                                             (fn [_event _actor]
                                                               (gdl/remove! window))))))
                                    (window/set-modal! window true)
-                                   (group/add-actor! window (gdl/actor
+                                   (add-actor! window (gdl/actor
                                                               {:act!
                                                                (fn [this _delta]
                                                                  (when (input/key-just-pressed? (gdl/input) keys/enter)

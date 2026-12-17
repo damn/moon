@@ -12,8 +12,7 @@
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:refer-clojure :exclude [name])
-  (:require [gdl.group :as group]
-            [gdl.stage :as stage]
+  (:require [gdl.stage :as stage]
             [gdl.table :as table]
             [gdl.vector2 :as vector2]))
 
@@ -265,8 +264,14 @@
 (defn actor-coerce ^Actor [x]
   x)
 
+(defprotocol PGroup
+  (add-actor! [_ actor])
+  (find-actor [_ actor-name])
+  (children [_])
+  (clear-children! [_]))
+
 (extend-type Group
-  group/Group
+  PGroup
   (add-actor! [group actor]
     (.addActor group (actor-coerce actor)))
   (find-actor [group actor-name]

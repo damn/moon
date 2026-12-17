@@ -1,8 +1,8 @@
 (ns gdl.dev-menu
-  (:require [com.github.damn.gdl :as gdl :refer [change-listener]]
+  (:require [com.github.damn.gdl :as gdl :refer [change-listener
+                                                 add-actor!]]
             [gdl.cell :as cell]
             [gdl.event :as event]
-            [gdl.group :as group]
             [gdl.label :as label]
             [gdl.layout :as layout]
             [gdl.image :as image]
@@ -29,13 +29,13 @@
        (table/add! sub-table (:actor c)))
      (table/row! sub-table)
      (layout/pack! sub-table)
-     (group/add-actor! tbl (set-label-text-actor lbl text-fn))
+     (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (table/add! tbl sub-table)
        (cell/right!)
        (cell/expand-x!))))
   ([skin tbl text-fn]
    (let [lbl (label/create "" skin)]
-     (group/add-actor! tbl (set-label-text-actor lbl text-fn))
+     (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (table/add! tbl lbl)
        (cell/right!)
        (cell/expand-x!)))))
