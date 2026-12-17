@@ -320,10 +320,11 @@
 (defn table []
   (Table.))
 
+(defn add-cell! [table actor]
+  (Table/.add table (actor-coerce actor)))
+
 (extend-type Table
   table/Table
-  (add! [table actor]
-    (.add table (actor-coerce actor)))
   (row! [table]
     (.row table))
   (defaults [table]

@@ -3,7 +3,8 @@
             [gdl.dev-menu :as dev-menu]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [act!
+            [com.github.damn.gdl :as gdl :refer [add-cell!
+                                                 act!
                                                  stage-draw!
                                                  get-viewport
                                                  get-root
@@ -794,7 +795,7 @@
   (let [cell-table (gdl/table)]
     (doseq [row rows]
       (doseq [actor row]
-        (table/add! cell-table actor))
+        (add-cell! cell-table actor))
       (table/row! cell-table))
     (layout/pack! cell-table)
     (gdl/set-name! cell-table name)
@@ -804,7 +805,7 @@
   [cell-table
    {:keys [skin position title pad name visible?]}]
   (let [window (window/create title skin)]
-    (doto (table/add! window cell-table)
+    (doto (add-cell! window cell-table)
       (cell/pad! pad))
     (table/row! window)
     (layout/pack! window)
@@ -1493,9 +1494,9 @@
   (let [^String title title
         ^String text text
         window (window/create title skin)]
-    (table/add! window (label/create text skin))
+    (add-cell! window (label/create text skin))
     (table/row! window)
-    (table/add! window (doto (text-button/create button-text skin)
+    (add-cell! window (doto (text-button/create button-text skin)
                    (gdl/add-listener! (change-listener
                                     (fn [_event _actor]
                                       (gdl/remove! (find-actor (get-root stage) "moon.ui.modal-window"))
@@ -1520,7 +1521,7 @@
   (let [skin skin
         label (label/create "MY LABEL TEXT" skin)
         window (window/create title skin)
-        c (table/add! window label)]
+        c (add-cell! window label)]
     (cell/expand! c)
     (table/row! window)
     (layout/pack! window)
@@ -3046,7 +3047,7 @@
 (defn create-action-bar []
   (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 2)
-    (doto (table/add! table (doto (horizontal-group/create)
+    (doto (add-cell! table (doto (horizontal-group/create)
                               (horizontal-group/space! 2)
                               (horizontal-group/pad! 2) ; horizontal group pad not 'pad!' from cell
                               (gdl/set-name! "moon.ui.action-bar.horizontal-group")

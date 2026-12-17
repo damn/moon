@@ -1,6 +1,7 @@
 (ns gdl.dev-menu
   (:require [com.github.damn.gdl :as gdl :refer [change-listener
-                                                 add-actor!]]
+                                                 add-actor!
+                                                 add-cell!]]
             [gdl.cell :as cell]
             [gdl.event :as event]
             [gdl.label :as label]
@@ -25,17 +26,17 @@
          sub-table (gdl/table)]
      (doseq [c [{:actor (image/create-from-texture icon)}
                 {:actor lbl}]]
-       (table/add! sub-table (:actor c)))
+       (add-cell! sub-table (:actor c)))
      (table/row! sub-table)
      (layout/pack! sub-table)
      (add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (table/add! tbl sub-table)
+     (doto (add-cell! tbl sub-table)
        (cell/right!)
        (cell/expand-x!))))
   ([skin tbl text-fn]
    (let [lbl (label/create "" skin)]
      (add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (table/add! tbl lbl)
+     (doto (add-cell! tbl lbl)
        (cell/right!)
        (cell/expand-x!)))))
 
@@ -50,19 +51,19 @@
                                            (add-actor! stage
                                                       (let [window (window/create label skin)]
                                                         (doseq [{:keys [label on-click]} items]
-                                                          (table/add! window (doto (text-button/create label skin)
+                                                          (add-cell! window (doto (text-button/create label skin)
                                                                          (gdl/add-listener! (change-listener
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
                                                         (table/row! window)
                                                         (layout/pack! window)
-                                                        (table/add! (window/title-table window)
+                                                        (add-cell! (window/title-table window)
                                                               (doto (text-button/create "X" skin)
                                                                 (gdl/add-listener! (change-listener
                                                                                  (fn [_event _actor]
                                                                                    (gdl/remove! window))))))
                                                         window)))))))})]
-      (table/add! table (:actor cell)))
+      (add-cell! table (:actor cell)))
     (table/row! table)
     (layout/pack! table)
     (doseq [{:keys [label update-fn icon]} update-labels]
@@ -75,12 +76,12 @@
 (defn create
   [{:keys [menus update-labels skin]}]
   (let [table (gdl/table)]
-    (doto (table/add! table (main-table skin menus update-labels))
+    (doto (add-cell! table (main-table skin menus update-labels))
       (cell/expand-x!)
       (cell/fill-x!)
       (cell/colspan! 1))
     (table/row! table)
-    (doto (table/add! table (doto (label/create "" skin)
+    (doto (add-cell! table (doto (label/create "" skin)
                         (gdl/set-touchable! :touchable/disabled)))
       (cell/expand!)
       (cell/fill-x!)

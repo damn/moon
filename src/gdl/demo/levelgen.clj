@@ -18,7 +18,7 @@
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
-            [com.github.damn.gdl :as gdl :refer [act! get-viewport float-bits white change-listener add-actor! stage-draw!]]
+            [com.github.damn.gdl :as gdl :refer [add-cell! act! get-viewport float-bits white change-listener add-actor! stage-draw!]]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
@@ -70,7 +70,7 @@
                                     (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                               ["UF Caves" create-uf-caves]
                                                               ["Modules" create-modules-level]]]
-                                      (table/add! window (doto (text-button/create (str "Generate " label) skin)
+                                      (add-cell! window (doto (text-button/create (str "Generate " label) skin)
                                                            (gdl/add-listener! (change-listener
                                                                                 (fn [_event _actor]
                                                                                   ; oooh! an UI event is a full application event

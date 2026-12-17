@@ -12,6 +12,7 @@
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [act!
+                                                 add-cell!
                                                  get-root
                                                  stage-draw!
                                                  get-viewport
@@ -190,10 +191,10 @@
   (let [window (new-window "Edit")]
     (doseq [row (property-overview-rows property-type clicked-id-fn editor)]
       (doseq [actor row]
-        (table/add! window actor))
+        (add-cell! window actor))
       (table/row! window))
     (layout/pack! window)
-    (table/add! (window/title-table window)
+    (add-cell! (window/title-table window)
           (doto (new-text-button "X")
             (gdl/add-listener! (change-listener
                              (fn [_event _actor]
@@ -215,7 +216,7 @@
   (let [table (gdl/table)]
     (cell/pad! (table/defaults table) pad)
     (doseq [actor columns]
-      (table/add! table actor))
+      (add-cell! table actor))
     (table/row! table)
     (layout/pack! table)
     table))
@@ -275,7 +276,7 @@
     (cell/pad! (table/defaults table) pad)
     (doseq [columns rows]
       (doseq [actor columns]
-        (table/add! table actor))
+        (add-cell! table actor))
       (table/row! table))
     (layout/pack! table)
     table))
@@ -294,7 +295,7 @@
                                  (fn [event actor]
                                    (clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
-                                     (table/add! table (:actor cell)))
+                                     (add-cell! table (:actor cell)))
                                    (table/row! table)
                                    (gdl/remove! (gdl/first-ascendant actor window/class))
                                    (layout/pack! (gdl/first-ascendant table window/class))
@@ -307,13 +308,13 @@
                                    [(choose-sound-button sound-name)
                                     (play-sound-button sound-name)]))
                     window (window/create "Choose" skin)]
-                (doto (table/add! window (gdl/scroll-pane list-table skin))
+                (doto (add-cell! window (gdl/scroll-pane list-table skin))
                   (cell/width! (+ (gdl/get-width list-table) 50))
                   (cell/height! (min (- (gdl/world-height stage-viewport) 50)
                                 (gdl/get-height list-table))))
                 (table/row! window)
                 (layout/pack! window)
-                (table/add! (window/title-table window)
+                (add-cell! (window/title-table window)
                       (doto (text-button/create "X" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [_event _actor]
@@ -335,7 +336,7 @@
                          (gdl/add-listener! (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
-        (table/add! table (:actor cell)))
+        (add-cell! table (:actor cell)))
       (table/row! table)
       table)))
 
@@ -382,7 +383,7 @@
                                                                   (redo-rows nil)))))}]))]
                   (doseq [cell row]
                     ; actor not necessary
-                    (table/add! table (:actor cell)))
+                    (add-cell! table (:actor cell)))
                   (table/row! table))))]
       (add-one-to-one-rows property-id))
     table))
@@ -429,7 +430,7 @@
                                                       (fn [event _actor]
                                                         (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
-                    (table/add! table (:actor cell)))
+                    (add-cell! table (:actor cell)))
                   (table/row! table))))]
       (add-one-to-many-rows property-ids))
     table))
@@ -438,7 +439,7 @@
   (name k))
 
 (defn- add-horiz-sep! [table colspan]
-  (doto (table/add! table nil)
+  (doto (add-cell! table nil)
     (cell/pad-top! 2)
     (cell/pad-bottom! 2)
     (cell/colspan! colspan)
@@ -450,14 +451,14 @@
   [skin columns]
   (let [window (window/create "Choose" skin)]
     (cell/pad! (table/defaults window) 5)
-    (table/add! (window/title-table window)
+    (add-cell! (window/title-table window)
           (doto (text-button/create "X" skin)
             (gdl/add-listener! (change-listener
                              (fn [_event _actor]
                                (gdl/remove! window))))))
     (window/set-modal! window true)
     (doseq [{:keys [text f]} columns]
-      (table/add! window (doto (text-button/create text skin)
+      (add-cell! window (doto (text-button/create text skin)
                      (gdl/add-listener! (change-listener
                                       (fn [event _actor]
                                         (gdl/remove! window)
@@ -487,7 +488,7 @@
                                        k]}]
                               (let [row-table (gdl/table)]
                                 (cell/pad! (table/defaults table) 2)
-                                (doto (table/add! row-table (when display-remove-component-button?
+                                (doto (add-cell! row-table (when display-remove-component-button?
                                                         (doto (text-button/create "-" skin)
                                                           (gdl/add-listener! (change-listener
                                                                            (fn [event _actor]
@@ -498,19 +499,19 @@
                                                                              (rebuild-editor-window!)))))
                                                         (label/create "." skin)))
                                   (cell/left!))
-                                (table/add! row-table (label/create (k-label-text k) skin))
+                                (add-cell! row-table (label/create (k-label-text k) skin))
                                 (table/row! row-table)
                                 (layout/pack! row-table)
                                 row-table))
         add-component-row! (fn [opts]
-                             (doto (table/add! table (component-row-table opts))
+                             (doto (add-cell! table (component-row-table opts))
                                (cell/right!))
-                             (doto (table/add! table nil)
+                             (doto (add-cell! table nil)
                                (cell/pad-top! 2)
                                (cell/pad-bottom! 2)
                                (cell/fill-y!)
                                (cell/expand-y!))
-                             (doto (table/add! table (:editor-widget opts))
+                             (doto (add-cell! table (:editor-widget opts))
                                (cell/left!))
                              (table/row! table))
         open-add-component-window! (fn []
@@ -529,7 +530,7 @@
         colspan 3]
     (cell/pad! (table/defaults table) 5)
     (when opt?
-      (doto (table/add! table (doto (text-button/create "Add component" skin)
+      (doto (add-cell! table (doto (text-button/create "Add component" skin)
                           (gdl/add-listener! (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
@@ -547,15 +548,15 @@
 (defn- property-editor-table [widget on-save on-delete skin]
   (let [table (gdl/table)]
     (cell/pad! (table/defaults table) 5)
-    (doto (table/add! table widget)
+    (doto (add-cell! table widget)
       (cell/colspan! 2))
     (table/row! table)
-    (doto (table/add! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
+    (doto (add-cell! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-save actor))))))
       (cell/center!))
-    (doto (table/add! table (doto (text-button/create "Delete" skin)
+    (doto (add-cell! table (doto (text-button/create "Delete" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-delete actor))))))
@@ -759,13 +760,13 @@
                                        table (property-editor-table widget on-save on-delete @skin)
                                        window (window/create "[SKY]Property[]" @skin)]
                                    (cell/pad! (table/defaults window) 5)
-                                   (let [c (table/add! window (gdl/scroll-pane table @skin))]
+                                   (let [c (add-cell! window (gdl/scroll-pane table @skin))]
                                      (cell/width! c (+ (gdl/get-width table) 50))
                                      (cell/height! c (min (- scroll-pane-height 50)
                                                      (gdl/get-height table))))
                                    (table/row! window)
                                    (layout/pack! window)
-                                   (table/add! (window/title-table window)
+                                   (add-cell! (window/title-table window)
                                          (doto (text-button/create "X" @skin)
                                            (gdl/add-listener! (change-listener
                                                             (fn [_event _actor]
@@ -783,7 +784,7 @@
         main-window (fn []
                       (let [window (window/create "Edit" @skin)]
                         (doseq [property-type property-types]
-                          (table/add! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
+                          (add-cell! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
                                          (gdl/add-listener! (change-listener
                                                           (fn [_event _actor]
                                                             (add-actor! @editor-stage
