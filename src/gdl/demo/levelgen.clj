@@ -11,7 +11,6 @@
                           camera-view-bounds]]
             [clojure.java.io :as io]
             [clojure.edn :as edn]
-            [gdl.change-listener :as change-listener]
             [gdl.input :as input]
             [gdl.input-keys :as keys]
             [gdl.layout :as layout]
@@ -20,7 +19,7 @@
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.stage :as stage]
-            [com.github.damn.gdl :as gdl :refer [float-bits white]]
+            [com.github.damn.gdl :as gdl :refer [float-bits white change-listener]]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
@@ -73,7 +72,7 @@
                                                               ["UF Caves" create-uf-caves]
                                                               ["Modules" create-modules-level]]]
                                       (table/add! window (doto (text-button/create (str "Generate " label) skin)
-                                                           (gdl/add-listener! (change-listener/create
+                                                           (gdl/add-listener! (change-listener
                                                                                 (fn [_event _actor]
                                                                                   ; oooh! an UI event is a full application event
                                                                                   ; so we should pass it to UI sys

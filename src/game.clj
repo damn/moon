@@ -4,7 +4,8 @@
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [float-bits
-                                                 ->Color]]
+                                                 ->Color
+                                                 change-listener]]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
@@ -40,7 +41,6 @@
             [gdl.tooltip-manager :as tooltip-manager]
             [gdl.widget :as widget]
             [gdl.window :as window]
-            [gdl.change-listener :as change-listener]
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
@@ -1489,7 +1489,7 @@
     (table/add! window (label/create text skin))
     (table/row! window)
     (table/add! window (doto (text-button/create button-text skin)
-                   (gdl/add-listener! (change-listener/create
+                   (gdl/add-listener! (change-listener
                                     (fn [_event _actor]
                                       (gdl/remove! (group/find-actor (stage/root stage) "moon.ui.modal-window"))
                                       (on-click))))))

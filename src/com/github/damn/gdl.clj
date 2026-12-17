@@ -8,6 +8,7 @@
            (com.badlogic.gdx.math Matrix4)
            (com.badlogic.gdx.scenes.scene2d Actor EventListener Group Stage Touchable)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table)
+           (com.badlogic.gdx.scenes.scene2d.utils ChangeListener)
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:refer-clojure :exclude [name])
@@ -566,3 +567,8 @@
 
 (defn vp-update! [^Viewport viewport width height center-camera?]
   (.update viewport width height center-camera?))
+
+(defn change-listener [changed!]
+  (proxy [ChangeListener] []
+    (changed [event actor]
+      (changed! event actor))))

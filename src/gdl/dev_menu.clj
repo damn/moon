@@ -1,6 +1,5 @@
 (ns gdl.dev-menu
-  (:require [com.github.damn.gdl :as gdl]
-            [gdl.change-listener :as change-listener]
+  (:require [com.github.damn.gdl :as gdl :refer [change-listener]]
             [gdl.cell :as cell]
             [gdl.event :as event]
             [gdl.group :as group]
@@ -46,21 +45,21 @@
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
                     (doto (text-button/create label skin)
-                      (gdl/add-listener! (change-listener/create
+                      (gdl/add-listener! (change-listener
                                        (fn [event actor]
                                          (let [stage (event/stage event)]
                                            (stage/add-actor! stage
                                                       (let [window (window/create label skin)]
                                                         (doseq [{:keys [label on-click]} items]
                                                           (table/add! window (doto (text-button/create label skin)
-                                                                         (gdl/add-listener! (change-listener/create
+                                                                         (gdl/add-listener! (change-listener
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
                                                         (table/row! window)
                                                         (layout/pack! window)
                                                         (table/add! (window/title-table window)
                                                               (doto (text-button/create "X" skin)
-                                                                (gdl/add-listener! (change-listener/create
+                                                                (gdl/add-listener! (change-listener
                                                                                  (fn [_event _actor]
                                                                                    (gdl/remove! window))))))
                                                         window)))))))})]

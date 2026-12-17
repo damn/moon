@@ -11,7 +11,7 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl]
+            [com.github.damn.gdl :as gdl :refer [change-listener]]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.input-keys :as keys]
@@ -47,7 +47,6 @@
             [gdl.tooltip-manager :as tooltip-manager]
             [gdl.widget :as widget]
             [gdl.window :as window]
-            [gdl.change-listener :as change-listener]
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
@@ -170,7 +169,7 @@
                          (doto (texture-region-drawable/create texture-region)
                            (texture-region-drawable/set-min-size! (* image-scale (gdl/region-width texture-region))
                                                                   (* image-scale (gdl/region-height texture-region)))))
-                   (gdl/add-listener! (change-listener/create
+                   (gdl/add-listener! (change-listener
                                           (fn [event actor]
                                             (clicked-id-fn actor (:property/id property)))))
                    (gdl/add-listener! (text-tooltip (binding [*print-level* 2]
@@ -190,7 +189,7 @@
     (layout/pack! window)
     (table/add! (window/title-table window)
           (doto (new-text-button "X")
-            (gdl/add-listener! (change-listener/create
+            (gdl/add-listener! (change-listener
                              (fn [_event _actor]
                                (gdl/remove! window))))))
     (window/set-modal! window true)
@@ -280,12 +279,12 @@
     (cell/pad! (table/defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (text-button/create "play!" skin)
-                (gdl/add-listener! (change-listener/create
+                (gdl/add-listener! (change-listener
                                  (fn [event _actor]
                                    (play-sound! sound-name))))))
             (choose-sound-button [sound-name]
               (doto (text-button/create sound-name skin)
-                (gdl/add-listener! (change-listener/create
+                (gdl/add-listener! (change-listener
                                  (fn [event actor]
                                    (group/clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
@@ -310,14 +309,14 @@
                 (layout/pack! window)
                 (table/add! (window/title-table window)
                       (doto (text-button/create "X" skin)
-                        (gdl/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener
                                          (fn [_event _actor]
                                            (gdl/remove! window))))))
                 (window/set-modal! window true)
                 window))
             (sound-columns-fn [sound-name]
               [{:actor (doto (text-button/create sound-name skin)
-                         (gdl/add-listener! (change-listener/create
+                         (gdl/add-listener! (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}
                {:actor (play-sound-button sound-name)}])
@@ -327,7 +326,7 @@
                      (sound-columns-fn sound-name)
                      [{:actor
                        (doto (text-button/create "No sound" skin)
-                         (gdl/add-listener! (change-listener/create
+                         (gdl/add-listener! (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
         (table/add! table (:actor cell)))
@@ -350,7 +349,7 @@
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
-                                               (gdl/add-listener! (change-listener/create
+                                               (gdl/add-listener! (change-listener
                                                                 (fn [event _actor]
                                                                   ((:editor/add-actor! editor)
                                                                    (property-overview-window
@@ -372,7 +371,7 @@
                                                                      (pprint/pprint property)))))
                                                  (gdl/set-user-object! property-id)))}]
                                     [{:actor (doto ((:editor/new-text-button editor) "-")
-                                               (gdl/add-listener! (change-listener/create
+                                               (gdl/add-listener! (change-listener
                                                                 (fn [event _actor]
                                                                   (redo-rows nil)))))}]))]
                   (doseq [cell row]
@@ -399,7 +398,7 @@
                                 )]
                 (doseq [row
                         [[{:actor (doto (text-button/create "+" skin)
-                                    (gdl/add-listener! (change-listener/create
+                                    (gdl/add-listener! (change-listener
                                                      (fn [event _actor]
                                                        ((:editor/add-actor! editor)
                                                         (property-overview-window
@@ -420,7 +419,7 @@
                                        (gdl/set-user-object! property-id))}))
                          (for [id property-ids]
                            {:actor (doto (text-button/create "-" skin)
-                                     (gdl/add-listener! (change-listener/create
+                                     (gdl/add-listener! (change-listener
                                                       (fn [event _actor]
                                                         (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
@@ -447,13 +446,13 @@
     (cell/pad! (table/defaults window) 5)
     (table/add! (window/title-table window)
           (doto (text-button/create "X" skin)
-            (gdl/add-listener! (change-listener/create
+            (gdl/add-listener! (change-listener
                              (fn [_event _actor]
                                (gdl/remove! window))))))
     (window/set-modal! window true)
     (doseq [{:keys [text f]} columns]
       (table/add! window (doto (text-button/create text skin)
-                     (gdl/add-listener! (change-listener/create
+                     (gdl/add-listener! (change-listener
                                       (fn [event _actor]
                                         (gdl/remove! window)
                                         (f))))))
@@ -484,7 +483,7 @@
                                 (cell/pad! (table/defaults table) 2)
                                 (doto (table/add! row-table (when display-remove-component-button?
                                                         (doto (text-button/create "-" skin)
-                                                          (gdl/add-listener! (change-listener/create
+                                                          (gdl/add-listener! (change-listener
                                                                            (fn [event _actor]
                                                                              (gdl/remove! (first (filter (fn [actor]
                                                                                                        (and (gdl/user-object actor)
@@ -525,7 +524,7 @@
     (cell/pad! (table/defaults table) 5)
     (when opt?
       (doto (table/add! table (doto (text-button/create "Add component" skin)
-                          (gdl/add-listener! (change-listener/create
+                          (gdl/add-listener! (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
         (cell/colspan! colspan))
@@ -546,12 +545,12 @@
       (cell/colspan! 2))
     (table/row! table)
     (doto (table/add! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
-                        (gdl/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-save actor))))))
       (cell/center!))
     (doto (table/add! table (doto (text-button/create "Delete" skin)
-                        (gdl/add-listener! (change-listener/create
+                        (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-delete actor))))))
       (cell/center!))
@@ -762,7 +761,7 @@
                                    (layout/pack! window)
                                    (table/add! (window/title-table window)
                                          (doto (text-button/create "X" @skin)
-                                           (gdl/add-listener! (change-listener/create
+                                           (gdl/add-listener! (change-listener
                                                             (fn [_event _actor]
                                                               (gdl/remove! window))))))
                                    (window/set-modal! window true)
@@ -779,7 +778,7 @@
                       (let [window (window/create "Edit" @skin)]
                         (doseq [property-type property-types]
                           (table/add! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
-                                         (gdl/add-listener! (change-listener/create
+                                         (gdl/add-listener! (change-listener
                                                           (fn [_event _actor]
                                                             (stage/add-actor! @editor-stage
                                                                         (property-overview-window
