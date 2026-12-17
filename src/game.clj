@@ -1504,7 +1504,7 @@
                   (/ (gdl/world-width (stage/viewport stage)) 2)
                   (* (gdl/world-height (stage/viewport stage)) (/ 3 4))
                   :align/center)
-    (stage/add-actor! stage window)))
+    (add-actor! stage window)))
 
 (defn- create-info-window
   [{:keys [title
@@ -4510,7 +4510,7 @@
                  (ui-windows)
                  (item-on-cursor-actor)
                  (player-message-actor)]]
-    (stage/add-actor! *stage* actor))
+    (add-actor! *stage* actor))
   (set-input-processor! *stage*)
   (let [{:keys [tiled-map
                 start-position]} (let [{level-tiled-map :tiled-map

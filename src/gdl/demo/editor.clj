@@ -619,7 +619,7 @@
                 :editor/get-viewport
                 #(stage/viewport @editor-stage)
                 :editor/add-actor!
-                #(stage/add-actor! @editor-stage %)
+                #(add-actor! @editor-stage %)
                 :editor/sound-names
                 (fn [] (keys @sounds))
                 :editor/play-sound!
@@ -675,7 +675,7 @@
                                                                       map-widget-table (find-actor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
                                                                   (gdl/remove! window)
-                                                                  (stage/add-actor! @editor-stage (property-editor-window property))))
+                                                                  (add-actor! @editor-stage (property-editor-window property))))
                                        create-map-widget (fn [schema m build-widget]
                                                            (map-widget-table-create
                                                              {:map-schema-keys (map-keys (malli-form schemas schema))
@@ -783,11 +783,11 @@
                           (table/add! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
                                          (gdl/add-listener! (change-listener
                                                           (fn [_event _actor]
-                                                            (stage/add-actor! @editor-stage
+                                                            (add-actor! @editor-stage
                                                                         (property-overview-window
                                                                           property-type
                                                                           (fn [_actor id]
-                                                                            (stage/add-actor! @editor-stage
+                                                                            (add-actor! @editor-stage
                                                                                         (property-editor-window ((:editor/get-property editor) id))))
                                                                           editor)))))))
                           (table/row! window))
@@ -806,7 +806,7 @@
          (reset! textures (create-textures #(gdl/internal (gdl/files) %) 
                                            (:textures editor-config)))
          (input/set-input-processor! (gdl/input) @editor-stage)
-         (stage/add-actor! @editor-stage (main-window))
+         (add-actor! @editor-stage (main-window))
          (reset! state {
                         :dispose! (fn []
                                     (run! gdl/dispose! (vals @sounds))

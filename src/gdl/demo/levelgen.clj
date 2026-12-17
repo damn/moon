@@ -67,7 +67,7 @@
         viewport (gdl/viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
         stage (doto (gdl/stage (gdl/viewport stage-w stage-h) batch)
-                (stage/add-actor! (let [window (window/create "Edit" skin)] 
+                (add-actor! (let [window (window/create "Edit" skin)] 
                                     (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                               ["UF Caves" create-uf-caves]
                                                               ["Modules" create-modules-level]]]

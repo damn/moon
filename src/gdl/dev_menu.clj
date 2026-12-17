@@ -48,7 +48,7 @@
                       (gdl/add-listener! (change-listener
                                        (fn [event actor]
                                          (let [stage (event/stage event)]
-                                           (stage/add-actor! stage
+                                           (add-actor! stage
                                                       (let [window (window/create label skin)]
                                                         (doseq [{:keys [label on-click]} items]
                                                           (table/add! window (doto (text-button/create label skin)

@@ -264,16 +264,19 @@
 (defn actor-coerce ^Actor [x]
   x)
 
-(defprotocol PGroup
+(defprotocol AddActor
   (add-actor! [_ actor])
+
+(defprotocol PGroup
   (find-actor [_ actor-name])
   (children [_])
   (clear-children! [_]))
 
 (extend-type Group
-  PGroup
+  AddActor
   (add-actor! [group actor]
     (.addActor group (actor-coerce actor)))
+  PGroup
   (find-actor [group actor-name]
     (.findActor group actor-name))
   (children [group]
@@ -296,9 +299,10 @@
           (batch-coerce batch)))
 
 (extend-type Stage
-  stage/Stage
+  AddActor
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor)))
+  stage/Stage
   (viewport [stage]
     (.getViewport stage))
   (root [stage]
