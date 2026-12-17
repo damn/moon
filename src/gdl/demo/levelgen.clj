@@ -54,87 +54,85 @@
     (tiled-map-tile-layer/set-visible! (map-layers/get (tiled-map/layers tiled-map) "creatures") true)
     tiled-map))
 
-(defn create! []
-  (let [db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
-                      (-> "properties.edn" io/resource slurp edn/read-string))
-        world-unit-scale (/ 48)
-        world-width (* 1440 world-unit-scale)
-        world-height (* 900 world-unit-scale)
-        files (gdl/files)
-        input (gdl/input)
-        batch (gdl/sprite-batch)
-        skin (gdl/skin (gdl/internal files "skin/uiskin.json"))
-        textures (create-textures #(gdl/internal files %)
-                                  {:folder "resources/"
-                                   :extensions #{"png" "bmp"}})
-        camera (doto (gdl/orthographic-camera)
-                 (gdl/set-to-ortho! false world-width world-height))
-        viewport (gdl/viewport world-width world-height camera)
-        tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (doto (gdl/stage (gdl/viewport 1440 900) batch)
-                (stage/add-actor! (let [window (window/create "Edit" skin)] 
-                                    (doseq [[label level-fn] [["Vampire" create-vampire-level]
-                                                              ["UF Caves" create-uf-caves]
-                                                              ["Modules" create-modules-level]]]
-                                      (table/add! window (doto (text-button/create (str "Generate " label) skin)
-                                                           (gdl/add-listener! (change-listener/create
-                                                                                (fn [_event _actor]
-                                                                                  ; oooh! an UI event is a full application event
-                                                                                  ; so we should pass it to UI sys
-                                                                                  (gdl/dispose! @tiled-map)
-                                                                                  (reset! tiled-map (generate-tiled-map level-fn db textures))
-                                                                                  (fit-to-size! camera @tiled-map))))))
-                                      (table/row! window))
-                                    (layout/pack! window)
-                                    window)))]
-    (input/set-input-processor! input stage)
-    (fit-to-size! camera @tiled-map)
-    {:dispose! (fn []
-                 (gdl/dispose! batch)
-                 (gdl/dispose! skin)
-                 (run! gdl/dispose! (vals textures))
-                 (gdl/dispose! @tiled-map))
-     :render! (fn []
-                (gdl/clear! 0 0 0 0) 
-                (gdl/set-projection-matrix! batch (gdl/combined camera))
-                (gdl/begin batch)
-                (draw-tiled-map! @tiled-map
-                                 batch
-                                 (camera-view-bounds camera)
-                                 (constantly (float-bits white))
-                                 world-unit-scale)
-                (gdl/end batch)
-                (doseq [[k f] {keys/minus (fn []
-                                            (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
-                                            (gdl/update! camera))
-                               keys/equals (fn []
-                                             (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
-                                             (gdl/update! camera))
-                               keys/left (fn []
+(defn create! 
+  [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
+  (fn []
+    (let [world-width (* width world-unit-scale)
+          world-height (* height world-unit-scale)
+          files (gdl/files)
+          input (gdl/input)
+          batch (gdl/sprite-batch)
+          skin (gdl/skin (gdl/internal files skin))
+          textures (create-textures #(gdl/internal files %) textures)
+          camera (doto (gdl/orthographic-camera)
+                   (gdl/set-to-ortho! false world-width world-height))
+          viewport (gdl/viewport world-width world-height camera)
+          tiled-map (atom (generate-tiled-map create-uf-caves db textures))
+          stage (doto (gdl/stage (gdl/viewport stage-w stage-h) batch)
+                  (stage/add-actor! (let [window (window/create "Edit" skin)] 
+                                      (doseq [[label level-fn] [["Vampire" create-vampire-level]
+                                                                ["UF Caves" create-uf-caves]
+                                                                ["Modules" create-modules-level]]]
+                                        (table/add! window (doto (text-button/create (str "Generate " label) skin)
+                                                             (gdl/add-listener! (change-listener/create
+                                                                                  (fn [_event _actor]
+                                                                                    ; oooh! an UI event is a full application event
+                                                                                    ; so we should pass it to UI sys
+                                                                                    (gdl/dispose! @tiled-map)
+                                                                                    (reset! tiled-map (generate-tiled-map level-fn db textures))
+                                                                                    (fit-to-size! camera @tiled-map))))))
+                                        (table/row! window))
+                                      (layout/pack! window)
+                                      window)))]
+      (input/set-input-processor! input stage)
+      (fit-to-size! camera @tiled-map)
+      {:dispose! (fn []
+                   (gdl/dispose! batch)
+                   (gdl/dispose! skin)
+                   (run! gdl/dispose! (vals textures))
+                   (gdl/dispose! @tiled-map))
+       :render! (fn []
+                  (gdl/clear! 0 0 0 0) 
+                  (gdl/set-projection-matrix! batch (gdl/combined camera))
+                  (gdl/begin batch)
+                  (draw-tiled-map! @tiled-map
+                                   batch
+                                   (camera-view-bounds camera)
+                                   (constantly (float-bits white))
+                                   world-unit-scale)
+                  (gdl/end batch)
+                  (doseq [[k f] {keys/minus (fn []
+                                              (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
+                                              (gdl/update! camera))
+                                 keys/equals (fn []
+                                               (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
+                                               (gdl/update! camera))
+                                 keys/left (fn []
+                                             (let [pos (gdl/position camera)]
+                                               (vector3/set-x! pos (- (vector3/x pos) 1))
+                                               (gdl/update! camera)))
+                                 keys/right (fn []
+                                              (let [pos (gdl/position camera)]
+                                                (vector3/set-x! pos (+ (vector3/x pos) 1))
+                                                (gdl/update! camera)))
+                                 keys/up (fn []
                                            (let [pos (gdl/position camera)]
-                                             (vector3/set-x! pos (- (vector3/x pos) 1))
+                                             (vector3/set-y! pos (+ (vector3/y pos) 1))
                                              (gdl/update! camera)))
-                               keys/right (fn []
-                                            (let [pos (gdl/position camera)]
-                                              (vector3/set-x! pos (+ (vector3/x pos) 1))
-                                              (gdl/update! camera)))
-                               keys/up (fn []
-                                         (let [pos (gdl/position camera)]
-                                           (vector3/set-y! pos (+ (vector3/y pos) 1))
-                                           (gdl/update! camera)))
-                               keys/down (fn []
-                                           (let [pos (gdl/position camera)]
-                                             (vector3/set-y! pos (- (vector3/y pos) 1))
-                                             (gdl/update! camera)))}]
-                  (when (input/key-pressed? input k)
-                    (f camera)))
-                (stage/act! stage)
-                (stage/draw! stage))
-     :resize! (fn [width height]
-                (gdl/vp-update! (stage/viewport stage) width height true)
-                (gdl/vp-update! viewport width height false))}))
+                                 keys/down (fn []
+                                             (let [pos (gdl/position camera)]
+                                               (vector3/set-y! pos (- (vector3/y pos) 1))
+                                               (gdl/update! camera)))}]
+                    (when (input/key-pressed? input k)
+                      (f camera)))
+                  (stage/act! stage)
+                  (stage/draw! stage))
+       :resize! (fn [width height]
+                  (gdl/vp-update! (stage/viewport stage) width height true)
+                  (gdl/vp-update! viewport width height false))})))
 
-(defn- app-config []
+(defn- app-config 
+  [{:keys [create! title width height fps]}]
   (let [state (atom nil)]
     {:create! (fn []
                 (reset! state (create!)))
@@ -146,10 +144,26 @@
                 ((:resize! @state) width height))
      :pause! (fn [])
      :resume! (fn [])
-     :title "Levelgen", 
-     :width 1440, 
-     :height 900, 
-     :fps 60}))
+     :title title
+     :width width
+     :height height
+     :fps fps}))
 
 (defn -main []
-  (gdl/application (app-config)))
+  (gdl/application (app-config
+                     {:create! (create!
+                                 {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
+                                                 (-> "properties.edn" io/resource slurp edn/read-string)) 
+                                  :world-unit-scale (/ 48)
+                                  :width 1440
+                                  :height 900
+                                  :skin "skin/uiskin.json"
+                                  :textures {:folder "resources/"
+                                             :extensions #{"png" "bmp"}}
+                                  :stage-w 1440
+                                  :stage-h 900
+                                  }) 
+                      :title "Levelgen"
+                      :width 1440
+                      :height 900
+                      :fps 60})))
