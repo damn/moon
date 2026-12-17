@@ -11,7 +11,8 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [get-root
+            [com.github.damn.gdl :as gdl :refer [act!
+                                                 get-root
                                                  get-viewport
                                                  change-listener
                                                  add-actor!
@@ -817,7 +818,7 @@
                                     (run! gdl/dispose! (vals @textures)))
                         :render! (fn []
                                    (gdl/clear! 0 0 0 0)
-                                   (stage/act! @editor-stage)
+                                   (act! @editor-stage)
                                    (stage/draw! @editor-stage))
                         :resize! (fn [width height]
                                    (gdl/vp-update! (get-viewport @editor-stage) width height true))

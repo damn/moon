@@ -307,13 +307,14 @@
 (defn stage-hit [stage x y]
   (Stage/.hit stage (float x) (float y) true))
 
+(defn act! [stage]
+  (Stage/.act stage))
+
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor)))
   stage/Stage
-  (act! [stage]
-    (.act stage))
   (draw! [stage]
     (.draw stage)))
 

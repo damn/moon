@@ -3,7 +3,8 @@
             [gdl.dev-menu :as dev-menu]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [get-viewport
+            [com.github.damn.gdl :as gdl :refer [act!
+                                                 get-viewport
                                                  get-root
                                                  stage-hit
                                                  float-bits
@@ -4230,7 +4231,7 @@
 
 (def ^:dynamic *stage*)
 
-(def stage-act! #(stage/act! *stage*))
+(def stage-act! #(act! *stage*))
 
 (def stage-draw! #(stage/draw! *stage*))
 
