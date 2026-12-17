@@ -4,6 +4,7 @@
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [get-viewport
+                                                 get-root
                                                  float-bits
                                                  ->Color
                                                  texture
@@ -1472,21 +1473,21 @@
     nil))
 
 (defn toggle-inventory-visible!* [stage]
-  (-> (stage/root stage)
+  (-> (get-root stage)
       (find-actor "moon.ui.windows.inventory")
       toggle-visible!))
 
 (defn close-windows!* [stage]
-  (->> (children (find-actor (stage/root stage) "moon.ui.windows"))
+  (->> (children (find-actor (get-root stage) "moon.ui.windows"))
        (run! #(gdl/set-visible! % false))))
 
 (defn toggle-entity-info!* [stage]
-  (-> (stage/root stage)
+  (-> (get-root stage)
       (find-actor "moon.ui.windows.entity-info")
       toggle-visible!))
 
 (defn show-modal!* [skin stage {:keys [title text button-text on-click]}]
-  (assert (not (find-actor (stage/root stage) "moon.ui.modal-window")))
+  (assert (not (find-actor (get-root stage) "moon.ui.modal-window")))
   (let [^String title title
         ^String text text
         window (window/create title skin)]
@@ -1495,7 +1496,7 @@
     (table/add! window (doto (text-button/create button-text skin)
                    (gdl/add-listener! (change-listener
                                     (fn [_event _actor]
-                                      (gdl/remove! (find-actor (stage/root stage) "moon.ui.modal-window"))
+                                      (gdl/remove! (find-actor (get-root stage) "moon.ui.modal-window"))
                                       (on-click))))))
     (table/row! window)
     (layout/pack! window)
@@ -4235,14 +4236,14 @@
 (def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
 
 (def actionbar-add-skill! (fn [skill-id image tooltip-text]
-                            (-> (stage/root *stage*)
+                            (-> (get-root *stage*)
                                 (find-actor "moon.ui.action-bar")
                                 (add-skill! {:skill-id skill-id
                                              :texture-region (image->texture-region image)
                                              :tooltip-text tooltip-text}
                                             *skin*))))
 
-(def get-selected-skill #(-> (stage/root *stage*)
+(def get-selected-skill #(-> (get-root *stage*)
                              (find-actor "moon.ui.action-bar")
                              selected-skill))
 
@@ -4250,12 +4251,12 @@
 
 (def toggle-inventory-visible! #(toggle-inventory-visible!* *stage*))
 
-(def inventory-visible? #(-> (stage/root *stage*)
+(def inventory-visible? #(-> (get-root *stage*)
                              (find-actor "moon.ui.windows.inventory")
                              gdl/visible?))
 
 (def inventory-window-set-item! (fn [cell item]
-                                  (-> (stage/root *stage*)
+                                  (-> (get-root *stage*)
                                       (find-actor "moon.ui.windows.inventory")
                                       (set-item!* cell
                                                   {:texture-region (image->texture-region (:entity/image item))
@@ -4263,7 +4264,7 @@
                                                   *skin*))))
 
 (def inventory-window-remove-item! (fn [cell] 
-                                     (-> (stage/root *stage*)
+                                     (-> (get-root *stage*)
                                          (find-actor "moon.ui.windows.inventory")
                                          (inventory-window-remove-item!* cell))))
 

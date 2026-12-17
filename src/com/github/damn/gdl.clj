@@ -298,16 +298,17 @@
   (Stage. (as-viewport viewport) 
           (batch-coerce batch)))
 
-(defn get-viewport [stage]
-  (Stage/.getViewport stage))
+; for those too if find-actor or viewport update
+; coerces its first param even to a viewport or a group
+; than those functions could be composed together like that.
+(defn get-viewport [stage] (Stage/.getViewport stage))
+(defn get-root [stage] (Stage/.getRoot stage))
 
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor)))
   stage/Stage
-  (root [stage]
-    (.getRoot stage))
   (hit [stage x y]
     (.hit stage (float x) (float y) true))
   (act! [stage]

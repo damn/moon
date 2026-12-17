@@ -56,5 +56,5 @@ nmap <F3> :vimgrep/<C-R><C-W>/g src/** resources/**/*.edn test/** project.clj vi
 set laststatus=2 
 
 let g:clojure_syntax_keywords = {
-			\ 'clojureFunc': ["->Color", "as-color", "colors!", "white", "float-bits", "as-file-handle", "texture", "as-pixmap", "pm-set-color!", "draw-pixel!", "k->pixel-format", "pixmap", "add-actor!", "get-viewport"]
+			\ 'clojureFunc': ["->Color", "as-color", "colors!", "white", "float-bits", "as-file-handle", "texture", "as-pixmap", "pm-set-color!", "draw-pixel!", "k->pixel-format", "pixmap", "add-actor!", "get-viewport", "get-root"]
 			\ }

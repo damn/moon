@@ -11,7 +11,8 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [get-viewport
+            [com.github.damn.gdl :as gdl :refer [get-root
+                                                 get-viewport
                                                  change-listener
                                                  add-actor!
                                                  clear-children!
@@ -671,7 +672,7 @@
                                                         :s/string (string-widget-value widget)
                                                         :s/val-max (val-max-widget-value widget)))
                                        rebuild-editor-window! (fn []
-                                                                (let [window (-> (stage/root @editor-stage)
+                                                                (let [window (-> (get-root @editor-stage)
                                                                                  (find-actor "moon.ui.clojure.editor-window"))
                                                                       map-widget-table (find-actor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
