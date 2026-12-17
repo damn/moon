@@ -37,11 +37,8 @@
             [gdl.text-button :as text-button]
             [gdl.text-field :as text-field]
             [gdl.text-tooltip :as text-tooltip]
-            [gdl.tooltip-manager :as tooltip-manager]
             [gdl.widget :as widget]
             [gdl.window :as window]
-            [gdl.click-listener :as click-listener]
-            [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -60,8 +57,13 @@
            (com.badlogic.gdx.maps MapProperties)
            (com.badlogic.gdx.maps.tiled TmxMapLoader)
            (com.badlogic.gdx.scenes.scene2d Event)
-           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack)
+           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack TooltipManager)
+           (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout)
            (space.earlygrey.shapedrawer ShapeDrawer)))
+
+(defn pack!
+  [^Layout layout]
+  (.pack layout))
 
 (defn bottom!
   "Adds bottom and clears top for the alignment of the actor within the cell."
@@ -175,7 +177,7 @@
                 {:actor lbl}]]
        (add-cell! sub-table (:actor c)))
      (table/row! sub-table)
-     (layout/pack! sub-table)
+     (pack! sub-table)
      (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (add-cell! tbl sub-table)
        (right!)
@@ -203,7 +205,7 @@
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
                                                         (table/row! window)
-                                                        (layout/pack! window)
+                                                        (pack! window)
                                                         (add-cell! (window/title-table window)
                                                               (doto (text-button/create "X" skin)
                                                                 (gdl/add-listener! (change-listener
@@ -212,7 +214,7 @@
                                                         window)))))))})]
       (add-cell! table (:actor cell)))
     (table/row! table)
-    (layout/pack! table)
+    (pack! table)
     (doseq [{:keys [label update-fn icon]} update-labels]
       (let [update-fn #(str label ": " (update-fn))]
         (if icon
@@ -235,7 +237,7 @@
       (fill-y!))
     (table/row! table)
     (doto table
-      (layout/pack!)
+      (pack!)
       (table/set-fill-parent! true))))
 
 (defn frames-per-second
@@ -986,10 +988,15 @@
 (defn ->Stack []
   (Stack.))
 
+(defn click-listener [clicked!]
+  (proxy [ClickListener] []
+    (clicked [event x y]
+      (clicked! event x y))))
+
 (defn- inv-window-cell [actors name cell on-click-cell]
   (doto (->Stack)
     (add-actors! actors)
-    (gdl/add-listener! (click-listener/create
+    (gdl/add-listener! (click-listener
                            (fn [event _x _y]
                              (on-click-cell event cell))))
     (gdl/set-name! name)
@@ -1004,7 +1011,7 @@
       (doseq [actor row]
         (add-cell! cell-table actor))
       (table/row! cell-table))
-    (layout/pack! cell-table)
+    (pack! cell-table)
     (gdl/set-name! cell-table name)
     cell-table))
 
@@ -1015,7 +1022,7 @@
     (doto (add-cell! window cell-table)
       (pad! pad))
     (table/row! window)
-    (layout/pack! window)
+    (pack! window)
     (gdl/set-name! window name)
     (gdl/set-visible! window visible?)
     (let [[x y] position]
@@ -1726,7 +1733,7 @@
                                       (gdl/remove! (find-actor (get-root stage) "moon.ui.modal-window"))
                                       (on-click))))))
     (table/row! window)
-    (layout/pack! window)
+    (pack! window)
     (window/set-modal! window true)
     (gdl/set-name! window "moon.ui.modal-window")
     (gdl/set-position! window
@@ -1748,7 +1755,7 @@
         c (add-cell! window label)]
     (expand! c)
     (table/row! window)
-    (layout/pack! window)
+    (pack! window)
     (gdl/set-name! window actor-name)
     (gdl/set-visible! window visible?)
     (let [[x y] position]
@@ -1758,7 +1765,7 @@
                                 (fn [this _delta]
                                   (when (gdl/get-stage this)
                                     (label/set-text! label (set-label-text!)))
-                                  (layout/pack! window))
+                                  (pack! window))
                                 :draw!
                                 (fn [_this _batch _parent-alpha])}))
     window))
@@ -3287,7 +3294,7 @@
       (bottom!))
     (table/row! table)
     (doto table
-      (layout/pack!)
+      (pack!)
       (table/set-fill-parent! true)
       (gdl/set-name! "moon.ui.action-bar"))))
 
@@ -4719,7 +4726,7 @@
 
 (defn create! []
   (gdl/colors! "PRETTY_NAME" (->Color 0.84 0.8 0.52 1))
-  (tooltip-manager/set-initial-time! (tooltip-manager/instance) 0)
+  (set! (.initialTime (TooltipManager/getInstance)) 0)
   (set! *batch* (gdl/sprite-batch))
   (set! *textures* (create-textures internal {:folder "resources/"
                                               :extensions #{"png" "bmp"}}))
@@ -4989,7 +4996,7 @@
       (doseq [actor row]
         (add-cell! window actor))
       (table/row! window))
-    (layout/pack! window)
+    (pack! window)
     (add-cell! (window/title-table window)
           (doto (new-text-button "X")
             (gdl/add-listener! (change-listener
@@ -5014,7 +5021,7 @@
     (doseq [actor columns]
       (add-cell! table actor))
     (table/row! table)
-    (layout/pack! table)
+    (pack! table)
     table))
 
 (defn- boolean-widget-value [widget]
@@ -5074,7 +5081,7 @@
       (doseq [actor columns]
         (add-cell! table actor))
       (table/row! table))
-    (layout/pack! table)
+    (pack! table)
     table))
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
@@ -5094,7 +5101,7 @@
                                      (add-cell! table (:actor cell)))
                                    (table/row! table)
                                    (gdl/remove! (gdl/first-ascendant actor window/class))
-                                   (layout/pack! (gdl/first-ascendant table window/class))
+                                   (pack! (gdl/first-ascendant table window/class))
                                    (let [[k _] (gdl/user-object table)]
                                      (gdl/set-user-object! table [k sound-name])))))))
             (choose-sound-window []
@@ -5109,7 +5116,7 @@
                   (height! (min (- (gdl/world-height stage-viewport) 50)
                                 (gdl/get-height list-table))))
                 (table/row! window)
-                (layout/pack! window)
+                (pack! window)
                 (add-cell! (window/title-table window)
                       (doto (text-button/create "X" skin)
                         (gdl/add-listener! (change-listener
@@ -5148,7 +5155,7 @@
               (let [redo-rows (fn [id]
                                 (clear-children! table)
                                 (add-one-to-one-rows id)
-                                (layout/pack! (gdl/first-ascendant table window/class)))]
+                                (pack! (gdl/first-ascendant table window/class)))]
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
@@ -5197,7 +5204,7 @@
                                 (clear-children! table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
-                                (layout/pack! (gdl/first-ascendant table window/class))
+                                (pack! (gdl/first-ascendant table window/class))
                                 )]
                 (doseq [row
                         [[{:actor (doto (text-button/create "+" skin)
@@ -5260,7 +5267,7 @@
                                         (gdl/remove! window)
                                         (f))))))
       (table/row! window))
-    (layout/pack! window)
+    (pack! window)
     window))
 
 (defn- map-widget-table-create
@@ -5297,7 +5304,7 @@
                                   (left!))
                                 (add-cell! row-table (label/create (k-label-text k) skin))
                                 (table/row! row-table)
-                                (layout/pack! row-table)
+                                (pack! row-table)
                                 row-table))
         add-component-row! (fn [opts]
                              (doto (add-cell! table (component-row-table opts))
@@ -5358,7 +5365,7 @@
                                            (on-delete actor))))))
       (center!))
     (table/row! table)
-    (layout/pack! table)
+    (pack! table)
     table))
 
 (defn editor-application-listener 
@@ -5561,7 +5568,7 @@
                                      (height! c (min (- scroll-pane-height 50)
                                                      (gdl/get-height table))))
                                    (table/row! window)
-                                   (layout/pack! window)
+                                   (pack! window)
                                    (add-cell! (window/title-table window)
                                          (doto (text-button/create "X" @skin)
                                            (gdl/add-listener! (change-listener
@@ -5591,7 +5598,7 @@
                                                                                         (property-editor-window ((:editor/get-property editor) id))))
                                                                           editor)))))))
                           (table/row! window))
-                        (layout/pack! window)
+                        (pack! window)
                         window))
         state (atom nil)]
     {:create!
@@ -5696,7 +5703,7 @@
                                                                                   (reset! tiled-map (generate-tiled-map level-fn db textures))
                                                                                   (fit-to-size! camera @tiled-map))))))
                                       (table/row! window))
-                                    (layout/pack! window)
+                                    (pack! window)
                                     window)))]
     (input/set-input-processor! input stage)
     (fit-to-size! camera @tiled-map)
