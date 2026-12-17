@@ -17,7 +17,6 @@
                                                  find-actor]]
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
-            [gdl.input-keys :as keys]
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.tiled-map :as tiled-map]
@@ -25,22 +24,16 @@
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
             [gdl.static-tiled-map-tile :as static-tiled-map-tile]
-            [gdl.tmx-map-loader :as tmx-map-loader]
             [gdl.circle :as circle]
-            [gdl.frustum :as frustum]
             [gdl.intersector :as intersector]
             [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
-            [gdl.event :as event]
-            [gdl.cell :as cell]
             [gdl.check-box :as check-box]
-            [gdl.horizontal-group :as horizontal-group]
             [gdl.image :as image]
             [gdl.image-button :as image-button]
             [gdl.label :as label]
             [gdl.select-box :as select-box]
-            [gdl.stack :as stack]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.text-field :as text-field]
@@ -51,8 +44,6 @@
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
-            [gdl.raycaster :as raycaster]
-            [gdl.random :as random]
             [gdl.shape-drawer :as shape-drawer]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -63,12 +54,109 @@
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm])
-  (:import (com.badlogic.gdx.audio Sound)
-           (com.badlogic.gdx Graphics)))
+  (:import (clojure RayCaster)
+           (java.util Random)
+           (com.badlogic.gdx Graphics Input$Keys)
+           (com.badlogic.gdx.audio Sound)
+           (com.badlogic.gdx.math Frustum)
+           (com.badlogic.gdx.maps.tiled TmxMapLoader)
+           (com.badlogic.gdx.scenes.scene2d Event)
+           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack)))
+
+(defn bottom!
+  "Adds bottom and clears top for the alignment of the actor within the cell."
+  [^Cell cell]
+  (.bottom cell))
+
+(defn right!
+  "Adds right and clears left for the alignment of the actor within the cell."
+  [^Cell cell]
+  (.right cell))
+
+(defn left!
+  "Adds left and clears right for the alignment of the actor within the cell."
+  [^Cell cell]
+  (.left cell))
+
+(defn center!
+  "Sets the alignment of the actor within the cell to [clojure.com.badlogic.gdx.utils.align/center]. This clears any other alignment."
+  [^Cell cell]
+  (.center cell))
+
+(defn expand!
+  "Sets expandX and expandY to 1."
+  [^Cell cell]
+  (.expand cell))
+
+(defn expand-x!
+  "Sets expandX to 1."
+  [^Cell cell]
+  (.expandX cell))
+
+(defn expand-y!
+  "Sets expandY to 1."
+  [^Cell cell]
+  (.expandY cell))
+
+(defn fill-x!
+  "Sets fillX to 1."
+  [^Cell cell]
+  (.fillX cell))
+
+(defn fill-y!
+  "Sets fillY to 1."
+  [^Cell cell]
+  (.fillY cell))
+
+(defn colspan! [^Cell cell n]
+  (.colspan cell (int n)))
+
+(defn pad!
+  "Sets the padTop, padLeft, padBottom, and padRight to the specified value."
+  [^Cell cell fv]
+  (.pad cell (float fv)))
+
+(defn pad-top! [^Cell cell fv]
+  (.padTop cell (float fv)))
+
+(defn pad-bottom! [^Cell cell fv]
+  (.padBottom cell (float fv)))
+
+(defn width!
+  "Sets the minWidth, prefWidth, and maxWidth to the specified value."
+  [^Cell cell fv]
+  (.width cell (float fv)))
+
+(defn height!
+  "Sets the minHeight, prefHeight, and maxHeight to the specified value."
+  [^Cell cell fv]
+  (.height cell (float fv)))
+
+(def keys-a Input$Keys/A)
+(def keys-d Input$Keys/D)
+(def keys-e Input$Keys/E)
+(def keys-enter Input$Keys/ENTER)
+(def keys-equals Input$Keys/EQUALS)
+(def keys-escape Input$Keys/ESCAPE)
+(def keys-i Input$Keys/I)
+(def keys-left Input$Keys/LEFT)
+(def keys-minus Input$Keys/MINUS)
+(def keys-p Input$Keys/P)
+(def keys-right Input$Keys/RIGHT)
+(def keys-s Input$Keys/S)
+(def keys-space Input$Keys/SPACE)
+(def keys-u Input$Keys/U)
+(def keys-up Input$Keys/UP)
+(def keys-down Input$Keys/DOWN)
+(def keys-w Input$Keys/W)
 
 (defn play!
   [^Sound sound]
   (.play sound))
+
+(defn get-stage
+  [^Event event]
+  (.getStage event))
 
 (defn- set-label-text-actor [label-widget text-fn]
   (gdl/actor
@@ -90,14 +178,14 @@
      (layout/pack! sub-table)
      (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (add-cell! tbl sub-table)
-       (cell/right!)
-       (cell/expand-x!))))
+       (right!)
+       (expand-x!))))
   ([skin tbl text-fn]
    (let [lbl (label/create "" skin)]
      (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (add-cell! tbl lbl)
-       (cell/right!)
-       (cell/expand-x!)))))
+       (right!)
+       (expand-x!)))))
 
 (defn- main-table [skin menus update-labels]
   (let [table (gdl/table)]
@@ -106,7 +194,7 @@
                     (doto (text-button/create label skin)
                       (gdl/add-listener! (change-listener
                                        (fn [event actor]
-                                         (let [stage (event/stage event)]
+                                         (let [stage (get-stage event)]
                                            (add-actor! stage
                                                       (let [window (window/create label skin)]
                                                         (doseq [{:keys [label on-click]} items]
@@ -136,15 +224,15 @@
   [{:keys [menus update-labels skin]}]
   (let [table (gdl/table)]
     (doto (add-cell! table (main-table skin menus update-labels))
-      (cell/expand-x!)
-      (cell/fill-x!)
-      (cell/colspan! 1))
+      (expand-x!)
+      (fill-x!)
+      (colspan! 1))
     (table/row! table)
     (doto (add-cell! table (doto (label/create "" skin)
                         (gdl/set-touchable! :touchable/disabled)))
-      (cell/expand!)
-      (cell/fill-x!)
-      (cell/fill-y!))
+      (expand!)
+      (fill-x!)
+      (fill-y!))
     (table/row! table)
     (doto table
       (layout/pack!)
@@ -717,7 +805,19 @@
          [x y])
        [[l b] [l t] [r b] [r t]]))))
 
-(def raycaster-blocked? raycaster/blocked?)
+(defn raycaster-blocked?
+  [[bool-arr
+    int-width
+    int-height]
+   [start-x start-y]
+   [target-x target-y]]
+  (RayCaster/rayBlocked (double start-x)
+                        (double start-y)
+                        (double target-x)
+                        (double target-y)
+                        int-width
+                        int-height
+                        bool-arr))
 
 (defn- nad-corner? [grid [fromx fromy] [tox toy]]
   (and
@@ -867,8 +967,11 @@
 (defn add-actors! [g actors]
   (run! #(add-actor! g %) actors))
 
+(defn ->Stack []
+  (Stack.))
+
 (defn- inv-window-cell [actors name cell on-click-cell]
-  (doto (stack/create)
+  (doto (->Stack)
     (add-actors! actors)
     (gdl/add-listener! (click-listener/create
                            (fn [event _x _y]
@@ -894,7 +997,7 @@
    {:keys [skin position title pad name visible?]}]
   (let [window (window/create title skin)]
     (doto (add-cell! window cell-table)
-      (cell/pad! pad))
+      (pad! pad))
     (table/row! window)
     (layout/pack! window)
     (gdl/set-name! window name)
@@ -981,6 +1084,9 @@
            (range w))
      convert]))
 
+(defn next-float [random]
+  (Random/.nextFloat random))
+
 (defn get-4-neighbours [[x y]]
   [[(inc x) y]
    [(dec x) y]
@@ -1017,7 +1123,7 @@
         (finished grid
                   (last posi-seq)
                   cell-cnt)
-        (let [current-order (if (< (random/next-float random) turn-ratio)
+        (let [current-order (if (< (next-float random) turn-ratio)
                               (create-order)
                               current-order)
               neighbours (get-4-neighbours (last posi-seq))
@@ -1036,10 +1142,10 @@
   {:wide
    (fn [open-paths random]
      (if (= open-paths 1)
-       (case (int (* 3 (random/next-float random)))
+       (case (int (* 3 (next-float random)))
          0 1
          2)
-       (case (int (* 4 (random/next-float random)))
+       (case (int (* 4 (next-float random)))
          0 1
          1 2
          2 3
@@ -1050,7 +1156,7 @@
    (fn [open-paths random]
      (if (= open-paths 1)
        1
-       (case (int (* 7 (random/next-float random)))
+       (case (int (* 7 (next-float random)))
          0 0
          1 2
          1)))
@@ -1058,13 +1164,13 @@
    ; etwas breiter als 1 aber immernoch zu dünn für m ein game -> turn-ratio verringern besser
    (fn [open-paths random]
      (if (= open-paths 1)
-       (case (int (* 4 (random/next-float random)))
+       (case (int (* 4 (next-float random)))
          0 1
          1 1
          2 1
          3 2
          1)
-       (case (int (* 4 (random/next-float random)))
+       (case (int (* 4 (next-float random)))
          0 0
          1 1
          2 1
@@ -1219,6 +1325,12 @@
         (map-layers/add! (tiled-map/layers tiled-map) layer)))
     tiled-map))
 
+(defn ->Random []
+  (Random.))
+
+(defn load-tmx-map [path]
+  (.load (TmxMapLoader.) path))
+
 (defn create-modules-level
   [{:keys [level/creature-properties
            world/map-size
@@ -1226,7 +1338,7 @@
     :or {map-size 5
          spawn-rate 0.05}}]
   (let [scale [32 20]
-        {:keys [start grid]} (create-caves (random/create) map-size map-size :wide)
+        {:keys [start grid]} (create-caves (->Random) map-size map-size :wide)
         grid (fix-nads grid)
         grid (let [grid (reduce #(assoc-in %1 %2 :transition)
                                 grid
@@ -1250,7 +1362,7 @@
                       (mapv (fn [x] (mapv (fn [y] (xyfn [x y]))
                                           (range h)))
                             (range w)))
-        schema-tiled-map (tmx-map-loader/load (tmx-map-loader/create) "maps/modules.tmx")
+        schema-tiled-map (load-tmx-map "maps/modules.tmx")
         scaled-grid (place-step schema-tiled-map
                                 scale
                                 scaled-grid
@@ -1381,7 +1493,7 @@
                 :cave-size 200
                 :cave-style :wide}
                world-fn-ctx)
-        {:keys [start grid]} (create-caves (random/create) cave-size cave-size cave-style)
+        {:keys [start grid]} (create-caves (->Random) cave-size cave-size cave-style)
         _ (assert (= #{:wall :ground} (set (apply concat grid))))
         grid (fix-nads grid)
         create-tile (let [texture (get textures texture-path)]
@@ -1610,7 +1722,7 @@
         label (label/create "MY LABEL TEXT" skin)
         window (window/create title skin)
         c (add-cell! window label)]
-    (cell/expand! c)
+    (expand! c)
     (table/row! window)
     (layout/pack! window)
     (gdl/set-name! window actor-name)
@@ -2352,7 +2464,7 @@
     font))
 
 (defn create-vampire-level [_]
-  {:tiled-map (tmx-map-loader/load (tmx-map-loader/create) "maps/vampire.tmx")
+  {:tiled-map (load-tmx-map "maps/vampire.tmx")
    :start-position [32 71]})
 
 (defn spawn-positions [tiled-map]
@@ -2429,13 +2541,17 @@
        [:tx/remove-item cell]
        [:tx/set-item cell item-on-cursor]])))
 
+(defn plane-points
+  [^Frustum frustum]
+  (.planePoints frustum))
+
 (defn draw-cell-debug
   [factions-iterations filled-rect! viewport show-cell-entities? show-cell-occupied? show-potential-field-colors? grid]
   (let [camera (gdl/vp-camera viewport)
-        plane-points (mapv (fn [v3]
-                             [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
-                           (frustum/plane-points (gdl/frustum camera)))
-        frustum-points (take 4 plane-points)
+        points (mapv (fn [v3]
+                       [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
+                     (plane-points (gdl/frustum camera)))
+        frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
         right-x  (apply max (map first  frustum-points))
         bottom-y (apply min (map second frustum-points))
@@ -2470,10 +2586,10 @@
 (defn draw-tile-grid
   [draw-line! viewport]
   (let [camera (gdl/vp-camera viewport)
-        plane-points (mapv (fn [v3]
-                             [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
-                           (frustum/plane-points (gdl/frustum camera)))
-        frustum-points (take 4 plane-points)
+        points (mapv (fn [v3]
+                       [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
+                     (plane-points (gdl/frustum camera)))
+        frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
         bottom-y (apply min (map second frustum-points))]
     (draw-fn-grid draw-line!
@@ -3132,16 +3248,19 @@
           (when (timer-stopped? (:timer v))
             (tx-event-txs eid :timer-finished))))
 
+(defn ->HorizontalGroup [& {:keys [space pad]}]
+  (doto (HorizontalGroup.)
+    (.space (float space))
+    (.pad pad)))
+
 (defn create-action-bar []
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) 2)
-    (doto (add-cell! table (doto (horizontal-group/create)
-                              (horizontal-group/space! 2)
-                              (horizontal-group/pad! 2) ; horizontal group pad not 'pad!' from cell
+    (pad! (table/defaults table) 2)
+    (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
                               (gdl/set-name! "moon.ui.action-bar.horizontal-group")
                               (gdl/set-user-object! (gdl/button-group))))
-      (cell/expand!)
-      (cell/bottom!))
+      (expand!)
+      (bottom!))
     (table/row! table)
     (doto table
       (layout/pack!)
@@ -3165,10 +3284,10 @@
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
 (defn- movement-vector []
-  (let [r (when (key-pressed? keys/d) [1  0])
-        l (when (key-pressed? keys/a) [-1 0])
-        u (when (key-pressed? keys/w) [0  1])
-        d (when (key-pressed? keys/s) [0 -1])]
+  (let [r (when (key-pressed? keys-d) [1  0])
+        l (when (key-pressed? keys-a) [-1 0])
+        u (when (key-pressed? keys-w) [0  1])
+        d (when (key-pressed? keys-s) [0 -1])]
     (when (or r l u d)
       (let [v (v2-normalise (reduce #(mapv + %1 %2) [0 0] (remove nil? [r l u d])))]
         (when (pos? (v2-length v))
@@ -3887,13 +4006,13 @@
                          :player-idle true
                          :player-dead true})
 
-(def controls {:zoom-in keys/minus
-               :zoom-out keys/equals
-               :unpause-once keys/p
-               :unpause-continously keys/space
-               :close-windows-key keys/escape
-               :toggle-inventory keys/i
-               :toggle-entity-info keys/e})
+(def controls {:zoom-in keys-minus
+               :zoom-out keys-equals
+               :unpause-once keys-p
+               :unpause-continously keys-space
+               :close-windows-key keys-escape
+               :toggle-inventory keys-i
+               :toggle-entity-info keys-e})
 
 (def controls-info (str/join "\n"
                              ["[W][A][S][D] - Move"
@@ -4821,7 +4940,7 @@
                    (sort-by sort-by-fn)
                    (partition-all columns))]
       (for [property row]
-        (let [stack (stack/create)
+        (let [stack (->Stack)
               texture-region (get-texture-region (or (:entity/image property)
                                                      (first (:animation/frames (:entity/animation property)))))]
           (run! #(add-actor! stack %)
@@ -4867,7 +4986,7 @@
 (defn create-animation-widget 
   [{:keys [pad columns]}]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) pad)
+    (pad! (table/defaults table) pad)
     (doseq [actor columns]
       (add-cell! table actor))
     (table/row! table)
@@ -4926,7 +5045,7 @@
 
 (defn- list-sounds-table [pad rows]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) pad)
+    (pad! (table/defaults table) pad)
     (doseq [columns rows]
       (doseq [actor columns]
         (add-cell! table actor))
@@ -4936,7 +5055,7 @@
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) 5)
+    (pad! (table/defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (text-button/create "play!" skin)
                 (gdl/add-listener! (change-listener
@@ -4962,8 +5081,8 @@
                                     (play-sound-button sound-name)]))
                     window (window/create "Choose" skin)]
                 (doto (add-cell! window (gdl/scroll-pane list-table skin))
-                  (cell/width! (+ (gdl/get-width list-table) 50))
-                  (cell/height! (min (- (gdl/world-height stage-viewport) 50)
+                  (width! (+ (gdl/get-width list-table) 50))
+                  (height! (min (- (gdl/world-height stage-viewport) 50)
                                 (gdl/get-height list-table))))
                 (table/row! window)
                 (layout/pack! window)
@@ -5000,7 +5119,7 @@
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) 5)
+    (pad! (table/defaults table) 5)
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
                                 (clear-children! table)
@@ -5048,7 +5167,7 @@
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) 5)
+    (pad! (table/defaults table) 5)
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
                                 (clear-children! table)
@@ -5093,17 +5212,17 @@
 
 (defn- add-horiz-sep! [table colspan]
   (doto (add-cell! table nil)
-    (cell/pad-top! 2)
-    (cell/pad-bottom! 2)
-    (cell/colspan! colspan)
-    (cell/fill-x!)
-    (cell/expand-x!))
+    (pad-top! 2)
+    (pad-bottom! 2)
+    (colspan! colspan)
+    (fill-x!)
+    (expand-x!))
   (table/row! table))
 
 (defn- add-component-window 
   [skin columns]
   (let [window (window/create "Choose" skin)]
-    (cell/pad! (table/defaults window) 5)
+    (pad! (table/defaults window) 5)
     (add-cell! (window/title-table window)
           (doto (text-button/create "X" skin)
             (gdl/add-listener! (change-listener
@@ -5140,7 +5259,7 @@
                               [{:keys [display-remove-component-button?
                                        k]}]
                               (let [row-table (gdl/table)]
-                                (cell/pad! (table/defaults table) 2)
+                                (pad! (table/defaults table) 2)
                                 (doto (add-cell! row-table (when display-remove-component-button?
                                                         (doto (text-button/create "-" skin)
                                                           (gdl/add-listener! (change-listener
@@ -5151,21 +5270,21 @@
                                                                                                      (children table))))
                                                                              (rebuild-editor-window!)))))
                                                         (label/create "." skin)))
-                                  (cell/left!))
+                                  (left!))
                                 (add-cell! row-table (label/create (k-label-text k) skin))
                                 (table/row! row-table)
                                 (layout/pack! row-table)
                                 row-table))
         add-component-row! (fn [opts]
                              (doto (add-cell! table (component-row-table opts))
-                               (cell/right!))
+                               (right!))
                              (doto (add-cell! table nil)
-                               (cell/pad-top! 2)
-                               (cell/pad-bottom! 2)
-                               (cell/fill-y!)
-                               (cell/expand-y!))
+                               (pad-top! 2)
+                               (pad-bottom! 2)
+                               (fill-y!)
+                               (expand-y!))
                              (doto (add-cell! table (:editor-widget opts))
-                               (cell/left!))
+                               (left!))
                              (table/row! table))
         open-add-component-window! (fn []
                                      ((:editor/add-actor! editor)
@@ -5181,13 +5300,13 @@
                                                             (rebuild-editor-window!))})]
                                         (add-component-window skin columns))))
         colspan 3]
-    (cell/pad! (table/defaults table) 5)
+    (pad! (table/defaults table) 5)
     (when opt?
       (doto (add-cell! table (doto (text-button/create "Add component" skin)
                           (gdl/add-listener! (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
-        (cell/colspan! colspan))
+        (colspan! colspan))
       (table/row! table)
       (add-horiz-sep! table colspan))
     (doseq [[i k] (map-indexed vector ks-sorted)]
@@ -5200,20 +5319,20 @@
 
 (defn- property-editor-table [widget on-save on-delete skin]
   (let [table (gdl/table)]
-    (cell/pad! (table/defaults table) 5)
+    (pad! (table/defaults table) 5)
     (doto (add-cell! table widget)
-      (cell/colspan! 2))
+      (colspan! 2))
     (table/row! table)
     (doto (add-cell! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-save actor))))))
-      (cell/center!))
+      (center!))
     (doto (add-cell! table (doto (text-button/create "Delete" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-delete actor))))))
-      (cell/center!))
+      (center!))
     (table/row! table)
     (layout/pack! table)
     table))
@@ -5412,10 +5531,10 @@
                                                        new-db))))
                                        table (property-editor-table widget on-save on-delete @skin)
                                        window (window/create "[SKY]Property[]" @skin)]
-                                   (cell/pad! (table/defaults window) 5)
+                                   (pad! (table/defaults window) 5)
                                    (let [c (add-cell! window (gdl/scroll-pane table @skin))]
-                                     (cell/width! c (+ (gdl/get-width table) 50))
-                                     (cell/height! c (min (- scroll-pane-height 50)
+                                     (width! c (+ (gdl/get-width table) 50))
+                                     (height! c (min (- scroll-pane-height 50)
                                                      (gdl/get-height table))))
                                    (table/row! window)
                                    (layout/pack! window)
@@ -5428,7 +5547,7 @@
                                    (add-actor! window (gdl/actor
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (input/key-just-pressed? (gdl/input) keys/enter)
+                                                                 (when (input/key-just-pressed? (gdl/input) keys-enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -5572,25 +5691,25 @@
                                  (constantly (float-bits white))
                                  world-unit-scale)
                 (gdl/end batch)
-                (doseq [[k f] {keys/minus (fn []
+                (doseq [[k f] {keys-minus (fn []
                                             (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
                                             (gdl/update! camera))
-                               keys/equals (fn []
+                               keys-equals (fn []
                                              (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
                                              (gdl/update! camera))
-                               keys/left (fn []
+                               keys-left (fn []
                                            (let [pos (gdl/position camera)]
                                              (vector3/set-x! pos (- (vector3/x pos) 1))
                                              (gdl/update! camera)))
-                               keys/right (fn []
+                               keys-right (fn []
                                             (let [pos (gdl/position camera)]
                                               (vector3/set-x! pos (+ (vector3/x pos) 1))
                                               (gdl/update! camera)))
-                               keys/up (fn []
+                               keys-up (fn []
                                          (let [pos (gdl/position camera)]
                                            (vector3/set-y! pos (+ (vector3/y pos) 1))
                                            (gdl/update! camera)))
-                               keys/down (fn []
+                               keys-down (fn []
                                            (let [pos (gdl/position camera)]
                                              (vector3/set-y! pos (- (vector3/y pos) 1))
                                              (gdl/update! camera)))}]
