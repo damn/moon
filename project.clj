@@ -24,7 +24,7 @@
                    ]
   :aliases {
             "game"      ["run" "-m" "loop" "((requiring-resolve 'game/game!))"]
-            "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.levelgen/-main))"]
+            "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'game/levelgen!))"]
             "editor"    ["run" "-m" "loop" "((requiring-resolve 'game/editor!))"]
             "draw-text" ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.draw-text/-main))"]
             }
