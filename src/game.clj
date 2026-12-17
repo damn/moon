@@ -4,6 +4,7 @@
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [act!
+                                                 stage-draw!
                                                  get-viewport
                                                  get-root
                                                  stage-hit
@@ -32,7 +33,6 @@
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
             [gdl.event :as event]
-            [gdl.stage :as stage]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]
@@ -4233,7 +4233,7 @@
 
 (def stage-act! #(act! *stage*))
 
-(def stage-draw! #(stage/draw! *stage*))
+(def stage-draw! #(stage-draw! *stage*))
 
 (def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
 

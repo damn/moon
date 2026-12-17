@@ -12,8 +12,7 @@
            (com.badlogic.gdx.utils.viewport FitViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils))
   (:refer-clojure :exclude [name])
-  (:require [gdl.stage :as stage]
-            [gdl.table :as table]
+  (:require [gdl.table :as table]
             [gdl.vector2 :as vector2]))
 
 (defn ->Color
@@ -310,13 +309,13 @@
 (defn act! [stage]
   (Stage/.act stage))
 
+(defn stage-draw! [stage]
+  (Stage/.draw stage))
+
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
-    (.addActor stage (actor-coerce actor)))
-  stage/Stage
-  (draw! [stage]
-    (.draw stage)))
+    (.addActor stage (actor-coerce actor))))
 
 (defn table []
   (Table.))

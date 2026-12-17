@@ -13,6 +13,7 @@
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [act!
                                                  get-root
+                                                 stage-draw!
                                                  get-viewport
                                                  change-listener
                                                  add-actor!
@@ -37,7 +38,6 @@
             [gdl.vector2 :as vector2]
             [gdl.vector3 :as vector3]
             [gdl.event :as event]
-            [gdl.stage :as stage]
             [gdl.cell :as cell]
             [gdl.check-box :as check-box]
             [gdl.horizontal-group :as horizontal-group]
@@ -819,7 +819,7 @@
                         :render! (fn []
                                    (gdl/clear! 0 0 0 0)
                                    (act! @editor-stage)
-                                   (stage/draw! @editor-stage))
+                                   (stage-draw! @editor-stage))
                         :resize! (fn [width height]
                                    (gdl/vp-update! (get-viewport @editor-stage) width height true))
                         })))

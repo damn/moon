@@ -6,7 +6,6 @@
             [gdl.label :as label]
             [gdl.layout :as layout]
             [gdl.image :as image]
-            [gdl.stage :as stage]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.window :as window]))
