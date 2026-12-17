@@ -1,6 +1,5 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.graphics :as graphics]
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [white
                                                  add-cell!
@@ -64,7 +63,8 @@
             [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
-            [reduce-fsm :as fsm]))
+            [reduce-fsm :as fsm])
+  (:import (com.badlogic.gdx Graphics)))
 
 (defn- set-label-text-actor [label-widget text-fn]
   (gdl/actor
@@ -146,8 +146,9 @@
       (layout/pack!)
       (table/set-fill-parent! true))))
 
-(defn frames-per-second [] 
-  (graphics/frames-per-second (gdl/graphics)))
+(defn frames-per-second
+  [^Graphics graphics]
+  (.getFramesPerSecond graphics))
 
 (defn internal [path]
   (gdl/internal (gdl/files) path))
@@ -155,8 +156,9 @@
 (defn new-sound [file-handle]
   (gdl/new-sound (gdl/audio) file-handle))
 
-(defn new-cursor [pixmap hotspot-x hotspot-y]
-  (graphics/new-cursor (gdl/graphics) pixmap hotspot-x hotspot-y))
+(defn new-cursor
+  [^Graphics graphics pixmap hotspot-x hotspot-y]
+  (.newCursor graphics pixmap hotspot-x hotspot-y))
 
 (defn set-input-processor! [processor]
   (input/set-input-processor! (gdl/input) processor))
@@ -168,11 +170,12 @@
   [(input/x (gdl/input))
    (input/y (gdl/input))])
 
-(defn set-cursor! [cursor]
-  (graphics/set-cursor! (gdl/graphics) cursor))
+(defn set-cursor!
+  [^Graphics graphics cursor]
+  (.setCursor graphics cursor))
 
-(defn get-delta-time []
-  (graphics/delta-time (gdl/graphics)))
+(defn get-delta-time [graphics]
+  (Graphics/.getDeltaTime graphics))
 
 (def key-pressed? #(input/key-pressed? (gdl/input) %))
 (def key-just-pressed? #(input/key-just-pressed? (gdl/input) %))
@@ -3629,7 +3632,8 @@
     :update-fn timer-info
     :icon "images/clock.png"}
    {:label "FPS"
-    :update-fn frames-per-second
+    :update-fn (fn [] 
+                 (frames-per-second (gdl/graphics)))
     :icon "images/fps.png"}
    {:label "Mouseover-entity id"
     :update-fn (fn []
@@ -4584,7 +4588,7 @@
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
                                  (let [pixmap (gdl/pixmap (internal path))
-                                       cursor (new-cursor pixmap hotspot-x hotspot-y)]
+                                       cursor (new-cursor (gdl/graphics) pixmap hotspot-x hotspot-y)]
                                    (gdl/dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
@@ -4664,7 +4668,7 @@
                                  tx-event-txs
                                  generate-id!*
                                  create-timer*)]
-    (set-cursor! (safe-get *cursors* cursor-key))
+    (set-cursor! (gdl/graphics) (safe-get *cursors* cursor-key))
     (handle-txs! txs))
   (update-paused-state!*)
   (handle-txs! (when-not-paused-updates!* paused?
@@ -4674,14 +4678,14 @@
                                           grid
                                           potential-field-cache
                                           active-entities
-                                          (get-delta-time)
+                                          (get-delta-time (gdl/graphics))
                                           entity-tick-txs))
   (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
   (key-pressed-checks!)
   (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
                              (:toggle-inventory controls) toggle-inventory-visible!
                              (:toggle-entity-info controls) toggle-entity-info!})
-  (update-message-counter! (get-delta-time))
+  (update-message-counter! (get-delta-time (gdl/graphics)))
   (stage-act!)
   (clear-screen!)
   (set-projection-matrix!)
