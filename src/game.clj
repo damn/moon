@@ -43,7 +43,6 @@
             [gdl.click-listener :as click-listener]
             [gdl.layout :as layout]
             [gdl.texture-region-drawable :as texture-region-drawable]
-            [gdl.shape-drawer :as shape-drawer]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -61,7 +60,8 @@
            (com.badlogic.gdx.maps MapProperties)
            (com.badlogic.gdx.maps.tiled TmxMapLoader)
            (com.badlogic.gdx.scenes.scene2d Event)
-           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack)))
+           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack)
+           (space.earlygrey.shapedrawer ShapeDrawer)))
 
 (defn bottom!
   "Adds bottom and clears top for the alignment of the actor within the cell."
@@ -759,39 +759,48 @@
     (math/sqrt (+ (* x-d x-d)
                   (* y-d y-d)))))
 
+(defn default-line-width [shape-drawer]
+  (ShapeDrawer/.getDefaultLineWidth shape-drawer))
+
+(defn set-default-line-width [shape-drawer width]
+  (ShapeDrawer/.setDefaultLineWidth shape-drawer width))
+
 (defmacro with-line-width [shape-drawer width & body]
-  `(let [old-line-width# (shape-drawer/default-line-width ~shape-drawer)]
-     (shape-drawer/set-default-line-width ~shape-drawer (* ~width old-line-width#))
+  `(let [old-line-width# (default-line-width ~shape-drawer)]
+     (set-default-line-width ~shape-drawer (* ~width old-line-width#))
      ~@body
-     (shape-drawer/set-default-line-width ~shape-drawer old-line-width#)))
+     (set-default-line-width ~shape-drawer old-line-width#)))
+
+(defn set-color! [shape-drawer color-float-bits]
+  (ShapeDrawer/.setColor shape-drawer (float color-float-bits)))
 
 (defn filled-rectangle! [shape-drawer x y w h color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/filled-rectangle! shape-drawer x y w h))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.filledRectangle shape-drawer (float x) (float y) (float w) (float h)))
 
 (defn rectangle! [shape-drawer x y w h color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/rectangle! shape-drawer x y w h))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.rectangle shape-drawer x y w h))
 
 (defn line! [shape-drawer [sx sy] [ex ey] color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/line! shape-drawer sx sy ex ey))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.line shape-drawer (float sx) (float sy) (float ex) (float ey)))
 
 (defn circle! [shape-drawer [x y] radius color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/circle! shape-drawer x y radius))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.circle shape-drawer x y radius))
 
 (defn ellipse! [shape-drawer [x y] radius-x radius-y color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/ellipse! shape-drawer x y radius-x radius-y))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.ellipse shape-drawer x y radius-x radius-y))
 
 (defn filled-circle! [shape-drawer [x y] radius color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/filled-circle! shape-drawer x y radius))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.filledCircle shape-drawer (float x) (float y) (float radius)))
 
 (defn sector! [shape-drawer [center-x center-y] radius start-radians radians color-float-bits]
-  (shape-drawer/set-color! shape-drawer color-float-bits)
-  (shape-drawer/sector! shape-drawer center-x center-y radius start-radians radians))
+  (set-color! shape-drawer color-float-bits)
+  (ShapeDrawer/.sector shape-drawer center-x center-y radius start-radians radians))
 
 (defn touched-tiles*
   "x is leftmost point and y bottom most point in the rectangle."
@@ -4716,7 +4725,7 @@
                                               :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
-  (set! *shape-drawer* (shape-drawer/create *batch* (gdl/texture-region *shape-drawer-texture* 1 0 1 1)))
+  (set! *shape-drawer* (ShapeDrawer. *batch* (gdl/texture-region *shape-drawer-texture* 1 0 1 1)))
   (set! *skin* (create-skin! (internal "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
