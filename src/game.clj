@@ -1,6 +1,5 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [white
                                                  add-cell!
                                                  act!
@@ -64,7 +63,12 @@
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm])
-  (:import (com.badlogic.gdx Graphics)))
+  (:import (com.badlogic.gdx.audio Sound)
+           (com.badlogic.gdx Graphics)))
+
+(defn play!
+  [^Sound sound]
+  (.play sound))
 
 (defn- set-label-text-actor [label-widget text-fn]
   (gdl/actor
@@ -4231,7 +4235,7 @@
 (def ^:dynamic *sounds*)
 
 (def play-sound! (fn [sound-name]
-                   (sound/play! (safe-get *sounds* sound-name))))
+                   (play! (safe-get *sounds* sound-name))))
 
 (def ^:dynamic *stage-viewport*)
 
@@ -5277,7 +5281,7 @@
                 (fn [] (keys @sounds))
                 :editor/play-sound!
                 (fn [sound-name] 
-                  (sound/play! (safe-get @sounds sound-name)))
+                  (play! (safe-get @sounds sound-name)))
                 }
         property-k-order-index (zipmap [:property/id
                                         :property/pretty-name
