@@ -25,7 +25,7 @@
   :aliases {
             "game"      ["run" "-m" "loop" "((requiring-resolve 'game/game!))"]
             "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.levelgen/-main))"]
-            "editor"    ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.editor/-main))"]
+            "editor"    ["run" "-m" "loop" "((requiring-resolve 'game/editor!))"]
             "draw-text" ["run" "-m" "loop" "((requiring-resolve 'gdl.demo.draw-text/-main))"]
             }
   :plugins [[lein-hiera "2.0.0"]
