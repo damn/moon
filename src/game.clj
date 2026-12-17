@@ -3149,8 +3149,10 @@
     :s/val-max
     val-max-schema
     ))
+
 (defn malli-schema [schemas k]
   (m/schema (malli-form schemas (get schemas k))))
+
 (defn create-db [schemas properties]
   (assert (or (empty? properties)
               (apply distinct? (map :property/id properties))))
