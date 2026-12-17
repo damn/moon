@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# MacVim from this repo, with the vimrc that loads vendor/vim.
+# First-time setup: ./scripts/install-vim.sh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+APP="$ROOT/vendor/macvim/MacVim.app"
+if [[ ! -x "$APP/Contents/bin/mvim" ]]; then
+  echo "MacVim is not in this repo yet. From the repo root, run:" >&2
+  echo "  ./scripts/install-vim.sh" >&2
+  exit 1
+fi
+exec "$APP/Contents/bin/mvim" -u "$ROOT/vim/vimrc" "$@"

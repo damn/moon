@@ -1,0 +1,60 @@
+" TODO also code commands in VIM ! have to search vimrc also for ns names?
+
+
+" Vim settings for this repo. Loaded by ./mvim.
+" Personal mappings from the Dropbox vimrc are not on this machine.
+set nocompatible
+syntax on
+filetype plugin indent on
+" /pattern highlights every match. :nohlsearch clears it until the next search.
+set hlsearch
+
+let s:root = fnamemodify(resolve(expand('<sfile>:p')), ':h:h')
+let &packpath = s:root . '/vendor/vim'
+" ./mvim starts Vim with -u, which skips the usual package load.
+set loadplugins
+packloadall
+
+function! s:namespace_graph() abort
+  let out = system('cd ' . shellescape(s:root) . ' && ./lein hiera :layout :horizontal')
+  echom trim(out)
+  if v:shell_error
+    echohl ErrorMsg
+    echom 'lein hiera failed'
+    echohl None
+    return
+  endif
+  call system('open ' . shellescape(s:root . '/target/hiera/namespaces.png'))
+endfunction
+
+anoremenu Game.Namespace\ graph :call <SID>namespace_graph()<CR>
+
+" Opens Terminal and runs the game there. osascript returns as soon as the
+" window exists, so MacVim does not wait for the game to exit.
+function! s:start_game() abort
+  let shellcmd = 'cd ' . shellescape(s:root) . ' && ./lein run -m dev-loop ' . shellescape('code/game!') . ' ' . shellescape('game.edn')
+  let out = system(['/usr/bin/osascript', '-e', 'on run argv', '-e', 'tell application "Terminal" to do script (item 1 of argv)', '-e', 'end run', '--', shellcmd])
+  if v:shell_error
+    echohl ErrorMsg
+    echom trim(out)
+    echohl None
+  endif
+endfunction
+
+anoremenu Game.Start\ game :call <SID>start_game()<CR>
+
+colorscheme darkblue
+
+set fullscreen
+
+" when using vimgrep you can Ctr+N or P for moving between the results
+nmap <silent> <C-m> :cn<CR>zv
+nmap <silent> <C-n> :cp<CR>zv
+nmap <F3> :vimgrep/<C-R><C-W>/g src/** resources/**/*.edn test/** project.clj vim/** README.md
+
+" shows the status line which shows the current file name
+set laststatus=2 
+
+let g:clojure_syntax_keywords = {
+			\ 'clojureFunc': ["->Color", "as-color", "colors!", "white", "float-bits", "as-file-handle", "texture", "as-pixmap", "pm-set-color!", "draw-pixel!", "k->pixel-format", "pixmap"]
+			\ }

@@ -4,7 +4,11 @@
 lein game
 lein levelgen
 lein editor
-lein run -m gdl.demo.draw-text
+lein draw-text
+lein hiera :layout :horizontal
+lein test
+lein deps :tree
+lein clean
 ```
 
 # Screenshot

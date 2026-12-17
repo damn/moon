@@ -5,6 +5,7 @@
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [float-bits
                                                  ->Color
+                                                 texture
                                                  change-listener
                                                  add-actor!
                                                  children
@@ -511,7 +512,7 @@
   (into {}
         (for [path (->> (recursively-search (internal folder) extensions)
                         (map #(str/replace-first % folder "")))]
-          [path (gdl/texture (internal path))])))
+          [path (texture (internal path))])))
 
 (defn safe-get [m k]
   (assert (contains? m k) (str "Cannot find key " (pr-str k)))

@@ -16,3 +16,4 @@ pom.xml.asc
 *.swp
 .idea
 moon.iml
+vendor/

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run Leiningen from this repo.
+# First-time setup: ./scripts/install-dev.sh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+LEIN_BIN="$ROOT/vendor/leiningen/bin/lein"
+LEIN_JAR="$ROOT/vendor/leiningen/leiningen-2.12.0-standalone.jar"
+
+if [[ ! -x "$LEIN_BIN" || ! -f "$LEIN_JAR" ]]; then
+  echo "Leiningen is not in this repo yet. From the repo root, run:" >&2
+  echo "  ./scripts/install-dev.sh" >&2
+  exit 1
+fi
+
+# shellcheck source=scripts/use-jdk.sh
+source "$ROOT/scripts/use-jdk.sh"
+
+export LEIN_HOME="$ROOT/vendor/leiningen/home"
+export LEIN_JAR
+exec "$LEIN_BIN" "$@"
