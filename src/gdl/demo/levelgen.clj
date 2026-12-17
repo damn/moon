@@ -130,30 +130,33 @@
                 (gdl/vp-update! (stage/viewport stage) width height true)
                 (gdl/vp-update! viewport width height false))}))
 
+(defn application-config []
+  (let [state (atom nil)]
+    {:create! (fn []
+                (reset! state (create!
+                                {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
+                                                (-> "properties.edn" io/resource slurp edn/read-string)) 
+                                 :world-unit-scale (/ 48)
+                                 :width 1440
+                                 :height 900
+                                 :skin "skin/uiskin.json"
+                                 :textures {:folder "resources/"
+                                            :extensions #{"png" "bmp"}}
+                                 :stage-w 1440
+                                 :stage-h 900})))
+     :dispose! (fn []
+                 ((:dispose! @state))) 
+     :render! (fn []
+                ((:render! @state))) 
+     :resize! (fn [width height]
+                ((:resize! @state) width height))
+     :pause! (fn [])
+     :resume! (fn [])
+     :title "Levelgen"
+     :width 1440
+     :height 900
+     :fps 60}))
+
 (defn -main []
   (gdl/application 
-    (let [state (atom nil)]
-      {:create! (fn []
-                  (reset! state (create!
-                                  {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
-                                                  (-> "properties.edn" io/resource slurp edn/read-string)) 
-                                   :world-unit-scale (/ 48)
-                                   :width 1440
-                                   :height 900
-                                   :skin "skin/uiskin.json"
-                                   :textures {:folder "resources/"
-                                              :extensions #{"png" "bmp"}}
-                                   :stage-w 1440
-                                   :stage-h 900})))
-       :dispose! (fn []
-                   ((:dispose! @state))) 
-       :render! (fn []
-                  ((:render! @state))) 
-       :resize! (fn [width height]
-                  ((:resize! @state) width height))
-       :pause! (fn [])
-       :resume! (fn [])
-       :title "Levelgen"
-       :width 1440
-       :height 900
-       :fps 60})))
+    (application-config)))
