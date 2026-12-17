@@ -3,7 +3,8 @@
             [gdl.dev-menu :as dev-menu]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [float-bits
+            [com.github.damn.gdl :as gdl :refer [get-viewport
+                                                 float-bits
                                                  ->Color
                                                  texture
                                                  change-listener
@@ -757,7 +758,7 @@
   (widget/create
     {:draw!
      (fn [this _batch _parent-alpha]
-       (let [stage-mouse-coords (unproject (stage/viewport (gdl/get-stage this)) (get-input-position))
+       (let [stage-mouse-coords (unproject (get-viewport (gdl/get-stage this)) (get-input-position))
              local (let [v2 (gdl/stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
                      [(vector2/x v2) (vector2/y v2)])]
          (draw-cell-rect! (gdl/get-x this)
@@ -1501,8 +1502,8 @@
     (window/set-modal! window true)
     (gdl/set-name! window "moon.ui.modal-window")
     (gdl/set-position! window
-                  (/ (gdl/world-width (stage/viewport stage)) 2)
-                  (* (gdl/world-height (stage/viewport stage)) (/ 3 4))
+                  (/ (gdl/world-width (get-viewport stage)) 2)
+                  (* (gdl/world-height (get-viewport stage)) (/ 3 4))
                   :align/center)
     (add-actor! stage window)))
 

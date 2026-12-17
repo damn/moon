@@ -11,7 +11,8 @@
             [clj-commons.pretty.repl :as pretty-repl]
             [gdl.graphics :as graphics]
             [gdl.sound :as sound]
-            [com.github.damn.gdl :as gdl :refer [change-listener
+            [com.github.damn.gdl :as gdl :refer [get-viewport
+                                                 change-listener
                                                  add-actor!
                                                  clear-children!
                                                  children
@@ -617,7 +618,7 @@
                 (fn [title]
                   (text-button/create title @skin))
                 :editor/get-viewport
-                #(stage/viewport @editor-stage)
+                #(get-viewport @editor-stage)
                 :editor/add-actor!
                 #(add-actor! @editor-stage %)
                 :editor/sound-names
@@ -726,7 +727,7 @@
                                                          :s/string (create-string-widget schema v @skin)
                                                          :s/val-max (create-val-max-widget schema v @skin)))
                                        widget (create-widget schema property)
-                                       scroll-pane-height (gdl/world-height (stage/viewport @editor-stage))
+                                       scroll-pane-height (gdl/world-height (get-viewport @editor-stage))
                                        property-id (:property/id property)
                                        with-window-close (fn [f]
                                                            (fn [actor]
@@ -818,7 +819,7 @@
                                    (stage/act! @editor-stage)
                                    (stage/draw! @editor-stage))
                         :resize! (fn [width height]
-                                   (gdl/vp-update! (stage/viewport @editor-stage) width height true))
+                                   (gdl/vp-update! (get-viewport @editor-stage) width height true))
                         })))
      :dispose! (fn [] ((:dispose! @state)))
      :render! (fn [] ((:render! @state)))

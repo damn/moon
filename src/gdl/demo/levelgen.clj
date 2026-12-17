@@ -19,7 +19,7 @@
             [gdl.map-layers :as map-layers]
             [gdl.map-properties :as map-properties]
             [gdl.stage :as stage]
-            [com.github.damn.gdl :as gdl :refer [float-bits white change-listener add-actor!]]
+            [com.github.damn.gdl :as gdl :refer [get-viewport float-bits white change-listener add-actor!]]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
             [gdl.vector3 :as vector3]
@@ -126,7 +126,7 @@
                 (stage/act! stage)
                 (stage/draw! stage))
      :resize! (fn [width height]
-                (gdl/vp-update! (stage/viewport stage) width height true)
+                (gdl/vp-update! (get-viewport stage) width height true)
                 (gdl/vp-update! viewport width height false))}))
 
 (defn application-config []

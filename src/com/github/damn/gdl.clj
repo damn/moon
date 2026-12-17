@@ -298,13 +298,14 @@
   (Stage. (as-viewport viewport) 
           (batch-coerce batch)))
 
+(defn get-viewport [stage]
+  (Stage/.getViewport stage))
+
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor)))
   stage/Stage
-  (viewport [stage]
-    (.getViewport stage))
   (root [stage]
     (.getRoot stage))
   (hit [stage x y]
