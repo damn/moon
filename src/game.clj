@@ -26,7 +26,6 @@
             [gdl.intersector :as intersector]
             [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
-            [gdl.vector3 :as vector3]
             [gdl.check-box :as check-box]
             [gdl.image :as image]
             [gdl.image-button :as image-button]
@@ -36,7 +35,6 @@
             [gdl.text-button :as text-button]
             [gdl.text-field :as text-field]
             [gdl.text-tooltip :as text-tooltip]
-            [gdl.widget :as widget]
             [gdl.window :as window]
             [gdl.texture-region-drawable :as texture-region-drawable]
             [clojure.edn :as edn]
@@ -52,11 +50,11 @@
            (java.util Random)
            (com.badlogic.gdx Graphics Input$Keys)
            (com.badlogic.gdx.audio Sound)
-           (com.badlogic.gdx.math Frustum)
+           (com.badlogic.gdx.math Frustum Vector3)
            (com.badlogic.gdx.maps MapProperties)
            (com.badlogic.gdx.maps.tiled TiledMap TmxMapLoader)
            (com.badlogic.gdx.scenes.scene2d Event)
-           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack TooltipManager)
+           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack TooltipManager Widget)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout)
            (space.earlygrey.shapedrawer ShapeDrawer)))
 
@@ -666,17 +664,26 @@
         (recur (dec row)
                (- y layer-tile-height))))))
 
+(defn vec3-x [^Vector3 v]
+  (.x v))
+
+(defn vec3-y [^Vector3 v]
+  (.y v))
+
+(defn vec3-z [^Vector3 v]
+  (.z v))
+
 (defn camera-view-bounds [camera]
   (let [width  (* (gdl/viewport-width camera) (gdl/zoom camera))
         height (* (gdl/viewport-height camera) (gdl/zoom camera))
         up (gdl/up camera)
-        w (+ (* width  (Math/abs (float (vector3/y up))))
-             (* height (Math/abs (float (vector3/x up)))))
-        h (+ (* height (Math/abs (float (vector3/y up))))
-             (* width  (Math/abs (float (vector3/x up)))))
+        w (+ (* width  (Math/abs (float (vec3-y up))))
+             (* height (Math/abs (float (vec3-x up)))))
+        h (+ (* height (Math/abs (float (vec3-y up))))
+             (* width  (Math/abs (float (vec3-x up)))))
         pos (gdl/position camera)]
-    {:x (- (vector3/x pos) (/ w 2))
-     :y (- (vector3/y pos) (/ h 2))
+    {:x (- (vec3-x pos) (/ w 2))
+     :y (- (vec3-y pos) (/ h 2))
      :width w
      :height h}))
 
@@ -971,8 +978,13 @@
     (gdl/unproject! vp v2)
     [(vector2/x v2) (vector2/y v2)]))
 
+(defn ->Widget [{:keys [draw!]}]
+  (proxy [Widget] []
+    (draw [batch parent-alpha]
+      (draw! this batch parent-alpha))))
+
 (defn inventory-window-cell-highlight-widget [cell draw-cell-rect!]
-  (widget/create
+  (->Widget
     {:draw!
      (fn [this _batch _parent-alpha]
        (let [stage-mouse-coords (unproject (get-viewport (gdl/get-stage this)) (get-input-position))
@@ -2590,7 +2602,7 @@
   [factions-iterations filled-rect! viewport show-cell-entities? show-cell-occupied? show-potential-field-colors? grid]
   (let [camera (gdl/vp-camera viewport)
         points (mapv (fn [v3]
-                       [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
+                       [(vec3-x v3) (vec3-y v3) (vec3-z v3)])
                      (plane-points (gdl/frustum camera)))
         frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
@@ -2628,7 +2640,7 @@
   [draw-line! viewport]
   (let [camera (gdl/vp-camera viewport)
         points (mapv (fn [v3]
-                       [(vector3/x v3) (vector3/y v3) (vector3/z v3)])
+                       [(vec3-x v3) (vec3-y v3) (vec3-z v3)])
                      (plane-points (gdl/frustum camera)))
         frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
@@ -3417,10 +3429,19 @@
     (validate-hum (malli-schema schemas k) property))
   (zipmap (map :property/id properties) properties))
 
+(defn set-x! [^Vector3 v x]
+  (set! (.x v) x))
+
+(defn set-y! [^Vector3 v y]
+  (set! (.y v) y))
+
+(defn set-z! [^Vector3 v z]
+  (set! (.z v) z))
+
 (defn update-xy! [camera [x y]]
   (let [pos (gdl/position camera)]
-    (vector3/set-x! pos x)
-    (vector3/set-y! pos y)
+    (set-x! pos x)
+    (set-y! pos y)
     (gdl/update! camera)))
 
 (defn set-camera-position!* [viewport xy]
@@ -4722,7 +4743,7 @@
                                            {:ray-blocked? ray-blocked?*
                                             :explored-tile-corners explored-tile-corners
                                             :light-position (let [pos (gdl/position (gdl/vp-camera *viewport*))]
-                                                              [(vector3/x pos) (vector3/y pos) (vector3/z pos)])
+                                                              [(vec3-x pos) (vec3-y pos) (vec3-z pos)])
                                             :see-all-tiles? false
                                             :explored-tile-color (float-bits 0.5 0.5 0.5 1)
                                             :visible-tile-color (float-bits 1 1 1 1)
@@ -5668,8 +5689,8 @@
         y-diff (max (- (float height) py) (- py (float 0)))
         vp-ratio-w (/ (* x-diff 2) (gdl/viewport-width camera))
         vp-ratio-h (/ (* y-diff 2) (gdl/viewport-height camera))]
-    (vector3/set-x! pos px)
-    (vector3/set-y! pos py)
+    (set-x! pos px)
+    (set-y! pos py)
     (gdl/set-zoom! camera (max vp-ratio-w vp-ratio-h))
     (gdl/update! camera)))
 
@@ -5740,19 +5761,19 @@
                                              (gdl/update! camera))
                                keys-left (fn []
                                            (let [pos (gdl/position camera)]
-                                             (vector3/set-x! pos (- (vector3/x pos) 1))
+                                             (set-x! pos (- (vec3-x pos) 1))
                                              (gdl/update! camera)))
                                keys-right (fn []
                                             (let [pos (gdl/position camera)]
-                                              (vector3/set-x! pos (+ (vector3/x pos) 1))
+                                              (set-x! pos (+ (vec3-x pos) 1))
                                               (gdl/update! camera)))
                                keys-up (fn []
                                          (let [pos (gdl/position camera)]
-                                           (vector3/set-y! pos (+ (vector3/y pos) 1))
+                                           (set-y! pos (+ (vec3-y pos) 1))
                                            (gdl/update! camera)))
                                keys-down (fn []
                                            (let [pos (gdl/position camera)]
-                                             (vector3/set-y! pos (- (vector3/y pos) 1))
+                                             (set-y! pos (- (vec3-y pos) 1))
                                              (gdl/update! camera)))}]
                   (when (input/key-pressed? input k)
                     (f camera)))
