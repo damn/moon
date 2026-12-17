@@ -86,56 +86,53 @@
                                                                                   (fit-to-size! camera @tiled-map))))))
                                       (table/row! window))
                                     (layout/pack! window)
-                                    window)))
-        _ (input/set-input-processor! input stage)
-        _ (fit-to-size! camera @tiled-map)
-        dispose! (fn []
-                   (gdl/dispose! batch)
-                   (gdl/dispose! skin)
-                   (run! gdl/dispose! (vals textures))
-                   (gdl/dispose! @tiled-map))
-        render! (fn []
-                  (gdl/clear! 0 0 0 0) 
-                  (gdl/set-projection-matrix! batch (gdl/combined camera))
-                  (gdl/begin batch)
-                  (draw-tiled-map! @tiled-map
-                                   batch
-                                   (camera-view-bounds camera)
-                                   (constantly (float-bits white))
-                                   world-unit-scale)
-                  (gdl/end batch)
-                  (doseq [[k f] {keys/minus (fn []
-                                              (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
-                                              (gdl/update! camera))
-                                 keys/equals (fn []
-                                               (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
-                                               (gdl/update! camera))
-                                 keys/left (fn []
-                                             (let [pos (gdl/position camera)]
-                                               (vector3/set-x! pos (- (vector3/x pos) 1))
-                                               (gdl/update! camera)))
-                                 keys/right (fn []
-                                              (let [pos (gdl/position camera)]
-                                                (vector3/set-x! pos (+ (vector3/x pos) 1))
-                                                (gdl/update! camera)))
-                                 keys/up (fn []
+                                    window)))]
+    (input/set-input-processor! input stage)
+    (fit-to-size! camera @tiled-map)
+    {:dispose! (fn []
+                 (gdl/dispose! batch)
+                 (gdl/dispose! skin)
+                 (run! gdl/dispose! (vals textures))
+                 (gdl/dispose! @tiled-map))
+     :render! (fn []
+                (gdl/clear! 0 0 0 0) 
+                (gdl/set-projection-matrix! batch (gdl/combined camera))
+                (gdl/begin batch)
+                (draw-tiled-map! @tiled-map
+                                 batch
+                                 (camera-view-bounds camera)
+                                 (constantly (float-bits white))
+                                 world-unit-scale)
+                (gdl/end batch)
+                (doseq [[k f] {keys/minus (fn []
+                                            (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
+                                            (gdl/update! camera))
+                               keys/equals (fn []
+                                             (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
+                                             (gdl/update! camera))
+                               keys/left (fn []
                                            (let [pos (gdl/position camera)]
-                                             (vector3/set-y! pos (+ (vector3/y pos) 1))
+                                             (vector3/set-x! pos (- (vector3/x pos) 1))
                                              (gdl/update! camera)))
-                                 keys/down (fn []
-                                             (let [pos (gdl/position camera)]
-                                               (vector3/set-y! pos (- (vector3/y pos) 1))
-                                               (gdl/update! camera)))}]
-                    (when (input/key-pressed? input k)
-                      (f camera)))
-                  (stage/act! stage)
-                  (stage/draw! stage))
-        resize! (fn [width height]
-                  (gdl/vp-update! (stage/viewport stage) width height true)
-                  (gdl/vp-update! viewport width height false))]
-    {:dispose! dispose!
-     :render! render!
-     :resize! resize!}))
+                               keys/right (fn []
+                                            (let [pos (gdl/position camera)]
+                                              (vector3/set-x! pos (+ (vector3/x pos) 1))
+                                              (gdl/update! camera)))
+                               keys/up (fn []
+                                         (let [pos (gdl/position camera)]
+                                           (vector3/set-y! pos (+ (vector3/y pos) 1))
+                                           (gdl/update! camera)))
+                               keys/down (fn []
+                                           (let [pos (gdl/position camera)]
+                                             (vector3/set-y! pos (- (vector3/y pos) 1))
+                                             (gdl/update! camera)))}]
+                  (when (input/key-pressed? input k)
+                    (f camera)))
+                (stage/act! stage)
+                (stage/draw! stage))
+     :resize! (fn [width height]
+                (gdl/vp-update! (stage/viewport stage) width height true)
+                (gdl/vp-update! viewport width height false))}))
 
 (defn- app-config []
   (let [state (atom nil)]
