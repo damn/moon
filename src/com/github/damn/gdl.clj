@@ -304,13 +304,14 @@
 (defn get-viewport [stage] (Stage/.getViewport stage))
 (defn get-root [stage] (Stage/.getRoot stage))
 
+(defn stage-hit [stage x y]
+  (Stage/.hit stage (float x) (float y) true))
+
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor)))
   stage/Stage
-  (hit [stage x y]
-    (.hit stage (float x) (float y) true))
   (act! [stage]
     (.act stage))
   (draw! [stage]

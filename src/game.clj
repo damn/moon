@@ -5,6 +5,7 @@
             [gdl.sound :as sound]
             [com.github.damn.gdl :as gdl :refer [get-viewport
                                                  get-root
+                                                 stage-hit
                                                  float-bits
                                                  ->Color
                                                  texture
@@ -4271,7 +4272,7 @@
 (def toggle-entity-info! #(toggle-entity-info!* *stage*))
 
 (def get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
-                                    (stage/hit *stage* x y)))
+                                    (stage-hit *stage* x y)))
 
 (def mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
                              (mouseover-actor-info* actor)
