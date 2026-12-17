@@ -18,7 +18,6 @@
             [gdl.input :as input]
             [gdl.input-buttons :as buttons]
             [gdl.map-layers :as map-layers]
-            [gdl.tiled-map :as tiled-map]
             [gdl.tiled-map-tile :as tiled-map-tile]
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
@@ -55,7 +54,7 @@
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.math Frustum)
            (com.badlogic.gdx.maps MapProperties)
-           (com.badlogic.gdx.maps.tiled TmxMapLoader)
+           (com.badlogic.gdx.maps.tiled TiledMap TmxMapLoader)
            (com.badlogic.gdx.scenes.scene2d Event)
            (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack TooltipManager)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout)
@@ -473,6 +472,10 @@
   [^MapProperties map-properties k]
   (.get map-properties k))
 
+(defn get-properties
+  [^TiledMap tiled-map]
+  (.getProperties tiled-map))
+
 (defn tile-movement-property
   [tiled-map layer [x y]]
   (let [position [x y]]
@@ -481,13 +484,17 @@
         (assert value
                 (str "Value for :movement at position "
                      position " / mapeditor inverted position: " [(position 0)
-                                                                 (- (dec (pget (tiled-map/properties tiled-map) "height"))
+                                                                 (- (dec (pget (get-properties tiled-map) "height"))
                                                                     (position 1))]
                      " and layer " (tiled-map-tile-layer/name layer) " is undefined."))
         value))))
 
+(defn get-layers
+  [^TiledMap tiled-map]
+  (.getLayers tiled-map))
+
 (defn movement-property-layers [tiled-map]
-  (->> (tiled-map/layers tiled-map)
+  (->> (get-layers tiled-map)
        reverse
        (filter #(pget (tiled-map-tile-layer/properties %) "movement-properties"))))
 
@@ -538,7 +545,7 @@
 
 (defn add-creatures-layer! [tiled-map spawn-positions]
   (let [creature-tile (memoize create-static-tiled-map-tile)
-        props (tiled-map/properties tiled-map)
+        props (get-properties tiled-map)
         layer (tiled-map-tile-layer (pget props "width")
                                     (pget props "height")
                                     (pget props "tilewidth")
@@ -549,7 +556,7 @@
                            [position (creature-tile creature-property)])
             :when tile]
       (set-cell! layer x y tile))
-    (map-layers/add! (tiled-map/layers tiled-map) layer)))
+    (map-layers/add! (get-layers tiled-map) layer)))
 
 (defn- draw-tile!
   [x
@@ -675,7 +682,7 @@
 
 (defn draw-tiled-map!
   [tiled-map batch view-bounds color-setter world-unit-scale]
-  (doseq [layer (filter tiled-map-tile-layer/visible? (tiled-map/layers tiled-map))]
+  (doseq [layer (filter tiled-map-tile-layer/visible? (get-layers tiled-map))]
     (draw-tile-layer! layer
                       batch
                       view-bounds
@@ -1275,7 +1282,7 @@
         number-modules-x 8
         number-modules-y 4
         [modules-width modules-height] modules-scale
-        props (tiled-map/properties modules-tiled-map)
+        props (get-properties modules-tiled-map)
         _ (assert (and (= (pget props "width")
                           (* number-modules-x (+ modules-width module-offset-tiles)))
                        (= (pget props "height")
@@ -1311,12 +1318,12 @@
 (defn- grid->tiled-map
   [schema-tiled-map grid]
   (let [copy-tile (memoize static-tiled-map-tile/copy)]
-    {:properties (merge (let [props (tiled-map/properties schema-tiled-map)]
+    {:properties (merge (let [props (get-properties schema-tiled-map)]
                           (zipmap (get-keys props)
                                   (get-values props)))
                         {"width" (count grid)
                          "height" (count (grid 0))})
-     :layers (for [layer (tiled-map/layers schema-tiled-map)]
+     :layers (for [layer (get-layers schema-tiled-map)]
                {:name (tiled-map-tile-layer/name layer)
                 :visible? (tiled-map-tile-layer/visible? layer)
                 :properties (let [props (tiled-map-tile-layer/properties layer)]
@@ -1331,16 +1338,19 @@
                            (when-let [cell (tiled-map-tile-layer/get-cell layer (local-position 0) (local-position 1))]
                              [position (copy-tile (tiled-map-tile-layer-cell/get-tile cell))])))})}))
 
+(defn ->TiledMap []
+  (TiledMap.))
+
 (defn- create-tiled-map* [schema-tiled-map scaled-grid]
   (let [{:keys [properties layers]} (grid->tiled-map schema-tiled-map scaled-grid)
-        tiled-map (tiled-map/create)]
+        tiled-map (->TiledMap)]
     (doseq [[k v] properties]
       (assert (string? k))
-      (put! (tiled-map/properties tiled-map) k v))
+      (put! (get-properties tiled-map) k v))
     (doseq [{:keys [name visible? properties tiles]} layers]
       (assert (string? name))
       (assert (boolean? visible?))
-      (let [props (tiled-map/properties tiled-map)
+      (let [props (get-properties tiled-map)
             layer (tiled-map-tile-layer (pget props "width")
                                         (pget props "height")
                                         (pget props "tilewidth")
@@ -1353,7 +1363,7 @@
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
-        (map-layers/add! (tiled-map/layers tiled-map) layer)))
+        (map-layers/add! (get-layers tiled-map) layer)))
     tiled-map))
 
 (defn ->Random []
@@ -1484,14 +1494,14 @@
                               y (range (count (grid 0)))
                               :let [position [x y]]]
                           [position (create-tile (position->tile position))])}]
-        tiled-map (tiled-map/create)]
+        tiled-map (->TiledMap)]
     (doseq [[k v] properties]
       (assert (string? k))
-      (put! (tiled-map/properties tiled-map) k v))
+      (put! (get-properties tiled-map) k v))
     (doseq [{:keys [name visible? properties tiles]} layers]
       (assert (string? name))
       (assert (boolean? visible?))
-      (let [props (tiled-map/properties tiled-map)
+      (let [props (get-properties tiled-map)
             layer (tiled-map-tile-layer (pget props "width")
                                         (pget props "height")
                                         (pget props "tilewidth")
@@ -1504,7 +1514,7 @@
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
-        (map-layers/add! (tiled-map/layers tiled-map) layer)))
+        (map-layers/add! (get-layers tiled-map) layer)))
     tiled-map))
 
 (defn create-uf-caves
@@ -2160,7 +2170,7 @@
    :delete-after-stopped? delete-after-stopped?})
 
 (defn- create-grid [tiled-map]
-  (let [props (tiled-map/properties tiled-map)
+  (let [props (get-properties tiled-map)
         w (pget props "width")
         h (pget props "height")
         xyfn (fn [position]
@@ -2501,7 +2511,7 @@
 (defn spawn-positions [tiled-map]
   (let [layer-name "creatures"
         property-key "id"
-        layer (map-layers/get (tiled-map/layers tiled-map) layer-name)]
+        layer (map-layers/get (get-layers tiled-map) layer-name)]
     (for [x (range (tiled-map-tile-layer/width layer))
           y (range (tiled-map-tile-layer/height layer))
           :let [cell (tiled-map-tile-layer/get-cell layer x y)]
@@ -4765,7 +4775,7 @@
                                     :start-position level-start})]
     (reset! tiled-map* tiled-map)
     (reset! entity-ids {})
-    (let [props (tiled-map/properties tiled-map)
+    (let [props (get-properties tiled-map)
           width (pget props "width")
           height (pget props "height")
           g (create-grid tiled-map)]
@@ -5649,8 +5659,8 @@
                       :fps 60})))
 
 (defn fit-to-size! [camera tiled-map]
-  (let [width (pget (tiled-map/properties tiled-map) "width")
-        height (pget (tiled-map/properties tiled-map) "height")
+  (let [width (pget (get-properties tiled-map) "width")
+        height (pget (get-properties tiled-map) "height")
         pos (gdl/position camera)
         px (float (/ width 2))
         py (float (/ height 2))
@@ -5673,7 +5683,7 @@
                                  (all-raw db :properties/creatures)
                                  #(get-texture-region textures %))
                                :textures textures}))]
-    (tiled-map-tile-layer/set-visible! (map-layers/get (tiled-map/layers tiled-map) "creatures") true)
+    (tiled-map-tile-layer/set-visible! (map-layers/get (get-layers tiled-map) "creatures") true)
     tiled-map))
 
 (defn levelgen-create! 
