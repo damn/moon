@@ -1,6 +1,8 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [com.github.damn.gdl :as gdl :refer [white
+            [gdl.input :as input]
+            [com.github.damn.gdl :as gdl :refer [as-color
+                                                 white
                                                  add-cell!
                                                  act!
                                                  stage-draw!
@@ -15,7 +17,6 @@
                                                  children
                                                  clear-children!
                                                  find-actor]]
-            [gdl.input :as input]
             [gdl.tiled-map-tile :as tiled-map-tile]
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
@@ -25,7 +26,6 @@
             [gdl.vector2 :as vector2]
             [gdl.drawable :as drawable]
             [gdl.table :as table]
-            [gdl.text-button :as text-button]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -37,11 +37,12 @@
             [reduce-fsm :as fsm])
   (:import (clojure RayCaster)
            (java.util Random)
-           (com.badlogic.gdx Graphics Input$Keys Input$Buttons)
+           (com.badlogic.gdx Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.math Frustum Vector3)
-           (com.badlogic.gdx.maps MapProperties MapLayer MapLayers StaticTiledMapTile)
+           (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
            (com.badlogic.gdx.maps.tiled TiledMap TmxMapLoader)
+           (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
            (com.badlogic.gdx.scenes.scene2d Event)
            (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Widget Window)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout TextureRegionDrawable)
