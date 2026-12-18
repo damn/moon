@@ -16,27 +16,16 @@
                                                  clear-children!
                                                  find-actor]]
             [gdl.input :as input]
-            [gdl.input-buttons :as buttons]
-            [gdl.map-layers :as map-layers]
             [gdl.tiled-map-tile :as tiled-map-tile]
             [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
-            [gdl.static-tiled-map-tile :as static-tiled-map-tile]
             [gdl.circle :as circle]
             [gdl.intersector :as intersector]
             [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
-            [gdl.check-box :as check-box]
-            [gdl.image :as image]
-            [gdl.image-button :as image-button]
-            [gdl.label :as label]
-            [gdl.select-box :as select-box]
+            [gdl.drawable :as drawable]
             [gdl.table :as table]
             [gdl.text-button :as text-button]
-            [gdl.text-field :as text-field]
-            [gdl.text-tooltip :as text-tooltip]
-            [gdl.window :as window]
-            [gdl.texture-region-drawable :as texture-region-drawable]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -48,15 +37,17 @@
             [reduce-fsm :as fsm])
   (:import (clojure RayCaster)
            (java.util Random)
-           (com.badlogic.gdx Graphics Input$Keys)
+           (com.badlogic.gdx Graphics Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.math Frustum Vector3)
-           (com.badlogic.gdx.maps MapProperties)
+           (com.badlogic.gdx.maps MapProperties MapLayer MapLayers StaticTiledMapTile)
            (com.badlogic.gdx.maps.tiled TiledMap TmxMapLoader)
            (com.badlogic.gdx.scenes.scene2d Event)
-           (com.badlogic.gdx.scenes.scene2d.ui Cell HorizontalGroup Stack TooltipManager Widget)
-           (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout)
+           (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Widget Window)
+           (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout TextureRegionDrawable)
            (space.earlygrey.shapedrawer ShapeDrawer)))
+
+(def buttons-left Input$Buttons/LEFT)
 
 (defn pack!
   [^Layout layout]
@@ -157,20 +148,39 @@
   [^Event event]
   (.getStage event))
 
+(defn set-text!
+  [^Label label ^String text]
+  (.setText label text))
+
 (defn- set-label-text-actor [label-widget text-fn]
   (gdl/actor
     {:act!
      (fn [this _delta]
        (when (gdl/get-stage this)
-         (label/set-text! label-widget (text-fn))))
+         (set-text! label-widget (text-fn))))
      :draw!
      (fn [_this _batch _parent-alpha])}))
 
+(defn ->Label [^String text skin]
+  (Label. text (gdl/as-skin skin)))
+
+(defn create-from-texture
+  [texture]
+  (Image. (gdl/as-texture texture)))
+
+(defn create-from-drawable
+  [drawable]
+  (Image. (drawable/coerce drawable)))
+
+(defn create-from-texture-region
+  [texture-region]
+  (Image. (gdl/as-region texture-region)))
+
 (defn- add-upd-label!
   ([skin tbl text-fn icon]
-   (let [lbl (label/create "" skin)
+   (let [lbl (->Label "" skin)
          sub-table (gdl/table)]
-     (doseq [c [{:actor (image/create-from-texture icon)}
+     (doseq [c [{:actor (create-from-texture icon)}
                 {:actor lbl}]]
        (add-cell! sub-table (:actor c)))
      (table/row! sub-table)
@@ -180,31 +190,40 @@
        (right!)
        (expand-x!))))
   ([skin tbl text-fn]
-   (let [lbl (label/create "" skin)]
+   (let [lbl (->Label "" skin)]
      (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (add-cell! tbl lbl)
        (right!)
        (expand-x!)))))
 
+(defn ->Window [^String title skin]
+  (Window. title (gdl/as-skin skin)))
+
+(defn title-table [^Window window]
+  (.getTitleTable window))
+
+(defn ->TextButton [^String text skin]
+  (TextButton. text (gdl/as-skin skin)))
+
 (defn- main-table [skin menus update-labels]
   (let [table (gdl/table)]
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
-                    (doto (text-button/create label skin)
+                    (doto (->TextButton label skin)
                       (gdl/add-listener! (change-listener
                                        (fn [event actor]
                                          (let [stage (get-stage event)]
                                            (add-actor! stage
-                                                      (let [window (window/create label skin)]
+                                                      (let [window (->Window label skin)]
                                                         (doseq [{:keys [label on-click]} items]
-                                                          (add-cell! window (doto (text-button/create label skin)
+                                                          (add-cell! window (doto (->TextButton label skin)
                                                                          (gdl/add-listener! (change-listener
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
                                                         (table/row! window)
                                                         (pack! window)
-                                                        (add-cell! (window/title-table window)
-                                                              (doto (text-button/create "X" skin)
+                                                        (add-cell! (title-table window)
+                                                              (doto (->TextButton "X" skin)
                                                                 (gdl/add-listener! (change-listener
                                                                                  (fn [_event _actor]
                                                                                    (gdl/remove! window))))))
@@ -227,7 +246,7 @@
       (fill-x!)
       (colspan! 1))
     (table/row! table)
-    (doto (add-cell! table (doto (label/create "" skin)
+    (doto (add-cell! table (doto (->Label "" skin)
                         (gdl/set-touchable! :touchable/disabled)))
       (expand!)
       (fill-x!)
@@ -532,14 +551,25 @@
 (defn put! [^MapProperties map-properties k v]
   (.put map-properties k v))
 
+(defn static-tiled-map-tile
+  [texture-region]
+  (StaticTiledMapTile. (gdl/as-region texture-region)))
+
 (defn create-static-tiled-map-tile
   [{:keys [tile/id
            tile/texture-region]}]
   (assert (and id
                texture-region))
-  (let [tile (static-tiled-map-tile/create texture-region)]
+  (let [tile (static-tiled-map-tile texture-region)]
     (put! (tiled-map-tile/properties tile) "id" id)
     tile))
+
+(defn as-map-layer ^MapLayer [x]
+  x)
+
+(defn add!
+  [^MapLayers map-layers layer]
+  (.add map-layers (as-map-layer layer)))
 
 (defn add-creatures-layer! [tiled-map spawn-positions]
   (let [creature-tile (memoize create-static-tiled-map-tile)
@@ -554,7 +584,7 @@
                            [position (creature-tile creature-property)])
             :when tile]
       (set-cell! layer x y tile))
-    (map-layers/add! (get-layers tiled-map) layer)))
+    (add! (get-layers tiled-map) layer)))
 
 (defn- draw-tile!
   [x
@@ -996,7 +1026,7 @@
                           cell)))}))
 
 (defn inventory-window-cell-image-widget [background-drawable cell-size]
-  (doto (image/create-from-drawable background-drawable)
+  (doto (create-from-drawable background-drawable)
     (gdl/set-name! "image-widget")
     (gdl/set-user-object! {:background-drawable background-drawable
                        :cell-size cell-size})))
@@ -1037,7 +1067,7 @@
 (defn- build-inventory-window
   [cell-table
    {:keys [skin position title pad name visible?]}]
-  (let [window (window/create title skin)]
+  (let [window (->Window title skin)]
     (doto (add-cell! window cell-table)
       (pad! pad))
     (table/row! window)
@@ -1327,9 +1357,13 @@
   [map-properties]
   (MapProperties/.getValues map-properties))
 
+(defn copy-tile
+  [^StaticTiledMapTile tile]
+  (StaticTiledMapTile. tile))
+
 (defn- grid->tiled-map
   [schema-tiled-map grid]
-  (let [copy-tile (memoize static-tiled-map-tile/copy)]
+  (let [copy-tile (memoize copy-tile)]
     {:properties (merge (let [props (get-properties schema-tiled-map)]
                           (zipmap (get-keys props)
                                   (get-values props)))
@@ -1375,7 +1409,7 @@
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
-        (map-layers/add! (get-layers tiled-map) layer)))
+        (add! (get-layers tiled-map) layer)))
     tiled-map))
 
 (defn ->Random []
@@ -1526,7 +1560,7 @@
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
-        (map-layers/add! (get-layers tiled-map) layer)))
+        (add! (get-layers tiled-map) layer)))
     tiled-map))
 
 (defn create-uf-caves
@@ -1558,7 +1592,7 @@
                                                                      (* (sprite-idx 1) tile-size)
                                                                      tile-size
                                                                      tile-size)
-                               tile (static-tiled-map-tile/create texture-region)]
+                               tile (static-tiled-map-tile texture-region)]
                            (put! (tiled-map-tile/properties tile) "movement" movement)
                            tile))))
         _ (assert (= #{:wall :ground} (set (apply concat grid))))
@@ -1672,13 +1706,30 @@
        (filter #(= (gdl/user-object %) cell))
        first))
 
+(defn texture-region-drawable [texture-region]
+  (TextureRegionDrawable. (gdl/as-region texture-region)))
+
+(defn tint!
+  [^TextureRegionDrawable drawable color]
+  (.tint drawable (as-color color)))
+
+(defn set-min-size! [^TextureRegionDrawable drawable width height]
+  (.setMinSize drawable width height))
+
+(defn text-tooltip [^String text skin]
+  (TextTooltip. text (gdl/as-skin skin)))
+
+(defn set-drawable!
+  [^Image image drawable]
+  (.setDrawable image (drawable/coerce drawable)))
+
 (defn set-item!* [inventory-window cell {:keys [texture-region tooltip-text]} skin]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (find-actor cell-widget "image-widget")
         cell-size (:cell-size (gdl/user-object image-widget))]
-    (image/set-drawable! image-widget (doto (texture-region-drawable/create texture-region)
-                                        (texture-region-drawable/set-min-size! cell-size cell-size)))
-    (gdl/add-listener! cell-widget (text-tooltip/create tooltip-text skin))
+    (set-drawable! image-widget (doto (texture-region-drawable texture-region)
+                                        (set-min-size! cell-size cell-size)))
+    (gdl/add-listener! cell-widget (text-tooltip tooltip-text skin))
     nil))
 
 (defn item-info-text [item]
@@ -1690,6 +1741,9 @@
                      (when (seq (:stats/modifiers item))
                        (str "[CYAN]" (mods-format-text (:stats/modifiers item)) "[]"))])))
 
+(defn image-button [drawable]
+  (ImageButton. (drawable/coerce drawable)))
+
 (defn add-skill!
   [action-bar
    {:keys [skill-id
@@ -1699,11 +1753,11 @@
   (let [scale 2
         horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (gdl/user-object horizontal-group)
-        button (doto (image-button/create
-                      (doto (texture-region-drawable/create texture-region)
-                        (texture-region-drawable/set-min-size! (* scale (gdl/region-width texture-region))
+        button (doto (image-button
+                      (doto (texture-region-drawable texture-region)
+                        (set-min-size! (* scale (gdl/region-width texture-region))
                                                                (* scale (gdl/region-height texture-region)))))
-                 (gdl/add-listener! (text-tooltip/create tooltip-text skin))
+                 (gdl/add-listener! (text-tooltip tooltip-text skin))
                  (gdl/set-user-object! skill-id))]
     (add-actor! horizontal-group button)
     (gdl/bg-add! button-group button)
@@ -1721,7 +1775,7 @@
 (defn inventory-window-remove-item!* [inventory-window cell]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (find-actor cell-widget "image-widget")]
-    (image/set-drawable! image-widget (:background-drawable (gdl/user-object image-widget)))
+    (set-drawable! image-widget (:background-drawable (gdl/user-object image-widget)))
     ; !! TODO FIXME FIXME FIXME !!!
     ;(.removeListener actor (.getListeners actor))
     ; ... first find the listener
@@ -1742,21 +1796,24 @@
       (find-actor "moon.ui.windows.entity-info")
       toggle-visible!))
 
+(defn set-modal! [^Window window modal?]
+  (.setModal window modal?))
+
 (defn show-modal!* [skin stage {:keys [title text button-text on-click]}]
   (assert (not (find-actor (get-root stage) "moon.ui.modal-window")))
   (let [^String title title
         ^String text text
-        window (window/create title skin)]
-    (add-cell! window (label/create text skin))
+        window (->Window title skin)]
+    (add-cell! window (->Label text skin))
     (table/row! window)
-    (add-cell! window (doto (text-button/create button-text skin)
+    (add-cell! window (doto (->TextButton button-text skin)
                    (gdl/add-listener! (change-listener
                                     (fn [_event _actor]
                                       (gdl/remove! (find-actor (get-root stage) "moon.ui.modal-window"))
                                       (on-click))))))
     (table/row! window)
     (pack! window)
-    (window/set-modal! window true)
+    (set-modal! window true)
     (gdl/set-name! window "moon.ui.modal-window")
     (gdl/set-position! window
                   (/ (gdl/world-width (get-viewport stage)) 2)
@@ -1772,8 +1829,8 @@
            set-label-text!
            skin]}]
   (let [skin skin
-        label (label/create "MY LABEL TEXT" skin)
-        window (window/create title skin)
+        label (->Label "MY LABEL TEXT" skin)
+        window (->Window title skin)
         c (add-cell! window label)]
     (expand! c)
     (table/row! window)
@@ -1786,7 +1843,7 @@
                                {:act!
                                 (fn [this _delta]
                                   (when (gdl/get-stage this)
-                                    (label/set-text! label (set-label-text!)))
+                                    (set-text! label (set-label-text!)))
                                   (pack! window))
                                 :draw!
                                 (fn [_this _batch _parent-alpha])}))
@@ -2215,6 +2272,15 @@
       (when-let [parent (gdl/parent actor)]
         (gdl/button? parent))))
 
+(defn label? [x]
+  (instance? Label x))
+
+(defn title-label [^Window window]
+  (.getTitleLabel window))
+
+(defn window? [x]
+  (instance? Window x))
+
 (defn mouseover-actor-info* [actor]
   (let [inventory-slot (and (gdl/parent actor)
                             (= "inventory-cell" (gdl/name (gdl/parent actor)))
@@ -2223,11 +2289,11 @@
       inventory-slot
       [:mouseover-actor/inventory-cell inventory-slot]
 
-      (when (label/label? actor)
+      (when (label? actor)
         (when-let [p (gdl/parent actor)]
           (when-let [p (gdl/parent p)]
-            (and (window/window? p)
-                 (= (window/title-label p) actor)))))
+            (and (window? p)
+                 (= (title-label p) actor)))))
       [:mouseover-actor/window-title-bar]
 
       (button? actor)
@@ -2520,10 +2586,14 @@
   {:tiled-map (load-tmx-map "maps/vampire.tmx")
    :start-position [32 71]})
 
+(defn get-layer
+  [^MapLayers map-layers ^String layer-name]
+  (.get map-layers layer-name))
+
 (defn spawn-positions [tiled-map]
   (let [layer-name "creatures"
         property-key "id"
-        layer (map-layers/get (get-layers tiled-map) layer-name)]
+        layer (get-layer (get-layers tiled-map) layer-name)]
     (for [x (range (tiled-map-tile-layer/width layer))
           y (range (tiled-map-tile-layer/height layer))
           :let [cell (tiled-map-tile-layer/get-cell layer x y)]
@@ -3704,7 +3774,7 @@
     :player-idle
     (if-let [move-v (movement-vector)]
       (tx-event-txs player-eid :movement-input move-v)
-      (when (button-just-pressed? buttons/left)
+      (when (button-just-pressed? buttons-left)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
@@ -4653,9 +4723,9 @@
 (def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
 
 (def slot->drawable (fn [slot]
-                      (doto (texture-region-drawable/create (slot->texture-region* slot))
-                        (texture-region-drawable/set-min-size! inventory-cell-size inventory-cell-size)
-                        (texture-region-drawable/tint (->Color 1 1 1 0.4)))))
+                      (doto (texture-region-drawable (slot->texture-region* slot))
+                        (set-min-size! inventory-cell-size inventory-cell-size)
+                        (tint! (->Color 1 1 1 0.4)))))
 
 (def draw-cell-rect! (fn [x y mouseover? cell]
                        (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (float-bits 0.5 0.5 0.5 1))
@@ -5006,9 +5076,9 @@
               texture-region (get-texture-region (or (:entity/image property)
                                                      (first (:animation/frames (:entity/animation property)))))]
           (run! #(add-actor! stack %)
-                [(doto (image-button/create
-                         (doto (texture-region-drawable/create texture-region)
-                           (texture-region-drawable/set-min-size! (* image-scale (gdl/region-width texture-region))
+                [(doto (image-button
+                         (doto (texture-region-drawable texture-region)
+                           (set-min-size! (* image-scale (gdl/region-width texture-region))
                                                                   (* image-scale (gdl/region-height texture-region)))))
                    (gdl/add-listener! (change-listener
                                           (fn [event actor]
@@ -5028,18 +5098,18 @@
         (add-cell! window actor))
       (table/row! window))
     (pack! window)
-    (add-cell! (window/title-table window)
+    (add-cell! (title-table window)
           (doto (new-text-button "X")
             (gdl/add-listener! (change-listener
                              (fn [_event _actor]
                                (gdl/remove! window))))))
-    (window/set-modal! window true)
+    (set-modal! window true)
     window))
 
 (defn scaled-image-button [texture-region scale]
-  (image-button/create
-   (doto (texture-region-drawable/create texture-region)
-     (texture-region-drawable/set-min-size! (* scale (gdl/region-width texture-region))
+  (image-button
+   (doto (texture-region-drawable texture-region)
+     (set-min-size! (* scale (gdl/region-width texture-region))
                                             (* scale (gdl/region-height texture-region))))))
 
 (defn create-image-widget [image get-texture-region]
@@ -5055,12 +5125,15 @@
     (pack! table)
     table))
 
+(defn checked? [^CheckBox check-box]
+  (.isChecked check-box))
+
 (defn- boolean-widget-value [widget]
-  (check-box/checked? widget))
+  (checked? widget))
 
 (defn- create-boolean-widget [checked? skin]
-  (doto (check-box/create "" skin)
-    (check-box/set-checked! checked?)))
+  (doto (CheckBox. "" (gdl/as-skin skin))
+    (.setChecked checked?)))
 
 (defn- default-widget-value [widget]
   ((gdl/user-object widget) 1))
@@ -5071,39 +5144,49 @@
     s))
 
 (defn- create-default-widget [v skin]
-  (label/create (truncate (binding [*print-level* nil]
+  (->Label (truncate (binding [*print-level* nil]
                             (pr-str v))
                           60)
                 skin))
 
+(defn get-selected [^SelectBox select-box]
+  (.getSelected select-box))
+
 (defn- enum-widget-value [widget]
-  (edn/read-string (select-box/selected widget)))
+  (edn/read-string (get-selected widget)))
 
 (defn- create-enum-widget [schema v skin]
-  (doto (select-box/create skin)
-    (select-box/set-items! (into-array (map pr-str (rest schema))))
-    (select-box/set-selected! (pr-str v))))
+  (doto (SelectBox. (gdl/as-skin skin))
+    (.setItems ^"[Ljava.lang.Object;" (into-array (map pr-str (rest schema))))
+    (.setSelected (pr-str v))))
+
+(defn get-text
+  [^TextField text-field]
+  (.getText text-field))
 
 (defn- number-widget-value [widget]
-  (edn/read-string (text-field/text widget)))
+  (edn/read-string (get-text widget)))
+
+(defn ->TextField [^String text skin]
+  (TextField. text (gdl/as-skin skin)))
 
 (defn- create-number-widget [schema v skin]
-  (doto (text-field/create (pr-str v) skin)
-    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
+  (doto (->TextField (pr-str v) skin)
+    (gdl/add-listener! (text-tooltip (str schema) skin))))
 
 (defn- string-widget-value [widget]
-  (text-field/text widget))
+  (get-text widget))
 
 (defn- create-string-widget [schema v skin]
-  (doto (text-field/create (str v) skin)
-    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
+  (doto (->TextField (str v) skin)
+    (gdl/add-listener! (text-tooltip (str schema) skin))))
 
 (defn- val-max-widget-value [widget]
-  (edn/read-string (text-field/text widget)))
+  (edn/read-string (get-text widget)))
 
 (defn- create-val-max-widget [schema v skin]
-  (doto (text-field/create (pr-str v) skin)
-    (gdl/add-listener! (text-tooltip/create (str schema) skin))))
+  (doto (->TextField (pr-str v) skin)
+    (gdl/add-listener! (text-tooltip (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
   (let [table (gdl/table)]
@@ -5119,20 +5202,20 @@
   (let [table (gdl/table)]
     (pad! (table/defaults table) 5)
     (letfn [(play-sound-button [sound-name]
-              (doto (text-button/create "play!" skin)
+              (doto (->TextButton "play!" skin)
                 (gdl/add-listener! (change-listener
                                  (fn [event _actor]
                                    (play-sound! sound-name))))))
             (choose-sound-button [sound-name]
-              (doto (text-button/create sound-name skin)
+              (doto (->TextButton sound-name skin)
                 (gdl/add-listener! (change-listener
                                  (fn [event actor]
                                    (clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
                                      (add-cell! table (:actor cell)))
                                    (table/row! table)
-                                   (gdl/remove! (gdl/first-ascendant actor window/class))
-                                   (pack! (gdl/first-ascendant table window/class))
+                                   (gdl/remove! (gdl/first-ascendant actor Window))
+                                   (pack! (gdl/first-ascendant table Window))
                                    (let [[k _] (gdl/user-object table)]
                                      (gdl/set-user-object! table [k sound-name])))))))
             (choose-sound-window []
@@ -5141,22 +5224,22 @@
                                  (for [sound-name sound-names]
                                    [(choose-sound-button sound-name)
                                     (play-sound-button sound-name)]))
-                    window (window/create "Choose" skin)]
+                    window (->Window "Choose" skin)]
                 (doto (add-cell! window (gdl/scroll-pane list-table skin))
                   (width! (+ (gdl/get-width list-table) 50))
                   (height! (min (- (gdl/world-height stage-viewport) 50)
                                 (gdl/get-height list-table))))
                 (table/row! window)
                 (pack! window)
-                (add-cell! (window/title-table window)
-                      (doto (text-button/create "X" skin)
+                (add-cell! (title-table window)
+                      (doto (->TextButton "X" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [_event _actor]
                                            (gdl/remove! window))))))
-                (window/set-modal! window true)
+                (set-modal! window true)
                 window))
             (sound-columns-fn [sound-name]
-              [{:actor (doto (text-button/create sound-name skin)
+              [{:actor (doto (->TextButton sound-name skin)
                          (gdl/add-listener! (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}
@@ -5166,7 +5249,7 @@
       (doseq [cell (if sound-name
                      (sound-columns-fn sound-name)
                      [{:actor
-                       (doto (text-button/create "No sound" skin)
+                       (doto (->TextButton "No sound" skin)
                          (gdl/add-listener! (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
@@ -5186,7 +5269,7 @@
               (let [redo-rows (fn [id]
                                 (clear-children! table)
                                 (add-one-to-one-rows id)
-                                (pack! (gdl/first-ascendant table window/class)))]
+                                (pack! (gdl/first-ascendant table Window)))]
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
@@ -5196,14 +5279,14 @@
                                                                    (property-overview-window
                                                                      property-type
                                                                      (fn [actor id]
-                                                                       (gdl/remove! (gdl/first-ascendant actor window/class))
+                                                                       (gdl/remove! (gdl/first-ascendant actor Window))
                                                                        (redo-rows id))
                                                                      editor))))))}])
                               property-id
                               ; duplicated property-display-widget for a property ...
                               ; with one-to-many
                               (conj [{:actor (let [property ((:editor/get-property editor) property-id)]
-                                               (doto (image/create-from-texture-region ((:editor/get-texture-region editor) 
+                                               (doto (create-from-texture-region ((:editor/get-texture-region editor) 
                                                                             (or (:entity/image property)
                                                                                 (first (:animation/frames (:entity/animation property))))))
                                                  (gdl/add-listener! ((:editor/text-tooltip editor) 
@@ -5235,31 +5318,31 @@
                                 (clear-children! table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
-                                (pack! (gdl/first-ascendant table window/class))
+                                (pack! (gdl/first-ascendant table Window))
                                 )]
                 (doseq [row
-                        [[{:actor (doto (text-button/create "+" skin)
+                        [[{:actor (doto (->TextButton "+" skin)
                                     (gdl/add-listener! (change-listener
                                                      (fn [event _actor]
                                                        ((:editor/add-actor! editor)
                                                         (property-overview-window
                                                           property-type
                                                           (fn [actor id]
-                                                            (gdl/remove! (gdl/first-ascendant actor window/class))
+                                                            (gdl/remove! (gdl/first-ascendant actor Window))
                                                             (redo-rows (conj property-ids id)))
                                                           editor))))))}]
                          (for [property-id property-ids]
                            (let [property ((:editor/get-property editor) property-id)]
-                             {:actor (doto (image/create-from-texture-region ((:editor/get-texture-region editor) 
+                             {:actor (doto (create-from-texture-region ((:editor/get-texture-region editor) 
                                                                   (or (:entity/image property)
                                                                       (first (:animation/frames (:entity/animation property))))))
-                                       (gdl/add-listener! (text-tooltip/create (binding [*print-level* 2]
+                                       (gdl/add-listener! (text-tooltip (binding [*print-level* 2]
                                                                       (with-out-str
                                                                         (pprint/pprint property)))
                                                                     skin))
                                        (gdl/set-user-object! property-id))}))
                          (for [id property-ids]
-                           {:actor (doto (text-button/create "-" skin)
+                           {:actor (doto (->TextButton "-" skin)
                                      (gdl/add-listener! (change-listener
                                                       (fn [event _actor]
                                                         (redo-rows (disj property-ids id))))))})]]
@@ -5283,16 +5366,16 @@
 
 (defn- add-component-window 
   [skin columns]
-  (let [window (window/create "Choose" skin)]
+  (let [window (->Window "Choose" skin)]
     (pad! (table/defaults window) 5)
-    (add-cell! (window/title-table window)
-          (doto (text-button/create "X" skin)
+    (add-cell! (title-table window)
+          (doto (->TextButton "X" skin)
             (gdl/add-listener! (change-listener
                              (fn [_event _actor]
                                (gdl/remove! window))))))
-    (window/set-modal! window true)
+    (set-modal! window true)
     (doseq [{:keys [text f]} columns]
-      (add-cell! window (doto (text-button/create text skin)
+      (add-cell! window (doto (->TextButton text skin)
                      (gdl/add-listener! (change-listener
                                       (fn [event _actor]
                                         (gdl/remove! window)
@@ -5323,7 +5406,7 @@
                               (let [row-table (gdl/table)]
                                 (pad! (table/defaults table) 2)
                                 (doto (add-cell! row-table (when display-remove-component-button?
-                                                        (doto (text-button/create "-" skin)
+                                                        (doto (->TextButton "-" skin)
                                                           (gdl/add-listener! (change-listener
                                                                            (fn [event _actor]
                                                                              (gdl/remove! (first (filter (fn [actor]
@@ -5331,9 +5414,9 @@
                                                                                                             (= k ((gdl/user-object actor) 0))))
                                                                                                      (children table))))
                                                                              (rebuild-editor-window!)))))
-                                                        (label/create "." skin)))
+                                                        (->Label "." skin)))
                                   (left!))
-                                (add-cell! row-table (label/create (k-label-text k) skin))
+                                (add-cell! row-table (->Label (k-label-text k) skin))
                                 (table/row! row-table)
                                 (pack! row-table)
                                 row-table))
@@ -5364,7 +5447,7 @@
         colspan 3]
     (pad! (table/defaults table) 5)
     (when opt?
-      (doto (add-cell! table (doto (text-button/create "Add component" skin)
+      (doto (add-cell! table (doto (->TextButton "Add component" skin)
                           (gdl/add-listener! (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
@@ -5385,12 +5468,12 @@
     (doto (add-cell! table widget)
       (colspan! 2))
     (table/row! table)
-    (doto (add-cell! table (doto (text-button/create "Save [LIGHT_GRAY](ENTER)[]" skin)
+    (doto (add-cell! table (doto (->TextButton "Save [LIGHT_GRAY](ENTER)[]" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-save actor))))))
       (center!))
-    (doto (add-cell! table (doto (text-button/create "Delete" skin)
+    (doto (add-cell! table (doto (->TextButton "Delete" skin)
                         (gdl/add-listener! (change-listener
                                          (fn [event actor]
                                            (on-delete actor))))))
@@ -5444,16 +5527,16 @@
                 property-type->overview-table-props
                 :editor/text-tooltip
                 (fn [text]
-                  (text-tooltip/create text @skin))
+                  (text-tooltip text @skin))
                 :editor/new-label
                 (fn [text]
-                  (label/create text @skin))
+                  (->Label text @skin))
                 :editor/new-window
                 (fn [title]
-                  (window/create title @skin))
+                  (->Window title @skin))
                 :editor/new-text-button
                 (fn [title]
-                  (text-button/create title @skin))
+                  (->TextButton title @skin))
                 :editor/get-viewport
                 #(get-viewport @editor-stage)
                 :editor/add-actor!
@@ -5570,7 +5653,7 @@
                                                            (fn [actor]
                                                              (try
                                                                (swap! db f)
-                                                               (gdl/remove! (gdl/first-ascendant actor window/class))
+                                                               (gdl/remove! (gdl/first-ascendant actor Window))
                                                                (catch Throwable t
                                                                  (binding [*print-level* 3]
                                                                    (pretty-repl/pretty-pst t 24))))))
@@ -5592,7 +5675,7 @@
                                                        (save! new-db properties-file)
                                                        new-db))))
                                        table (property-editor-table widget on-save on-delete @skin)
-                                       window (window/create "[SKY]Property[]" @skin)]
+                                       window (->Window "[SKY]Property[]" @skin)]
                                    (pad! (table/defaults window) 5)
                                    (let [c (add-cell! window (gdl/scroll-pane table @skin))]
                                      (width! c (+ (gdl/get-width table) 50))
@@ -5600,12 +5683,12 @@
                                                      (gdl/get-height table))))
                                    (table/row! window)
                                    (pack! window)
-                                   (add-cell! (window/title-table window)
-                                         (doto (text-button/create "X" @skin)
+                                   (add-cell! (title-table window)
+                                         (doto (->TextButton "X" @skin)
                                            (gdl/add-listener! (change-listener
                                                             (fn [_event _actor]
                                                               (gdl/remove! window))))))
-                                   (window/set-modal! window true)
+                                   (set-modal! window true)
                                    (add-actor! window (gdl/actor
                                                               {:act!
                                                                (fn [this _delta]
@@ -5616,9 +5699,9 @@
                                    (gdl/set-name! window "moon.ui.clojure.editor-window")
                                    window))
         main-window (fn []
-                      (let [window (window/create "Edit" @skin)]
+                      (let [window (->Window "Edit" @skin)]
                         (doseq [property-type property-types]
-                          (add-cell! window (doto (text-button/create (str/capitalize (name property-type)) @skin)
+                          (add-cell! window (doto (->TextButton (str/capitalize (name property-type)) @skin)
                                          (gdl/add-listener! (change-listener
                                                           (fn [_event _actor]
                                                             (add-actor! @editor-stage
@@ -5704,7 +5787,7 @@
                                  (all-raw db :properties/creatures)
                                  #(get-texture-region textures %))
                                :textures textures}))]
-    (tiled-map-tile-layer/set-visible! (map-layers/get (get-layers tiled-map) "creatures") true)
+    (tiled-map-tile-layer/set-visible! (get-layer (get-layers tiled-map) "creatures") true)
     tiled-map))
 
 (defn levelgen-create! 
@@ -5721,11 +5804,11 @@
         viewport (gdl/viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
         stage (doto (gdl/stage (gdl/viewport stage-w stage-h) batch)
-                (add-actor! (let [window (window/create "Edit" skin)] 
+                (add-actor! (let [window (->Window "Edit" skin)] 
                                     (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                               ["UF Caves" create-uf-caves]
                                                               ["Modules" create-modules-level]]]
-                                      (add-cell! window (doto (text-button/create (str "Generate " label) skin)
+                                      (add-cell! window (doto (->TextButton (str "Generate " label) skin)
                                                            (gdl/add-listener! (change-listener
                                                                                 (fn [_event _actor]
                                                                                   ; oooh! an UI event is a full application event
