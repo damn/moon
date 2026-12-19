@@ -5103,21 +5103,6 @@
 
 (def ^:dynamic *batch*)
 
-(defn info-window* []
-  (create-info-window 
-    {:title "Entity Info"
-     :actor-name "moon.ui.windows.entity-info"
-     :visible? false
-     :position [(ui-viewport-width) 0]
-     :set-label-text! (fn []
-                        (if-let [eid @mouseover-eid]
-                          (info-text (apply dissoc @eid [:entity/skills
-                                                         :entity/faction
-                                                         :active-skill])
-                                     timer-ratio-txt)
-                          ""))
-     :skin *skin*}))
-
 (defn hp-mana-bars []
   (actor
     {:act!
@@ -5287,55 +5272,6 @@
                                          (float-bits 0.6 0 0 0.8))]
                              (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
 
-(def on-click-cell (fn [_event cell]
-                     (handle-txs! (handle-clicked-inventory-cell (player-eid) cell))))
-
-(def ->inventory-cell (fn [slot & {:keys [position]}]
-                        (let [cell [slot (or position [0 0])]
-                              background-drawable (slot->drawable slot)]
-                          (inv-window-cell
-                            [(inventory-window-cell-highlight-widget cell draw-cell-rect!)
-                             (inventory-window-cell-image-widget background-drawable inventory-cell-size)]
-                            "inventory-cell"
-                            cell
-                            on-click-cell))))
-
-(def inventory-cell-table (fn []
-                            (build-inventory-cell-table
-                              (concat [[nil
-                                        nil
-                                        (->inventory-cell :inventory.slot/helm)
-                                        (->inventory-cell :inventory.slot/necklace)]
-                                       [nil
-                                        (->inventory-cell :inventory.slot/weapon)
-                                        (->inventory-cell :inventory.slot/chest)
-                                        (->inventory-cell :inventory.slot/cloak)
-                                        (->inventory-cell :inventory.slot/shield)]
-                                       [nil
-                                        nil
-                                        (->inventory-cell :inventory.slot/leg)]
-                                       [nil
-                                        (->inventory-cell :inventory.slot/glove)
-                                        (->inventory-cell :inventory.slot/rings :position [0 0])
-                                        (->inventory-cell :inventory.slot/rings :position [1 0])
-                                        (->inventory-cell :inventory.slot/boot)]]
-                                      (for [y (range 4)]
-                                        (for [x (range 6)]
-                                          (->inventory-cell :inventory.slot/bag :position [x y]))))
-                              "inventory-cell-table")))
-
-(def ui-windows (fn []
-                  (doto (group)
-                    (add-actors! [(info-window*)
-                                  (build-inventory-window (inventory-cell-table)
-                                                          {:skin *skin*
-                                                           :position [(ui-viewport-width) (ui-viewport-height)]
-                                                           :title "Inventory"
-                                                           :pad 4
-                                                           :name "moon.ui.windows.inventory"
-                                                           :visible? false})])
-                    (set-name! "moon.ui.windows"))))
-
 (def unproject-viewport #(unproject *viewport* %))
 
 (def camera-zoom (fn [] (zoom (vp-camera *viewport*))))
@@ -5413,11 +5349,70 @@
                                                                  (image->texture-region (:entity/image item))
                                                                  (ui-viewport-mouse-position)
                                                                  {:center? true})))})
+        info-window* (create-info-window 
+                       {:title "Entity Info"
+                        :actor-name "moon.ui.windows.entity-info"
+                        :visible? false
+                        :position [(ui-viewport-width) 0]
+                        :set-label-text! (fn []
+                                           (if-let [eid @mouseover-eid]
+                                             (info-text (apply dissoc @eid [:entity/skills
+                                                                            :entity/faction
+                                                                            :active-skill])
+                                                        timer-ratio-txt)
+                                             ""))
+                        :skin *skin*})
+
+        on-click-cell (fn [_event cell]
+                        (handle-txs! (handle-clicked-inventory-cell (player-eid) cell)))
+
+        ->inventory-cell (fn [slot & {:keys [position]}]
+                           (let [cell [slot (or position [0 0])]
+                                 background-drawable (slot->drawable slot)]
+                             (inv-window-cell
+                               [(inventory-window-cell-highlight-widget cell draw-cell-rect!)
+                                (inventory-window-cell-image-widget background-drawable inventory-cell-size)]
+                               "inventory-cell"
+                               cell
+                               on-click-cell)))
+
+        inventory-cell-table (build-inventory-cell-table
+                               (concat [[nil
+                                         nil
+                                         (->inventory-cell :inventory.slot/helm)
+                                         (->inventory-cell :inventory.slot/necklace)]
+                                        [nil
+                                         (->inventory-cell :inventory.slot/weapon)
+                                         (->inventory-cell :inventory.slot/chest)
+                                         (->inventory-cell :inventory.slot/cloak)
+                                         (->inventory-cell :inventory.slot/shield)]
+                                        [nil
+                                         nil
+                                         (->inventory-cell :inventory.slot/leg)]
+                                        [nil
+                                         (->inventory-cell :inventory.slot/glove)
+                                         (->inventory-cell :inventory.slot/rings :position [0 0])
+                                         (->inventory-cell :inventory.slot/rings :position [1 0])
+                                         (->inventory-cell :inventory.slot/boot)]]
+                                       (for [y (range 4)]
+                                         (for [x (range 6)]
+                                           (->inventory-cell :inventory.slot/bag :position [x y]))))
+                               "inventory-cell-table")
+        ui-windows (doto (group)
+                     (add-actors! [info-window*
+                                   (build-inventory-window inventory-cell-table
+                                                           {:skin *skin*
+                                                            :position [(ui-viewport-width) (ui-viewport-height)]
+                                                            :title "Inventory"
+                                                            :pad 4
+                                                            :name "moon.ui.windows.inventory"
+                                                            :visible? false})])
+                     (set-name! "moon.ui.windows"))
         ]
     (doseq [actor [(create-action-bar) 
                    (dev-menu)
                    (hp-mana-bars)
-                   (ui-windows)
+                   ui-windows
                    item-on-cursor-actor
                    player-message-actor]]
       (add-actor! *stage* actor))
