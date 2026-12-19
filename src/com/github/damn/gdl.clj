@@ -5027,28 +5027,10 @@
                             show-potential-field-colors?
                             show-potential-field-colors?
                             controls-info))
-(def ^:dynamic *shape-drawer*)
 
 (def unit-scale (atom 1))
 
 (def get-unit-scale (fn [] @unit-scale))
-
-(def filled-rect! (fn [& params]
-                    (apply filled-rectangle! *shape-drawer* params)))
-(def draw-rect! (fn [x y w h color]
-                  (rectangle! *shape-drawer* x y w h color)))
-(def draw-line! (fn [from to color]
-                  (line! *shape-drawer* from to color)))
-(def draw-ellipse! (fn [position radius-x radius-y color]
-                     (ellipse! *shape-drawer* position radius-x radius-y color)))
-(def draw-circle! (fn [position radius color]
-                    (circle! *shape-drawer* position radius color)))
-(def draw-filled-circle! (fn [position radius color]
-                           (filled-circle! *shape-drawer* position radius color)))
-(def draw-sector! (fn [center radius start-radians radians color]
-                    (sector! *shape-drawer* center radius start-radians radians color)))
-(def with-line-width! (fn [width f]
-                        (with-line-width *shape-drawer* width f)))
 
 (def ^:dynamic *skin*)
 (def ^:dynamic *sounds*)
@@ -5150,16 +5132,6 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(def draw-cell-rect! (fn [x y mouseover? cell]
-                       (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size [0.5 0.5 0.5 1])
-                       (let [player-entity @(player-eid)]
-                         (when (and mouseover? (:entity/item-on-cursor player-entity))
-                           (let [item (:entity/item-on-cursor player-entity)
-                                 color (if (valid-slot? cell item)
-                                         [0 0.6 0 0.8]
-                                         [0.6 0 0 0.8])]
-                             (filled-rectangle! *shape-drawer* (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color))))))
-
 (def unproject-viewport #(unproject *viewport* %))
 
 (def camera-zoom (fn [] (zoom (vp-camera *viewport*))))
@@ -5185,7 +5157,23 @@
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
   (let [batch (sprite-batch)
         shape-drawer-texture (white-pixel-texture)
-        _ (set! *shape-drawer* (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1)))
+        shape-drawer (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1))
+        filled-rect! (fn [& params]
+                       (apply filled-rectangle! shape-drawer params))
+        draw-rect! (fn [x y w h color]
+                     (rectangle! shape-drawer x y w h color))
+        draw-line! (fn [from to color]
+                     (line! shape-drawer from to color))
+        draw-ellipse! (fn [position radius-x radius-y color]
+                        (ellipse! shape-drawer position radius-x radius-y color))
+        draw-circle! (fn [position radius color]
+                       (circle! shape-drawer position radius color))
+        draw-filled-circle! (fn [position radius color]
+                              (filled-circle! shape-drawer position radius color))
+        draw-sector! (fn [center radius start-radians radians color]
+                       (sector! shape-drawer center radius start-radians radians color))
+        with-line-width! (fn [width f]
+                           (with-line-width shape-drawer width f))
         _ (set! *stage* (stage *stage-viewport* batch))
         font (create-default-font! font-params)
         draw-text! (fn [opts]
@@ -5276,6 +5264,16 @@
                          (doto (texture-region-drawable (slot->texture-region* slot))
                            (set-min-size! inventory-cell-size inventory-cell-size)
                            (tint! [1 1 1 0.4])))
+
+        draw-cell-rect! (fn [x y mouseover? cell]
+                          (rectangle! shape-drawer x y inventory-cell-size inventory-cell-size [0.5 0.5 0.5 1])
+                          (let [player-entity @(player-eid)]
+                            (when (and mouseover? (:entity/item-on-cursor player-entity))
+                              (let [item (:entity/item-on-cursor player-entity)
+                                    color (if (valid-slot? cell item)
+                                            [0 0.6 0 0.8]
+                                            [0.6 0 0 0.8])]
+                                (filled-rectangle! shape-drawer (inc x) (inc y) (- inventory-cell-size 2) (- inventory-cell-size 2) color)))))
 
         ->inventory-cell (fn [slot & {:keys [position]}]
                            (let [cell [slot (or position [0 0])]
@@ -5595,8 +5593,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*shape-drawer* nil
-            *skin* nil
+  (binding [*skin* nil
             *sounds* nil
             *stage-viewport* nil
             *stage* nil
