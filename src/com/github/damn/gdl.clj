@@ -510,7 +510,9 @@
             (float scale-y)
             (float rotation)))))
 
-(defn as-camera ^Camera [x]
+(defn ->Camera 
+  ^Camera 
+  [x]
   x)
 
 (defn fit-viewport
@@ -518,7 +520,7 @@
   (ScalingViewport. Scaling/fit 
                     world-width 
                     world-height
-                    (as-camera camera)))
+                    (->Camera camera)))
 
 (extend-type BitmapFont$BitmapFontData
   Data
