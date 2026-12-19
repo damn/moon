@@ -16,8 +16,6 @@
                                                  children
                                                  clear-children!
                                                  find-actor]]
-            [gdl.tiled-map-tile :as tiled-map-tile]
-            [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
             [gdl.vector2 :as vector2]
             [gdl.table :as table]
             [clojure.edn :as edn]
@@ -35,7 +33,7 @@
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Vector3)
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
-           (com.badlogic.gdx.maps.tiled TiledMap TiledMapTileLayer TmxMapLoader)
+           (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
            (com.badlogic.gdx.scenes.scene2d Event)
            (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Widget Window)
@@ -523,7 +521,7 @@
   [tiled-map layer [x y]]
   (let [position [x y]]
     (when-let [cell (get-cell layer (int x) (int y))]
-      (let [value (pget (tiled-map-tile/properties (tiled-map-tile-layer-cell/get-tile cell)) "movement")]
+      (let [value (pget (TiledMapTile/.getProperties (TiledMapTileLayer$Cell/.getTile cell)) "movement")]
         (assert value
                 (str "Value for :movement at position "
                      position " / mapeditor inverted position: " [(position 0)
@@ -567,13 +565,16 @@
     (.setName name)
     (.setVisible visible?)))
 
+(defn as-tiled-map-tile ^TiledMapTile [x]
+  x)
+
 (defn set-cell! [layer x y tile]
   (TiledMapTileLayer/.setCell layer
                               (int x)
                               (int y)
                               ; (tiled-map-tile-layer-cell/coerce cell)
-                              (doto (tiled-map-tile-layer-cell/create)
-                                (tiled-map-tile-layer-cell/set-tile! tile))))
+                              (doto (TiledMapTileLayer$Cell.)
+                                (.setTile (as-tiled-map-tile tile)))))
 
 (defn put! [^MapProperties map-properties k v]
   (.put map-properties k v))
@@ -588,7 +589,7 @@
   (assert (and id
                texture-region))
   (let [tile (static-tiled-map-tile texture-region)]
-    (put! (tiled-map-tile/properties tile) "id" id)
+    (put! (TiledMapTile/.getProperties tile) "id" id)
     tile))
 
 (defn as-map-layer ^MapLayer [x]
@@ -616,16 +617,16 @@
 (defn- draw-tile!
   [x
    y
-   tile
+   ^TiledMapTile tile
    unit-scale
    color-setter
    batch-color
    verts
    batch
    num-vertices]
-  (let [region (tiled-map-tile/texture-region tile)
-        x1 (+ x (* (tiled-map-tile/offset-x tile) unit-scale))
-        y1 (+ y (* (tiled-map-tile/offset-y tile) unit-scale))
+  (let [region (.getTextureRegion tile)
+        x1 (+ x (* (.getOffsetX tile) unit-scale))
+        y1 (+ y (* (.getOffsetY tile) unit-scale))
         x2 (+ x1 (* (gdl/region-width region) unit-scale))
         y2 (+ y1 (* (gdl/region-height region) unit-scale))
         u1 (gdl/u region)
@@ -706,7 +707,7 @@
                x x-start]
           (when (< col col2)
             (when-let [cell (get-cell layer col row)]
-              (when-let [tile (tiled-map-tile-layer-cell/get-tile cell)]
+              (when-let [tile (TiledMapTileLayer$Cell/.getTile cell)]
                 (draw-tile! x
                             y
                             tile
@@ -1409,7 +1410,7 @@
                              :when local-position]
                          (when (vector? local-position)
                            (when-let [cell (get-cell layer (local-position 0) (local-position 1))]
-                             [position (copy-tile (tiled-map-tile-layer-cell/get-tile cell))])))})}))
+                             [position (copy-tile (TiledMapTileLayer$Cell/.getTile cell))])))})}))
 
 (defn ->TiledMap []
   (TiledMap.))
@@ -1620,7 +1621,7 @@
                                                                      tile-size
                                                                      tile-size)
                                tile (static-tiled-map-tile texture-region)]
-                           (put! (tiled-map-tile/properties tile) "movement" movement)
+                           (put! (TiledMapTile/.getProperties tile) "movement" movement)
                            tile))))
         _ (assert (= #{:wall :ground} (set (apply concat grid))))
         {:keys [start-position grid]} (scale-grid grid start scaling)
@@ -2637,7 +2638,7 @@
           y (range (TiledMapTileLayer/.getHeight layer))
           :let [cell (get-cell layer x y)]
           :when cell
-          :let [value (pget (tiled-map-tile/properties (tiled-map-tile-layer-cell/get-tile cell)) property-key)]
+          :let [value (pget (TiledMapTile/.getProperties (TiledMapTileLayer$Cell/.getTile cell)) property-key)]
           :when value]
       [[x y] value])))
 
