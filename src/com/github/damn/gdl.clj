@@ -5027,7 +5027,6 @@
                             show-potential-field-colors?
                             show-potential-field-colors?
                             controls-info))
-(def ^:dynamic *default-font*)
 (def ^:dynamic *shape-drawer-texture*)
 (def ^:dynamic *shape-drawer*)
 
@@ -5173,7 +5172,6 @@
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
   (set! *skin* (create-skin! (internal (files) "skin/uiskin.json")))
   (set! *sounds* (into {} 
@@ -5190,9 +5188,10 @@
   (let [batch (sprite-batch)
         _ (set! *shape-drawer* (ShapeDrawer. batch (texture-region *shape-drawer-texture* 1 0 1 1)))
         _ (set! *stage* (stage *stage-viewport* batch))
+        font (create-default-font! font-params)
         draw-text! (fn [opts]
                      (draw-text!* batch
-                                  *default-font*
+                                  font
                                   @unit-scale
                                   opts))
         player-message-actor (actor
@@ -5206,7 +5205,7 @@
                                                         :up? true})))})
         textures (create-textures #(internal (files) %)
                                   {:folder "resources/"
-                                   :extensions #{"png" "bmp"}}))
+                                   :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
         item-on-cursor-actor (actor 
                                {:act! (fn [_this _delta])
@@ -5353,7 +5352,7 @@
                             (draw-bar! rahmenw 
                                        rahmenh 
                                        rahmen-file 
-                                       *default-font* 
+                                       font
                                        image->texture-region 
                                        get-unit-scale 
                                        batch 
@@ -5365,7 +5364,7 @@
                             (draw-bar! rahmenw 
                                        rahmenh 
                                        rahmen-file 
-                                       *default-font* 
+                                       font
                                        image->texture-region 
                                        get-unit-scale 
                                        batch 
@@ -5442,7 +5441,7 @@
       {:dispose (fn []
                   (dispose! batch)
                   (run! dispose! (vals *cursors*))
-                  (dispose! *default-font*)
+                  (dispose! font)
                   (dispose! *shape-drawer-texture*)
                   (dispose! *skin*)
                   (run! dispose! (vals *sounds*))
@@ -5597,8 +5596,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*default-font* nil
-            *shape-drawer-texture* nil
+  (binding [*shape-drawer-texture* nil
             *shape-drawer* nil
             *skin* nil
             *sounds* nil
