@@ -5061,13 +5061,13 @@
 
   (let [viewport (create-viewport! 1440 900 world-unit-scale)
 
-        unproject-viewport #(unproject viewport %)
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
                                (let [pixmap (pixmap (internal (files) path))
                                      cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
                                  (dispose! pixmap)
                                  cursor)))
+
         stage-viewport (fit-viewport 1440 900 (orthographic-camera))
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
@@ -5324,7 +5324,7 @@
                                           (mapv int (unproject stage-viewport (get-input-position))))}
                             {:label "World"
                              :update-fn (fn []
-                                          (mapv int (unproject-viewport (get-input-position))))}
+                                          (mapv int (unproject viewport (get-input-position))))}
                             {:label "Zoom"
                              :update-fn (fn [] 
                                           (zoom (vp-camera viewport))) 
