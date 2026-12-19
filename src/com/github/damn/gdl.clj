@@ -4560,36 +4560,13 @@
                 (entity-tick-txs eid delta-time))
               @active-entities))))
 
-(defn game-update-labels* [timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom] 
-  [{:label "elapsed-time"
-    :update-fn timer-info
-    :icon "images/clock.png"}
-   {:label "FPS"
-    :update-fn (fn [] 
-                 (frames-per-second (graphics)))
-    :icon "images/fps.png"}
-   {:label "Mouseover-entity id"
-    :update-fn (fn []
-                 (when-let [entity (and @mouseover-eid @@mouseover-eid)]
-                   (:entity/id entity)))
-    :icon "images/mouseover.png"}
-   {:label "paused?"
-    :update-fn (fn [] @paused?)}
-   {:label "GUI"
-    :update-fn ui-mouse-info-text}
-   {:label "World"
-    :update-fn (fn []
-                 (mapv int (unproject-viewport (get-input-position))))}
-   {:label "Zoom"
-    :update-fn camera-zoom 
-    :icon "images/zoom.png"}])
-
 (defn round-n [^double x n]
   (let [z (math/pow 10 n)]
     (float
      (/
       (math/round (* x z))
       z))))
+
 (defn readable [^double x]
   {:pre [(number? x)]}
   (if (or
@@ -4934,9 +4911,6 @@
 (defn create-timer* [duration]
   (timer-create duration @elapsed-time))
 
-(defn timer-info [] 
-  (str (readable @elapsed-time) " seconds"))
-
 (defn timer-ratio [timer]
   (timer-ratio* timer @elapsed-time))
 
@@ -5080,11 +5054,14 @@
   (reset! player-message {:text message :counter 0}))
 
 (defn create! []
+
   (colors-put! "PRETTY_NAME" [0.84 0.8 0.52 1])
+
   (set! (.initialTime (TooltipManager/getInstance)) 0)
+
   (let [viewport (create-viewport! 1440 900 world-unit-scale)
+
         unproject-viewport #(unproject viewport %)
-        camera-zoom (fn [] (zoom (vp-camera viewport)))
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
                                (let [pixmap (pixmap (internal (files) path))
@@ -5325,13 +5302,40 @@
                                        manacontent-file 
                                        (get-mana stats)
                                        "MP")))})
-        ui-mouse-info-text (fn []
-                             (mapv int (unproject stage-viewport (get-input-position))))
+
+        game-update-labels [{:label "elapsed-time"
+                             :update-fn (fn [] 
+                                          (str (readable @elapsed-time) " seconds"))
+                             :icon "images/clock.png"}
+                            {:label "FPS"
+                             :update-fn (fn [] 
+                                          (frames-per-second (graphics)))
+                             :icon "images/fps.png"}
+                            {:label "Mouseover-entity id"
+                             :update-fn (fn []
+                                          (when-let [entity (and @mouseover-eid @@mouseover-eid)]
+                                            (:entity/id entity)))
+                             :icon "images/mouseover.png"}
+                            {:label "paused?"
+                             :update-fn (fn [] 
+                                          @paused?)}
+                            {:label "GUI"
+                             :update-fn (fn []
+                                          (mapv int (unproject stage-viewport (get-input-position))))}
+                            {:label "World"
+                             :update-fn (fn []
+                                          (mapv int (unproject-viewport (get-input-position))))}
+                            {:label "Zoom"
+                             :update-fn (fn [] 
+                                          (zoom (vp-camera viewport))) 
+                             :icon "images/zoom.png"}]
+
         update-labels (map (fn [item]
                              (if (:icon item)
                                (update item :icon #(get textures %))
                                item))
-                           (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom))
+                           game-update-labels)
+
         dev-menu (let [table (->Table)]
                    (doto (add-cell! table (main-table skin game-menus update-labels))
                      (expand-x!)
