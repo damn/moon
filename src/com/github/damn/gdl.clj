@@ -7,7 +7,7 @@
            (com.badlogic.gdx.graphics Camera Color Colors OrthographicCamera Pixmap Pixmap$Format Texture Texture$TextureFilter)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector3)
+           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector3 Vector2)
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
@@ -19,7 +19,6 @@
            (java.util Random)
            (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.vector2 :as vector2]
             [gdl.table :as table]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -411,6 +410,9 @@
   (case k 
     :touchable/disabled Touchable/disabled))
 
+(defn as-vector2 ^Vector2 [x]
+  x)
+
 (extend-type Actor
   PActor
   (get-width [actor]
@@ -441,9 +443,8 @@
     (.setName actor name))
   (parent [actor]
     (.getParent actor))
-  (stage->local-coordinates
-    [actor v2]
-    (.stageToLocalCoordinates actor (vector2/coerce v2)))
+  (stage->local-coordinates [actor v2]
+    (.stageToLocalCoordinates actor (as-vector2 v2)))
   (hit [actor x y touchable?]
     (.hit actor (float x) (float y) touchable?))
   (visible? [actor]
@@ -633,7 +634,7 @@
   (.getCamera viewport))
 
 (defn unproject! [^Viewport viewport v2]
-  (.unproject viewport (vector2/coerce v2)))
+  (.unproject viewport (as-vector2 v2)))
 
 (defn vp-update! [^Viewport viewport width height center-camera?]
   (.update viewport width height center-camera?))
@@ -1681,10 +1682,20 @@
   (->> (vals db)
        (filter #(= property-type (keyword "properties" (namespace (:property/id %)))))))
 
+(defn ->Vector2
+  [x y]
+  (Vector2. x y))
+
+(defn v2-x [v2]
+  (.x ^Vector2 v2))
+
+(defn v2-y [v2]
+  (.y ^Vector2 v2))
+
 (defn unproject [vp [x y]]
-  (let [v2 (vector2/create x y)]
+  (let [v2 (->Vector2 x y)]
     (unproject! vp v2)
-    [(vector2/x v2) (vector2/y v2)]))
+    [(v2-x v2) (v2-y v2)]))
 
 (defn ->Widget [{:keys [draw!]}]
   (proxy [Widget] []
@@ -1696,8 +1707,8 @@
     {:draw!
      (fn [this _batch _parent-alpha]
        (let [stage-mouse-coords (unproject (get-viewport (get-stage this)) (get-input-position))
-             local (let [v2 (stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
-                     [(vector2/x v2) (vector2/y v2)])]
+             local (let [v2 (stage->local-coordinates this (->Vector2 (stage-mouse-coords 0) (stage-mouse-coords 1)))]
+                     [(v2-x v2) (v2-y v2)])]
          (draw-cell-rect! (get-x this)
                           (get-y this)
                           (hit this (local 0) (local 1) true)
@@ -6454,9 +6465,6 @@
     (set-zoom! camera (max vp-ratio-w vp-ratio-h))
     (update! camera)))
 
-; TODO display live tiledmap data/layers/mouseover-cell/width/height
-; actually display the whole runtime data we are intersted in ...
-
 (defn generate-tiled-map [level-fn db textures]
   (let [tiled-map (:tiled-map 
                     (level-fn {:level/creature-properties
@@ -6508,28 +6516,6 @@
                         (.add tree (tree-node (->Label "textures" skin)))
                         (.add tree (tree-node (->Label "camera" skin)))
                         (.add tree (tree-node (->Label "viewport" skin)))
-
-                        ; TODO read vampire via XML
-                        ; splurt out as edn
-                        ; and make editable?
-
-                        ; TiledMap extends Map
-                        ; fields:
-                        ; TiledMapTileSets tilesets
-                        ; Array<? extends Disposable> ownedResources (not in bean??)
-
-                        ; Map:
-                        ;  private MapLayers layers = new MapLayers();
-	                ; private MapProperties properties = new MapProperties();
-                        ; 
-
-                        ; TiledMapTileSets:
-                        ; Array<TiledMapTileSet> tilesets
-
-                        ; TiledMapTileSet:
-                        ; String name
-                        ; IntMap<TiledMapTile> tiles
-                        ; MapProperties properties
                         (.add tree (let [^Tree$Node node (tree-node (->Label (str "tiled-map" "-" (class @tiled-map)) skin))
                                          data (bean @tiled-map)]
                                      (println data)
