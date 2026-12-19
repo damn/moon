@@ -5100,8 +5100,6 @@
 (def ui-mouse-info-text (fn []
                           (mapv int (unproject *stage-viewport* (get-input-position)))))
 
-(def ^:dynamic *batch*)
-
 (defn hp-mana-bars []
   (actor
     {:act!
