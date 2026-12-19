@@ -340,12 +340,12 @@
 (defn batch-coerce ^Batch [x]
   x)
 
-(defn as-viewport ^Viewport [x]
+(defn ->Viewport ^Viewport [x]
   x)
 
-(defn stage
+(defn ->Stage
   [viewport batch]
-  (Stage. (as-viewport viewport) 
+  (Stage. (->Viewport viewport) 
           (batch-coerce batch)))
 
 ; for those too if find-actor or viewport update
@@ -5113,7 +5113,7 @@
                        (sector! shape-drawer center radius start-radians radians color))
         with-line-width! (fn [width f]
                            (with-line-width shape-drawer width f))
-        stage (stage stage-viewport batch)
+        stage (->Stage stage-viewport batch)
         font (create-default-font! font-params)
         draw-text! (fn [opts]
                      (draw-text!* batch
@@ -6322,7 +6322,7 @@
        (let [batch (sprite-batch)]
          (reset! skin (->Skin (internal (files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
-         (reset! editor-stage (stage (fit-viewport 1440 900 (orthographic-camera)) batch))
+         (reset! editor-stage (->Stage (fit-viewport 1440 900 (orthographic-camera)) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
                                 [path (new-sound (audio) (internal (files) path))])))
@@ -6405,7 +6405,7 @@
                  (set-to-ortho! false world-width world-height))
         viewport (fit-viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (stage (fit-viewport stage-w stage-h (orthographic-camera)) batch)]
+        stage (->Stage (fit-viewport stage-w stage-h (orthographic-camera)) batch)]
     (add-actor! stage (let [^Window window (->Window "Tree" skin)
                             ^Tree tree (Tree. (as-skin skin))
                             pane (scroll-pane tree skin)
