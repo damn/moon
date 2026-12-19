@@ -637,12 +637,6 @@
     (changed [event actor]
       (changed! event actor))))
 
-(defmacro with-drawing [batch & body]
-  `(do
-     (begin ~batch)
-     ~@body
-     (end ~batch)))
-
 (defn draw-text-demo! []
   (let [viewport-width 1440
         viewport-height 900
@@ -675,15 +669,16 @@
                   (clear! 0.08 0.08 0.1 1)
                   (let [{:keys [batch viewport font]} @state]
                     (set-projection-matrix! batch (combined (vp-camera viewport)))
-                    (with-drawing batch
-                      (draw! font
-                                 batch 
-                                 "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
-                                 220
-                                 240
-                                 0
-                                 :align/center
-                                 false))))
+                    (begin batch)
+                    (draw! font
+                           batch 
+                           "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
+                           220
+                           240
+                           0
+                           :align/center
+                           false)
+                    (end batch)))
        :resize! (fn [width height]
                   (vp-update! (:viewport @state) width height true))
        :pause! (fn [])
@@ -1474,11 +1469,11 @@
 (defn set-default-line-width [shape-drawer width]
   (ShapeDrawer/.setDefaultLineWidth shape-drawer width))
 
-(defmacro with-line-width [shape-drawer width & body]
-  `(let [old-line-width# (default-line-width ~shape-drawer)]
-     (set-default-line-width ~shape-drawer (* ~width old-line-width#))
-     ~@body
-     (set-default-line-width ~shape-drawer old-line-width#)))
+(defn with-line-width [shape-drawer width f]
+  (let [old-line-width (default-line-width shape-drawer)]
+    (set-default-line-width shape-drawer (* width old-line-width))
+    (f)
+    (set-default-line-width shape-drawer old-line-width)))
 
 (defn sd-set-color! [shape-drawer color-float-bits]
   (ShapeDrawer/.setColor shape-drawer (float color-float-bits)))
@@ -5104,8 +5099,7 @@
 (def draw-sector! (fn [center radius start-radians radians color]
                     (sector! *shape-drawer* center radius start-radians radians color)))
 (def with-line-width! (fn [width f]
-                        (with-line-width *shape-drawer* width
-                          (f))))
+                        (with-line-width *shape-drawer* width f)))
 
 (def ^:dynamic *skin*)
 (def ^:dynamic *sounds*)
