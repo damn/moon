@@ -585,3 +585,9 @@
   (proxy [ChangeListener] []
     (changed [event actor]
       (changed! event actor))))
+
+(defmacro with-drawing [batch & body]
+  `(do
+     (begin ~batch)
+     ~@body
+     (end ~batch)))
