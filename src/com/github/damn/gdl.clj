@@ -5032,7 +5032,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def ^:dynamic *skin*)
 (def ^:dynamic *sounds*)
 
 (def play-sound! (fn [sound-name]
@@ -5053,8 +5052,6 @@
                           (mapv int (unproject *stage-viewport* (get-input-position)))))
 
 (def ^:dynamic *stage*)
-
-(def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
 
 (def get-selected-skill #(-> (get-root *stage*)
                              (find-actor "moon.ui.action-bar")
@@ -5143,7 +5140,6 @@
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *skin* (create-skin! (internal (files) "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                          [path (new-sound (audio) (internal (files) path))])))
@@ -5155,7 +5151,8 @@
                                    (dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (let [batch (sprite-batch)
+  (let [skin (create-skin! (internal (files) "skin/uiskin.json"))
+        batch (sprite-batch)
         shape-drawer-texture (white-pixel-texture)
         shape-drawer (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1))
         filled-rect! (fn [& params]
@@ -5215,7 +5212,7 @@
                                                                             :active-skill])
                                                         timer-ratio-txt)
                                              ""))
-                        :skin *skin*})
+                        :skin skin})
 
         actionbar-add-skill! (fn [skill-id image tooltip-text]
                                (-> (get-root *stage*)
@@ -5223,7 +5220,7 @@
                                    (add-skill! {:skill-id skill-id
                                                 :texture-region (image->texture-region image)
                                                 :tooltip-text tooltip-text}
-                                               *skin*)))
+                                               skin)))
 
         inventory-window-set-item! (fn [cell item]
                                      (-> (get-root *stage*)
@@ -5231,7 +5228,8 @@
                                          (set-item!* cell
                                                      {:texture-region (image->texture-region (:entity/image item))
                                                       :tooltip-text (item-info-text item)}
-                                                     *skin*)))
+                                                     skin)))
+        show-modal! (fn [opts] (show-modal!* skin *stage* opts))
 
         k->txs {
                 :tx/swap swap!
@@ -5310,7 +5308,7 @@
         ui-windows (doto (group)
                      (add-actors! [info-window*
                                    (build-inventory-window inventory-cell-table
-                                                           {:skin *skin*
+                                                           {:skin skin
                                                             :position [(ui-viewport-width) (ui-viewport-height)]
                                                             :title "Inventory"
                                                             :pad 4
@@ -5376,12 +5374,12 @@
                                item))
                            (game-update-labels))
         dev-menu (let [table (->Table)]
-                   (doto (add-cell! table (main-table *skin* game-menus update-labels))
+                   (doto (add-cell! table (main-table skin game-menus update-labels))
                      (expand-x!)
                      (fill-x!)
                      (colspan! 1))
                    (row! table)
-                   (doto (add-cell! table (doto (->Label "" *skin*)
+                   (doto (add-cell! table (doto (->Label "" skin)
                                             (set-touchable! :touchable/disabled)))
                      (expand!)
                      (fill-x!)
@@ -5440,7 +5438,7 @@
                   (run! dispose! (vals *cursors*))
                   (dispose! font)
                   (dispose! shape-drawer-texture)
-                  (dispose! *skin*)
+                  (dispose! skin)
                   (run! dispose! (vals *sounds*))
                   (run! dispose! (vals textures))
                   (dispose! @tiled-map*))
@@ -5593,8 +5591,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*skin* nil
-            *sounds* nil
+  (binding [*sounds* nil
             *stage-viewport* nil
             *stage* nil
             *cursors* nil
