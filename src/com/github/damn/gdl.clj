@@ -158,7 +158,7 @@
 (defn v2 [^TextureRegion texture-region]
   (.getV2 texture-region))
 
-(defn skin
+(defn ->Skin
   [file-handle]
   (Skin. (as-file-handle file-handle)))
 
@@ -372,7 +372,7 @@
   (add-actor! [stage actor]
     (.addActor stage (actor-coerce actor))))
 
-(defn table []
+(defn ->Table []
   (Table.))
 
 (defn add-cell! [table actor]
@@ -831,7 +831,7 @@
 (defn- add-upd-label!
   ([skin tbl text-fn icon]
    (let [lbl (->Label "" skin)
-         sub-table (table)]
+         sub-table (->Table)]
      (doseq [c [{:actor (create-from-texture icon)}
                 {:actor lbl}]]
        (add-cell! sub-table (:actor c)))
@@ -858,7 +858,7 @@
   (TextButton. text (as-skin skin)))
 
 (defn- main-table [skin menus update-labels]
-  (let [table (table)]
+  (let [table (->Table)]
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
                     (doto (->TextButton label skin)
@@ -892,7 +892,7 @@
 
 (defn create-dev-menu
   [{:keys [menus update-labels skin]}]
-  (let [table (table)]
+  (let [table (->Table)]
     (doto (add-cell! table (main-table skin menus update-labels))
       (expand-x!)
       (fill-x!)
@@ -1749,7 +1749,7 @@
   (set-visible! obj (not (visible? obj))))
 
 (defn- build-inventory-cell-table [rows name]
-  (let [cell-table (table)]
+  (let [cell-table (->Table)]
     (doseq [row rows]
       (doseq [actor row]
         (add-cell! cell-table actor))
@@ -3264,7 +3264,7 @@
                                  :already-hit-bodies #{}}})
 
 (defn create-skin! [file-handle]
-  (let [s (skin file-handle)]
+  (let [s (->Skin file-handle)]
     (set-markup-enabled!
      (data (get-font s "default-font"))
      true)
@@ -4103,7 +4103,7 @@
     (.pad pad)))
 
 (defn create-action-bar []
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) 2)
     (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
                               (set-name! "moon.ui.action-bar.horizontal-group")
@@ -5810,7 +5810,7 @@
 
 (defn create-animation-widget 
   [{:keys [pad columns]}]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) pad)
     (doseq [actor columns]
       (add-cell! table actor))
@@ -5882,7 +5882,7 @@
     (add-listener! (text-tooltip (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) pad)
     (doseq [columns rows]
       (doseq [actor columns]
@@ -5892,7 +5892,7 @@
     table))
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (->TextButton "play!" skin)
@@ -5956,7 +5956,7 @@
        first))
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) 5)
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
@@ -6004,7 +6004,7 @@
        set))
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) 5)
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
@@ -6091,12 +6091,12 @@
            new-default-value-widget
            map-schema-keys
            ]}]
-  (let [table (doto (table)
+  (let [table (doto (->Table)
                 (set-name! "moon.db.schema.map.ui.widget"))
         component-row-table (fn
                               [{:keys [display-remove-component-button?
                                        k]}]
-                              (let [row-table (table)]
+                              (let [row-table (->Table)]
                                 (pad! (cell-defaults table) 2)
                                 (doto (add-cell! row-table (when display-remove-component-button?
                                                         (doto (->TextButton "-" skin)
@@ -6156,7 +6156,7 @@
     table))
 
 (defn- property-editor-table [widget on-save on-delete skin]
-  (let [table (table)]
+  (let [table (->Table)]
     (pad! (cell-defaults table) 5)
     (doto (add-cell! table widget)
       (colspan! 2))
@@ -6411,7 +6411,7 @@
     {:create!
      (fn []
        (let [batch (sprite-batch)]
-         (reset! skin (skin (internal (files) (:skin editor-config))))
+         (reset! skin (->Skin (internal (files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
          (reset! editor-stage (stage (viewport 1440 900) batch))
          (reset! sounds (into {}
@@ -6490,7 +6490,7 @@
         files (files)
         input (input)
         batch (sprite-batch)
-        skin (skin (internal files skin))
+        skin (->Skin (internal files skin))
         textures (create-textures #(internal files %) textures)
         camera (doto (orthographic-camera)
                  (set-to-ortho! false world-width world-height))
