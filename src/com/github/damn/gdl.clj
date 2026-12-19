@@ -5072,12 +5072,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def draw-tx-rg! (fn [image position opts]
-                   (draw-texture-region! *batch*
-                                         @unit-scale
-                                         (image->texture-region image)
-                                         position
-                                         opts)))
 (def draw-text! (fn [opts]
                   (draw-text!* *batch*
                               *default-font*
@@ -5313,7 +5307,12 @@
                         :filled-rect! filled-rect!
                         :draw-rect! draw-rect!
                         :draw-text! draw-text!
-                        :draw-tx-rg! draw-tx-rg!
+                        :draw-tx-rg! (fn [image position opts]
+                                       (draw-texture-region! *batch*
+                                                             @unit-scale
+                                                             (image->texture-region image)
+                                                             position
+                                                             opts))
                         :with-line-width! with-line-width!
                         :draw-ellipse! draw-ellipse!
                         :get-unit-scale get-unit-scale
