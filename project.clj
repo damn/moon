@@ -27,6 +27,7 @@
             "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/levelgen!))"]
             "editor"    ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/editor!))"]
             "draw-text" ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/draw-text-demo!))"]
+            "smoke"     ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/smoke-test))"]
             }
   :plugins [[lein-hiera "2.0.0"]
             [lein-codox "0.10.8"]]

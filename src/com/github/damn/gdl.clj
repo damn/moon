@@ -273,38 +273,6 @@
 (defn graphics []
   Gdx/graphics)
 
-(defn application-listener
-  ^ApplicationListener 
-  [{:keys [create! dispose! render! resize! pause! resume!]}]
-  (reify ApplicationListener
-    (create [_]
-      (create!))
-    (dispose [_]
-      (dispose!))
-    (render [_]
-      (render!))
-    (resize [_ width height]
-      (resize! width height))
-    (pause [_]
-      (pause!))
-    (resume [_]
-      (resume!))))
-
-(defn lwjgl3-application-configuration
-  ^Lwjgl3ApplicationConfiguration 
-  [{:keys [title 
-           width 
-           height 
-           fps]}]
-  (doto (Lwjgl3ApplicationConfiguration.)
-    (.setTitle title)
-    (.setWindowedMode width height)
-    (.setForegroundFPS fps)))
-
-(defn application [application]
-  (Lwjgl3Application. (application-listener application) 
-                      (lwjgl3-application-configuration application)))
-
 (defn sprite-batch []
   (SpriteBatch.))
 
@@ -638,57 +606,6 @@
   (proxy [ChangeListener] []
     (changed [event actor]
       (changed! event actor))))
-
-(defn draw-text-demo! []
-  (let [viewport-width 1440
-        viewport-height 900
-        state (atom nil)]
-    (application 
-      {:create! (fn []
-                  (let [batch (sprite-batch)
-                        font (let [generator (free-type-font-generator (internal (files) "fonts/films.EXL_____.ttf"))
-                                   parameter (doto (font-parameter)
-                                               (set-size! 16)
-                                               (set-min-filter! :texture.filter/linear)
-                                               (set-mag-filter! :texture.filter/linear))
-                                   font (generate-font generator parameter)]
-                               (dispose! generator)
-                               (set-markup-enabled! (data font) true)
-                               font)
-                        viewport (fit-viewport viewport-width
-                                               viewport-height
-                                               (doto (orthographic-camera)
-                                                 (set-to-ortho! false viewport-width viewport-height)))]
-                    (reset! state 
-                            {:batch batch
-                             :font font
-                             :viewport viewport})))
-       :dispose! (fn []
-                   (let [{:keys [batch font]} @state]
-                     (dispose! batch)
-                     (dispose! font)))
-       :render! (fn []
-                  (clear! 0.08 0.08 0.1 1)
-                  (let [{:keys [batch viewport font]} @state]
-                    (set-projection-matrix! batch (combined (vp-camera viewport)))
-                    (begin batch)
-                    (draw! font
-                           batch 
-                           "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
-                           220
-                           240
-                           0
-                           :align/center
-                           false)
-                    (end batch)))
-       :resize! (fn [width height]
-                  (vp-update! (:viewport @state) width height true))
-       :pause! (fn [])
-       :resume! (fn [])
-       :title "draw-text! demo"
-       :width 1440
-       :height 900
-       :fps 60})))
 
 (def buttons-left Input$Buttons/LEFT)
 
@@ -5045,7 +4962,7 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(defn create! []
+(defn game-application []
 
   (colors-put! "PRETTY_NAME" [0.84 0.8 0.52 1])
 
@@ -5565,22 +5482,18 @@
                  (vp-update! stage-viewport width height true)
                  (vp-update! viewport width height false))})))
 
-(defn game! []
+(defn listener-bind-state [create!]
   (let [state (atom nil)]
-    (application {:create! (fn [] 
-                             (reset! state (create!)))
-                  :dispose! (fn []
-                              ((:dispose @state)))
-                  :render!  (fn []
-                              ((:render @state)))
-                  :resize!  (fn [width height]
-                              ((:resize @state) width height))
-                  :pause! (fn [])
-                  :resume! (fn [])
-                  :title "Moon"
-                  :width 1440 
-                  :height 900 
-                  :fps 60})))
+    {:create! (fn [] 
+                (reset! state (create!)))
+     :dispose! (fn []
+                 ((:dispose @state)))
+     :render!  (fn []
+                 ((:render @state)))
+     :resize!  (fn [width height]
+                 ((:resize @state) width height))
+     :pause! (fn [])
+     :resume! (fn [])}))
 
 (defn map-form-k->properties
   "Given a map schema gives a map of key to key properties (like :optional)."
@@ -6090,9 +6003,15 @@
     (pack! table)
     table))
 
-(defn editor-application-listener 
-  [editor-config]
-  (let [properties-file (io/resource "properties.edn")
+(defn editor-application 
+  []
+  (let [editor-config {
+                       :skin "skin/uiskin.json"
+                       :sounds "sounds.edn"
+                       :textures {:folder "resources/"
+                                  :extensions #{"png" "bmp"}}
+                       }
+        properties-file (io/resource "properties.edn")
         schemas (-> "schema.edn" io/resource slurp edn/read-string)
         db (atom (create-db schemas (-> properties-file slurp edn/read-string)))
         editor-stage (atom nil)
@@ -6322,10 +6241,7 @@
                           (row! window))
                         (pack! window)
                         window))
-        state (atom nil)]
-    {:create!
-     (fn []
-       (let [batch (sprite-batch)]
+        batch (sprite-batch)]
          (reset! skin (->Skin (internal (files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
          (reset! editor-stage (->Stage (fit-viewport 1440 900 (orthographic-camera)) batch))
@@ -6336,39 +6252,17 @@
                                            (:textures editor-config)))
          (set-input-processor! (input) @editor-stage)
          (add-actor! @editor-stage (main-window))
-         (reset! state {
-                        :dispose! (fn []
-                                    (run! dispose! (vals @sounds))
-                                    (dispose! batch)
-                                    (dispose! @skin)
-                                    (run! dispose! (vals @textures)))
-                        :render! (fn []
-                                   (clear! 0 0 0 0)
-                                   (act! @editor-stage)
-                                   (stage-draw! @editor-stage))
-                        :resize! (fn [width height]
-                                   (vp-update! (get-viewport @editor-stage) width height true))
-                        })))
-     :dispose! (fn [] ((:dispose! @state)))
-     :render! (fn [] ((:render! @state)))
-     :resize!  (fn [width height] ((:resize! @state) width height))
-     :pause! (fn [])
-     :resume! (fn [])
-     }))
-
-(defn editor! []
-  (application (merge
-                     (editor-application-listener
-                       {
-                        :skin "skin/uiskin.json"
-                        :sounds "sounds.edn"
-                        :textures {:folder "resources/"
-                                   :extensions #{"png" "bmp"}}
-                        })
-                     {:title "Editor"
-                      :width 1440 
-                      :height 900 
-                      :fps 60})))
+         {:dispose (fn []
+                     (run! dispose! (vals @sounds))
+                     (dispose! batch)
+                     (dispose! @skin)
+                     (run! dispose! (vals @textures)))
+          :render (fn []
+                    (clear! 0 0 0 0)
+                    (act! @editor-stage)
+                    (stage-draw! @editor-stage))
+          :resize (fn [width height]
+                    (vp-update! (get-viewport @editor-stage) width height true))}))
 
 (defn fit-to-size! [camera tiled-map]
   (let [width (pget (get-properties tiled-map) "width")
@@ -6398,7 +6292,7 @@
 (defn tree-node ^Tree$Node [actor]
   (proxy [Tree$Node] [actor]))
 
-(defn levelgen-create! 
+(defn levelgen-application 
   [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
   (let [world-width (* width world-unit-scale)
         world-height (* height world-unit-scale)
@@ -6472,86 +6366,162 @@
                         window))
     (set-input-processor! input stage)
     (fit-to-size! camera @tiled-map)
-    {:dispose! (fn []
-                 (dispose! batch)
-                 (dispose! skin)
-                 (run! dispose! (vals textures))
-                 (dispose! @tiled-map))
-     :render! (fn []
-                (clear! 0 0 0 0) 
-                (set-projection-matrix! batch (combined camera))
-                (begin batch)
-                (draw-tiled-map! @tiled-map
-                                 batch
-                                 (camera-view-bounds camera)
-                                 (constantly white)
-                                 world-unit-scale)
-                (end batch)
-                (doseq [[k f] {keys-minus (fn [camera]
-                                            (set-zoom! camera (max 0.1 (+ (zoom camera) 0.1)))
+    {:dispose (fn []
+                (dispose! batch)
+                (dispose! skin)
+                (run! dispose! (vals textures))
+                (dispose! @tiled-map))
+     :render (fn []
+               (clear! 0 0 0 0) 
+               (set-projection-matrix! batch (combined camera))
+               (begin batch)
+               (draw-tiled-map! @tiled-map
+                                batch
+                                (camera-view-bounds camera)
+                                (constantly white)
+                                world-unit-scale)
+               (end batch)
+               (doseq [[k f] {keys-minus (fn [camera]
+                                           (set-zoom! camera (max 0.1 (+ (zoom camera) 0.1)))
+                                           (update! camera))
+                              keys-equals (fn [camera]
+                                            (set-zoom! camera (max 0.1 (+ (zoom camera) -0.1)))
                                             (update! camera))
-                               keys-equals (fn [camera]
-                                             (set-zoom! camera (max 0.1 (+ (zoom camera) -0.1)))
-                                             (update! camera))
-                               keys-left (fn [camera]
+                              keys-left (fn [camera]
+                                          (let [pos (position camera)]
+                                            (set-x! pos (- (vec3-x pos) 1))
+                                            (update! camera)))
+                              keys-right (fn [camera]
                                            (let [pos (position camera)]
-                                             (set-x! pos (- (vec3-x pos) 1))
+                                             (set-x! pos (+ (vec3-x pos) 1))
                                              (update! camera)))
-                               keys-right (fn [camera]
-                                            (let [pos (position camera)]
-                                              (set-x! pos (+ (vec3-x pos) 1))
-                                              (update! camera)))
-                               keys-up (fn [camera]
-                                         (let [pos (position camera)]
-                                           (set-y! pos (+ (vec3-y pos) 1))
-                                           (update! camera)))
-                               keys-down (fn [camera]
-                                           (let [pos (position camera)]
-                                             (set-y! pos (- (vec3-y pos) 1))
-                                             (update! camera)))}]
-                  (when (key-pressed? input k)
-                    (f camera)))
-                (act! stage)
-                (stage-draw! stage))
-     :resize! (fn [width height]
-                (vp-update! (get-viewport stage) width height true)
-                (vp-update! viewport width height false))}))
+                              keys-up (fn [camera]
+                                        (let [pos (position camera)]
+                                          (set-y! pos (+ (vec3-y pos) 1))
+                                          (update! camera)))
+                              keys-down (fn [camera]
+                                          (let [pos (position camera)]
+                                            (set-y! pos (- (vec3-y pos) 1))
+                                            (update! camera)))}]
+                 (when (key-pressed? input k)
+                   (f camera)))
+               (act! stage)
+               (stage-draw! stage))
+     :resize (fn [width height]
+               (vp-update! (get-viewport stage) width height true)
+               (vp-update! viewport width height false))}))
 
-(defn levelgen-application-config []
-  (let [state (atom nil)]
-    {:create! (fn []
-                (reset! state (levelgen-create!
-                                {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
-                                                (-> "properties.edn" io/resource slurp edn/read-string)) 
-                                 :world-unit-scale (/ 48)
-                                 :width 1440
-                                 :height 900
-                                 :skin "skin/uiskin.json"
-                                 :textures {:folder "resources/"
-                                            :extensions #{"png" "bmp"}}
-                                 :stage-w 1440
-                                 :stage-h 900})))
-     :dispose! (fn []
-                 ((:dispose! @state))) 
-     :render! (fn []
-                ((:render! @state))) 
-     :resize! (fn [width height]
-                ((:resize! @state) width height))
-     :pause! (fn [])
-     :resume! (fn [])
-     :title "Levelgen"
-     :width 1440
-     :height 900
-     :fps 60}))
+(defn draw-text-application []
+  (let [viewport-width 1440
+        viewport-height 900
+        batch (sprite-batch)
+        font (let [generator (free-type-font-generator (internal (files) "fonts/films.EXL_____.ttf"))
+                   parameter (doto (font-parameter)
+                               (set-size! 16)
+                               (set-min-filter! :texture.filter/linear)
+                               (set-mag-filter! :texture.filter/linear))
+                   font (generate-font generator parameter)]
+               (dispose! generator)
+               (set-markup-enabled! (data font) true)
+               font)
+
+        viewport (fit-viewport viewport-width
+                               viewport-height
+                               (doto (orthographic-camera)
+                                 (set-to-ortho! false viewport-width viewport-height)))]
+    {:dispose (fn []
+                (dispose! batch)
+                (dispose! font))
+     :render (fn []
+               (clear! 0.08 0.08 0.1 1)
+               (set-projection-matrix! batch (combined (vp-camera viewport)))
+               (begin batch)
+               (draw! font
+                      batch 
+                      "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
+                      220
+                      240
+                      0
+                      :align/center
+                      false)
+               (end batch))
+     :resize (fn [width height]
+               (vp-update! viewport width height true))}))
+
+(defn lwjgl3-application-configuration
+  ^Lwjgl3ApplicationConfiguration 
+  [{:keys [title 
+           width 
+           height 
+           fps]}]
+  (doto (Lwjgl3ApplicationConfiguration.)
+    (.setTitle title)
+    (.setWindowedMode width height)
+    (.setForegroundFPS fps)))
+
+(defn application-listener
+  ^ApplicationListener 
+  [{:keys [create! dispose! render! resize! pause! resume!]}]
+  (reify ApplicationListener
+    (create [_]
+      (create!))
+    (dispose [_]
+      (dispose!))
+    (render [_]
+      (render!))
+    (resize [_ width height]
+      (resize! width height))
+    (pause [_]
+      (pause!))
+    (resume [_]
+      (resume!))))
+
+(defn lwjgl3-application [listener config]
+  (Lwjgl3Application. (application-listener listener) 
+                      (lwjgl3-application-configuration config)))
+
+(defn draw-text-demo! []
+  (lwjgl3-application (listener-bind-state draw-text-application)
+                      {:title "draw-text! demo"
+                       :width 1440
+                       :height 900
+                       :fps 60}))
 
 (defn levelgen! []
-  (application 
-    (levelgen-application-config)))
+  (lwjgl3-application (listener-bind-state 
+                        (fn []
+                          (levelgen-application
+                            {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
+                                            (-> "properties.edn" io/resource slurp edn/read-string)) 
+                             :world-unit-scale (/ 48)
+                             :width 1440
+                             :height 900
+                             :skin "skin/uiskin.json"
+                             :textures {:folder "resources/"
+                                        :extensions #{"png" "bmp"}}
+                             :stage-w 1440
+                             :stage-h 900})))
+                      {:title "Levelgen"
+                       :width 1440
+                       :height 900
+                       :fps 60}))
 
-(comment
-  ; smoke test
-  ; draw text
-  ; levelgen
-  ; game
-  ; editor 
-  )
+(defn game! []
+  (lwjgl3-application (listener-bind-state game-application)
+                      {:title "Moon"
+                       :width 1440 
+                       :height 900 
+                       :fps 60}))
+
+(defn editor! []
+  (lwjgl3-application (listener-bind-state editor-application)
+                      {:title "Editor"
+                       :width 1440 
+                       :height 900 
+                       :fps 60}))
+
+(defn smoke-test []
+  (draw-text-demo!)
+  (levelgen!)
+  (game!)
+  (editor!))
