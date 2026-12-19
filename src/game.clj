@@ -5844,6 +5844,11 @@
     (.setVisible (get-layer (get-layers tiled-map) "creatures") true)
     tiled-map))
 
+(import '(com.badlogic.gdx.scenes.scene2d.ui Tree Tree$Node))
+
+(defn tree-node [actor]
+  (proxy [Tree$Node] [actor]))
+
 (defn levelgen-create! 
   [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
   (let [world-width (* width world-unit-scale)
@@ -5857,22 +5862,40 @@
                  (gdl/set-to-ortho! false world-width world-height))
         viewport (gdl/viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (doto (gdl/stage (gdl/viewport stage-w stage-h) batch)
-                (add-actor! (let [window (->Window "Edit" skin)] 
-                                    (doseq [[label level-fn] [["Vampire" create-vampire-level]
-                                                              ["UF Caves" create-uf-caves]
-                                                              ["Modules" create-modules-level]]]
-                                      (add-cell! window (doto (->TextButton (str "Generate " label) skin)
-                                                           (gdl/add-listener! (change-listener
-                                                                                (fn [_event _actor]
-                                                                                  ; oooh! an UI event is a full application event
-                                                                                  ; so we should pass it to UI sys
-                                                                                  (gdl/dispose! @tiled-map)
-                                                                                  (reset! tiled-map (generate-tiled-map level-fn db textures))
-                                                                                  (fit-to-size! camera @tiled-map))))))
-                                      (table/row! window))
-                                    (pack! window)
-                                    window)))]
+        stage (gdl/stage (gdl/viewport stage-w stage-h) batch)]
+    (add-actor! stage (let [window (->Window "Tree" skin)] 
+                        (add-cell! window (let [tree (Tree. skin)]
+                                            (.add tree (tree-node (->Label "db" skin)))
+                                            (.add tree (tree-node (->Label "files" skin)))
+                                            (.add tree (tree-node (->Label "input" skin)))
+                                            (.add tree (tree-node (->Label "batch" skin)))
+                                            (.add tree (tree-node (->Label "world-unit-scale" skin)))
+                                            (.add tree (tree-node (->Label "skin" skin)))
+                                            (.add tree (tree-node (->Label "textures" skin)))
+                                            (.add tree (tree-node (->Label "camera" skin)))
+                                            (.add tree (tree-node (->Label "viewport" skin)))
+                                            (.add tree (tree-node (->Label "tiled-map" skin)))
+                                            (.add tree (tree-node (->Label "stage" skin)))
+                                            tree))
+                        ;(table/row! window)
+                        (pack! window)
+                        (gdl/set-position! window 50 900)
+                        window))
+    (add-actor! stage (let [window (->Window "Edit" skin)] 
+                        (doseq [[label level-fn] [["Vampire" create-vampire-level]
+                                                  ["UF Caves" create-uf-caves]
+                                                  ["Modules" create-modules-level]]]
+                          (add-cell! window (doto (->TextButton (str "Generate " label) skin)
+                                              (gdl/add-listener! (change-listener
+                                                                   (fn [_event _actor]
+                                                                     ; oooh! an UI event is a full application event
+                                                                     ; so we should pass it to UI sys
+                                                                     (gdl/dispose! @tiled-map)
+                                                                     (reset! tiled-map (generate-tiled-map level-fn db textures))
+                                                                     (fit-to-size! camera @tiled-map))))))
+                          (table/row! window))
+                        (pack! window)
+                        window))
     (set-input-processor! input stage)
     (fit-to-size! camera @tiled-map)
     {:dispose! (fn []
@@ -5890,25 +5913,25 @@
                                  (constantly (float-bits white))
                                  world-unit-scale)
                 (gdl/end batch)
-                (doseq [[k f] {keys-minus (fn []
+                (doseq [[k f] {keys-minus (fn [camera]
                                             (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) 0.1)))
                                             (gdl/update! camera))
-                               keys-equals (fn []
+                               keys-equals (fn [camera]
                                              (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.1)))
                                              (gdl/update! camera))
-                               keys-left (fn []
+                               keys-left (fn [camera]
                                            (let [pos (gdl/position camera)]
                                              (set-x! pos (- (vec3-x pos) 1))
                                              (gdl/update! camera)))
-                               keys-right (fn []
+                               keys-right (fn [camera]
                                             (let [pos (gdl/position camera)]
                                               (set-x! pos (+ (vec3-x pos) 1))
                                               (gdl/update! camera)))
-                               keys-up (fn []
+                               keys-up (fn [camera]
                                          (let [pos (gdl/position camera)]
                                            (set-y! pos (+ (vec3-y pos) 1))
                                            (gdl/update! camera)))
-                               keys-down (fn []
+                               keys-down (fn [camera]
                                            (let [pos (gdl/position camera)]
                                              (set-y! pos (- (vec3-y pos) 1))
                                              (gdl/update! camera)))}]
