@@ -36,7 +36,7 @@
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
            (com.badlogic.gdx.scenes.scene2d Event)
-           (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Widget Window)
+           (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable)
            (space.earlygrey.shapedrawer ShapeDrawer)))
 
@@ -5844,9 +5844,7 @@
     (.setVisible (get-layer (get-layers tiled-map) "creatures") true)
     tiled-map))
 
-(import '(com.badlogic.gdx.scenes.scene2d.ui Tree Tree$Node))
-
-(defn tree-node [actor]
+(defn tree-node ^Tree$Node [actor]
   (proxy [Tree$Node] [actor]))
 
 (defn levelgen-create! 
@@ -5863,23 +5861,70 @@
         viewport (gdl/viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
         stage (gdl/stage (gdl/viewport stage-w stage-h) batch)]
-    (add-actor! stage (let [window (->Window "Tree" skin)] 
-                        (add-cell! window (let [tree (Tree. skin)]
-                                            (.add tree (tree-node (->Label "db" skin)))
-                                            (.add tree (tree-node (->Label "files" skin)))
-                                            (.add tree (tree-node (->Label "input" skin)))
-                                            (.add tree (tree-node (->Label "batch" skin)))
-                                            (.add tree (tree-node (->Label "world-unit-scale" skin)))
-                                            (.add tree (tree-node (->Label "skin" skin)))
-                                            (.add tree (tree-node (->Label "textures" skin)))
-                                            (.add tree (tree-node (->Label "camera" skin)))
-                                            (.add tree (tree-node (->Label "viewport" skin)))
-                                            (.add tree (tree-node (->Label "tiled-map" skin)))
-                                            (.add tree (tree-node (->Label "stage" skin)))
-                                            tree))
-                        ;(table/row! window)
-                        (pack! window)
-                        (gdl/set-position! window 50 900)
+    (add-actor! stage (let [^Window window (->Window "Tree" skin)
+                            ^Tree tree (Tree. (gdl/as-skin skin))
+                            pane (gdl/scroll-pane tree skin)
+                            fit-window! (fn []
+                                          (pack! window)
+                                          (.setSize window
+                                                    (float (min (.getWidth window) (- stage-w 40)))
+                                                    (float (min (.getHeight window) (- stage-h 40)))))]
+                        (.add tree (let [^Tree$Node node (tree-node (->Label "db" skin))]
+                                     ; all properties!
+                                     #_(doseq [k (keys db)]
+                                       (.add node (tree-node (->Label (name k) skin))))
+                                     node))
+                        (.add tree (tree-node (->Label "files" skin)))
+                        (.add tree (tree-node (->Label "input" skin)))
+                        (.add tree (let [^Tree$Node node (tree-node (->Label "batch" skin))]
+                                     (doseq [k (keys (bean batch))]
+                                       (.add node (tree-node (->Label (name k) skin))))
+                                     node))
+                        (.add tree (tree-node (->Label "world-unit-scale" skin)))
+                        (.add tree (tree-node (->Label "skin" skin)))
+                        (.add tree (tree-node (->Label "textures" skin)))
+                        (.add tree (tree-node (->Label "camera" skin)))
+                        (.add tree (tree-node (->Label "viewport" skin)))
+
+                        ; TODO read vampire via XML
+                        ; splurt out as edn
+                        ; and make editable?
+
+                        ; TiledMap extends Map
+                        ; fields:
+                        ; TiledMapTileSets tilesets
+                        ; Array<? extends Disposable> ownedResources (not in bean??)
+
+                        ; Map:
+                        ;  private MapLayers layers = new MapLayers();
+	                ; private MapProperties properties = new MapProperties();
+                        ; 
+
+                        ; TiledMapTileSets:
+                        ; Array<TiledMapTileSet> tilesets
+
+                        ; TiledMapTileSet:
+                        ; String name
+                        ; IntMap<TiledMapTile> tiles
+                        ; MapProperties properties
+                        (.add tree (let [^Tree$Node node (tree-node (->Label (str "tiled-map" "-" (class @tiled-map)) skin))
+                                         data (bean @tiled-map)]
+                                     (println data)
+                                     (doseq [[k v] data]
+                                       (.add node (tree-node (->Label (str (name k) " - " (class v)) skin))))
+                                     node))
+                        (.add tree (tree-node (->Label "stage" skin)))
+                        (gdl/add-listener! tree
+                                           (proxy [ClickListener] []
+                                             (clicked [_event _x _y]
+                                               (fit-window!))))
+                        (doto (add-cell! window pane)
+                          (expand!)
+                          (fill-x!)
+                          (fill-y!))
+                        (.setResizable window true)
+                        (fit-window!)
+                        (gdl/set-position! window 40 40)
                         window))
     (add-actor! stage (let [window (->Window "Edit" skin)] 
                         (doseq [[label level-fn] [["Vampire" create-vampire-level]
