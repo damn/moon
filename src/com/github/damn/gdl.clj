@@ -5102,18 +5102,6 @@
                           (mapv int (unproject *stage-viewport* (get-input-position)))))
 
 (def ^:dynamic *batch*)
-(def draw-item-on-cursor! (fn []
-                            (when-let [item (:entity/item-on-cursor @(player-eid))]
-                              (draw-texture-region! *batch*
-                                                    (get-unit-scale)
-                                                    (image->texture-region (:entity/image item))
-                                                    (ui-viewport-mouse-position)
-                                                    {:center? true}))))
-(defn item-on-cursor-actor []
-  (actor 
-    {:act! (fn [_this _delta])
-     :draw! (fn [_this _batch _parent-alpha]
-              (draw-item-on-cursor!))}))
 
 (defn info-window* []
   (create-info-window 
@@ -5415,12 +5403,22 @@
                                                         :y (+ (/ (ui-viewport-height) 2) 200)
                                                         :text text
                                                         :scale 2.5
-                                                        :up? true})))})]
+                                                        :up? true})))})
+        item-on-cursor-actor (actor 
+                               {:act! (fn [_this _delta])
+                                :draw! (fn [_this _batch _parent-alpha]
+                                         (when-let [item (:entity/item-on-cursor @(player-eid))]
+                                           (draw-texture-region! *batch*
+                                                                 (get-unit-scale)
+                                                                 (image->texture-region (:entity/image item))
+                                                                 (ui-viewport-mouse-position)
+                                                                 {:center? true})))})
+        ]
     (doseq [actor [(create-action-bar) 
                    (dev-menu)
                    (hp-mana-bars)
                    (ui-windows)
-                   (item-on-cursor-actor)
+                   item-on-cursor-actor
                    player-message-actor]]
       (add-actor! *stage* actor))
     (set-input-processor! (input) *stage*)
