@@ -23,9 +23,9 @@
                    "wav/"
                    ]
   :aliases {
-            "game"      ["run" "-m" "loop" "((requiring-resolve 'game/game!))"]
-            "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'game/levelgen!))"]
-            "editor"    ["run" "-m" "loop" "((requiring-resolve 'game/editor!))"]
+            "game"      ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/game!))"]
+            "levelgen"  ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/levelgen!))"]
+            "editor"    ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/editor!))"]
             "draw-text" ["run" "-m" "loop" "((requiring-resolve 'com.github.damn.gdl/draw-text-demo!))"]
             }
   :plugins [[lein-hiera "2.0.0"]
