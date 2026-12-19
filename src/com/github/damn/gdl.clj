@@ -5032,12 +5032,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def ^:dynamic *cursors*)
-
-(def ^:dynamic *viewport*)
-
-(def world-mouse-position #(unproject *viewport* (get-input-position)))
-
 (defn spawn-entity! [entity]
   (let [{:entity/keys [position width height collides? z-order rotation-angle]} entity
         id (:entity/id entity)
@@ -5082,21 +5076,19 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(def unproject-viewport #(unproject *viewport* %))
-
-(def camera-zoom (fn [] (zoom (vp-camera *viewport*))))
-
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
-                               (fn [[path [hotspot-x hotspot-y]]]
-                                 (let [pixmap (pixmap (internal (files) path))
-                                       cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
-                                   (dispose! pixmap)
-                                   cursor))))
-  (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (let [stage-viewport (fit-viewport 1440 900)
+  (let [viewport (create-viewport! 1440 900 world-unit-scale)
+        unproject-viewport #(unproject viewport %)
+        camera-zoom (fn [] (zoom (vp-camera viewport)))
+        cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
+                             (fn [[path [hotspot-x hotspot-y]]]
+                               (let [pixmap (pixmap (internal (files) path))
+                                     cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
+                                 (dispose! pixmap)
+                                 cursor)))
+        stage-viewport (fit-viewport 1440 900)
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                        [path (new-sound (audio) (internal (files) path))]))
@@ -5363,6 +5355,7 @@
         inventory-visible? #(-> (get-root stage)
                                 (find-actor "moon.ui.windows.inventory")
                                 visible?)
+        world-mouse-position #(unproject viewport (get-input-position))
         ]
     (doseq [actor [(create-action-bar) 
                    dev-menu
@@ -5410,7 +5403,7 @@
 
       {:dispose (fn []
                   (dispose! batch)
-                  (run! dispose! (vals *cursors*))
+                  (run! dispose! (vals cursors))
                   (dispose! font)
                   (dispose! shape-drawer-texture)
                   (dispose! skin)
@@ -5424,9 +5417,9 @@
                                          player-eid 
                                          mouseover-eid 
                                          (get-mouseover-actor)
-                                         (unproject *viewport* (get-input-position)))
+                                         (unproject viewport (get-input-position)))
                  (reset! active-entities (active-entities* @content-grid @(player-eid)))
-                 (set-camera-position!* *viewport* (:entity/position @(player-eid)))
+                 (set-camera-position!* viewport (:entity/position @(player-eid)))
                  (let [player-eid (player-eid)
                        mouseover-eid @mouseover-eid
                        interaction-state (create-interaction-state (mouseover-actor-info) 
@@ -5441,7 +5434,7 @@
                                                 tx-event-txs
                                                 generate-id!*
                                                 create-timer*)]
-                   (set-cursor! (graphics) (safe-get *cursors* cursor-key))
+                   (set-cursor! (graphics) (safe-get cursors cursor-key))
                    (handle-txs! txs))
                  (reset! paused?
                          (or #_error
@@ -5460,11 +5453,11 @@
                                                          entity-tick-txs))
                  (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
                  (doseq [[k f] {(:zoom-in controls) (fn []
-                                                      (let [camera (vp-camera *viewport*)]
+                                                      (let [camera (vp-camera viewport)]
                                                         (set-zoom! camera (max 0.1 (+ (zoom camera) 0.025)))
                                                         (update! camera)))
                                 (:zoom-out controls) (fn []
-                                                       (let [camera (vp-camera *viewport*)]
+                                                       (let [camera (vp-camera viewport)]
                                                          (set-zoom! camera (max 0.1 (+ (zoom camera) -0.025)))
                                                          (update! camera)))}]
                    (when (key-pressed? (input) k)
@@ -5477,16 +5470,16 @@
                  (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
                  (act! stage)
                  (clear! 0 0 0 0)
-                 (set-projection-matrix! batch (combined (vp-camera *viewport*)))
+                 (set-projection-matrix! batch (combined (vp-camera viewport)))
                  (set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
                  (begin batch)
                  (draw-tiled-map! @tiled-map*
                                   batch
-                                  (camera-view-bounds (vp-camera *viewport*))
+                                  (camera-view-bounds (vp-camera viewport))
                                   (tile-color-setter*
                                     {:ray-blocked? ray-blocked?*
                                      :explored-tile-corners explored-tile-corners
-                                     :light-position (let [pos (position (vp-camera *viewport*))]
+                                     :light-position (let [pos (position (vp-camera viewport))]
                                                        [(vec3-x pos) (vec3-y pos) (vec3-z pos)])
                                      :see-all-tiles? false
                                      :explored-tile-color [0.5 0.5 0.5 1]
@@ -5523,7 +5516,7 @@
                                                               :draw-circle! draw-circle!
                                                               :world-mouse-position world-mouse-position
                                                               }
-                              viewport *viewport*]
+                              viewport viewport]
                           (when @show-tile-grid?
                             (draw-tile-grid draw-line! viewport))
                           (draw-cell-debug factions-iterations
@@ -5563,26 +5556,24 @@
                  (stage-draw! stage))
        :resize (fn [width height]
                  (vp-update! stage-viewport width height true)
-                 (vp-update! *viewport* width height false))})))
+                 (vp-update! viewport width height false))})))
 
 (defn game! []
-  (binding [*cursors* nil
-            *viewport* nil]
-    (let [state (atom nil)]
-      (application {:create! (fn [] 
-                               (reset! state (create!)))
-                    :dispose! (fn []
-                                ((:dispose @state)))
-                    :render!  (fn []
-                                ((:render @state)))
-                    :resize!  (fn [width height]
-                                ((:resize @state) width height))
-                    :pause! (fn [])
-                    :resume! (fn [])
-                    :title "Moon"
-                    :width 1440 
-                    :height 900 
-                    :fps 60}))))
+  (let [state (atom nil)]
+    (application {:create! (fn [] 
+                             (reset! state (create!)))
+                  :dispose! (fn []
+                              ((:dispose @state)))
+                  :render!  (fn []
+                              ((:render @state)))
+                  :resize!  (fn [width height]
+                              ((:resize @state) width height))
+                  :pause! (fn [])
+                  :resume! (fn [])
+                  :title "Moon"
+                  :width 1440 
+                  :height 900 
+                  :fps 60})))
 
 (defn map-form-k->properties
   "Given a map schema gives a map of key to key properties (like :optional)."
