@@ -5370,19 +5370,16 @@
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *batch* (sprite-batch))
   (set! *textures* (create-textures #(internal (files) %)
                                     {:folder "resources/"
                                               :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
-  (set! *shape-drawer* (ShapeDrawer. *batch* (texture-region *shape-drawer-texture* 1 0 1 1)))
   (set! *skin* (create-skin! (internal (files) "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                          [path (new-sound (audio) (internal (files) path))])))
   (set! *stage-viewport* (fit-viewport 1440 900))
-  (set! *stage* (stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
                                  (let [pixmap (pixmap (internal (files) path))
@@ -5390,8 +5387,11 @@
                                    (dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (let [draw-text! (fn [opts]
-                     (draw-text!* *batch*
+  (let [batch (sprite-batch)
+        _ (set! *shape-drawer* (ShapeDrawer. batch (texture-region *shape-drawer-texture* 1 0 1 1)))
+        _ (set! *stage* (stage *stage-viewport* batch))
+        draw-text! (fn [opts]
+                     (draw-text!* batch
                                   *default-font*
                                   @unit-scale
                                   opts))
@@ -5408,7 +5408,7 @@
                                {:act! (fn [_this _delta])
                                 :draw! (fn [_this _batch _parent-alpha]
                                          (when-let [item (:entity/item-on-cursor @(player-eid))]
-                                           (draw-texture-region! *batch*
+                                           (draw-texture-region! batch
                                                                  (get-unit-scale)
                                                                  (image->texture-region (:entity/image item))
                                                                  (ui-viewport-mouse-position)
@@ -5459,7 +5459,7 @@
                              (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*))))
 
       {:dispose (fn []
-                  (dispose! *batch*)
+                  (dispose! batch)
                   (run! dispose! (vals *cursors*))
                   (dispose! *default-font*)
                   (dispose! *shape-drawer-texture*)
@@ -5527,11 +5527,11 @@
                  (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
                  (act! *stage*)
                  (clear! 0 0 0 0)
-                 (set-projection-matrix! *batch* (combined (vp-camera *viewport*)))
-                 (set-color! *batch* 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
-                 (begin *batch*)
+                 (set-projection-matrix! batch (combined (vp-camera *viewport*)))
+                 (set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
+                 (begin batch)
                  (draw-tiled-map! @tiled-map*
-                                  *batch*
+                                  batch
                                   (camera-view-bounds (vp-camera *viewport*))
                                   (tile-color-setter*
                                     {:ray-blocked? ray-blocked?*
@@ -5560,7 +5560,7 @@
                                                               :filled-rect! filled-rect!
                                                               :draw-rect! draw-rect!
                                                               :draw-tx-rg! (fn [image position opts]
-                                                                             (draw-texture-region! *batch*
+                                                                             (draw-texture-region! batch
                                                                                                    @unit-scale
                                                                                                    (image->texture-region image)
                                                                                                    position
@@ -5609,15 +5609,14 @@
                                           render-layers)
                           (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
                         (reset! unit-scale 1)))
-                 (end *batch*)
+                 (end batch)
                  (stage-draw! *stage*))
        :resize (fn [width height]
                  (vp-update! *stage-viewport* width height true)
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*batch* nil
-            *textures* nil
+  (binding [*textures* nil
             *default-font* nil
             *shape-drawer-texture* nil
             *shape-drawer* nil
