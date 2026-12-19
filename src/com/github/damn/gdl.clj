@@ -4594,28 +4594,6 @@
        (nearly-equal? x (int x) 0.001))
     (int x)
     (round-n x 2)))
-(defn draw-bar! [rahmenw rahmenh rahmen-file default-font image->texture-region get-unit-scale batch x y content-file minmaxval name]
-  (draw-texture-region! batch
-                        (get-unit-scale)
-                        (image->texture-region {:image/file rahmen-file})
-                        [x y])
-  (draw-texture-region! batch
-                        (get-unit-scale)
-                        (image->texture-region
-                          {:image/file content-file
-                           :image/bounds [0 0 (* rahmenw (val-max-ratio minmaxval)) rahmenh]})
-                        [x y])
-  (draw-text!* batch
-              default-font
-              (get-unit-scale)
-              {:text (str (readable (minmaxval 0))
-                          "/"
-                          (minmaxval 1)
-                          " "
-                          name)
-               :x (+ x 75)
-               :y (+ y 2)
-               :up? true}))
 
 (defn line-of-sight?
   [raycaster source target]
@@ -5049,12 +5027,6 @@
                             show-potential-field-colors?
                             show-potential-field-colors?
                             controls-info))
-(def state (atom nil))
-
-(def ^:dynamic *textures*)
-
-(def image->texture-region #(get-texture-region *textures* %))
-
 (def ^:dynamic *default-font*)
 (def ^:dynamic *shape-drawer-texture*)
 (def ^:dynamic *shape-drawer*)
@@ -5100,50 +5072,9 @@
 (def ui-mouse-info-text (fn []
                           (mapv int (unproject *stage-viewport* (get-input-position)))))
 
-(defn hp-mana-bars []
-  (actor
-    {:act!
-     (fn [_this _delta])
-     :draw!
-     (fn [_this batch _parent-alpha]
-       (let [stats (:entity/stats @(player-eid))
-             bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
-         (draw-bar! rahmenw 
-                    rahmenh 
-                    rahmen-file 
-                    *default-font* 
-                    image->texture-region 
-                    get-unit-scale 
-                    batch 
-                    bar-x 
-                    y-hp 
-                    hpcontent-file 
-                    (get-hitpoints stats) 
-                    "HP")
-         (draw-bar! rahmenw 
-                    rahmenh 
-                    rahmen-file 
-                    *default-font* 
-                    image->texture-region 
-                    get-unit-scale 
-                    batch 
-                    bar-x 
-                    y-mana 
-                    manacontent-file 
-                    (get-mana stats)
-                    "MP")))}))
-
 (def ^:dynamic *stage*)
 
 (def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
-
-(def actionbar-add-skill! (fn [skill-id image tooltip-text]
-                            (-> (get-root *stage*)
-                                (find-actor "moon.ui.action-bar")
-                                (add-skill! {:skill-id skill-id
-                                             :texture-region (image->texture-region image)
-                                             :tooltip-text tooltip-text}
-                                            *skin*))))
 
 (def get-selected-skill #(-> (get-root *stage*)
                              (find-actor "moon.ui.action-bar")
@@ -5156,14 +5087,6 @@
 (def inventory-visible? #(-> (get-root *stage*)
                              (find-actor "moon.ui.windows.inventory")
                              visible?))
-
-(def inventory-window-set-item! (fn [cell item]
-                                  (-> (get-root *stage*)
-                                      (find-actor "moon.ui.windows.inventory")
-                                      (set-item!* cell
-                                                  {:texture-region (image->texture-region (:entity/image item))
-                                                   :tooltip-text (item-info-text item)}
-                                                  *skin*))))
 
 (def inventory-window-remove-item! (fn [cell] 
                                      (-> (get-root *stage*)
@@ -5229,13 +5152,6 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
-
-(def slot->drawable (fn [slot]
-                      (doto (texture-region-drawable (slot->texture-region* slot))
-                        (set-min-size! inventory-cell-size inventory-cell-size)
-                        (tint! [1 1 1 0.4]))))
-
 (def draw-cell-rect! (fn [x y mouseover? cell]
                        (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size [0.5 0.5 0.5 1])
                        (let [player-entity @(player-eid)]
@@ -5253,36 +5169,10 @@
 (def game-update-labels (fn []
                           (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
 
-(def update-labels (fn []
-                     (map (fn [item]
-                            (if (:icon item)
-                              (update item :icon #(get *textures* %))
-                              item))
-                          (game-update-labels))))
-
-(defn dev-menu []
-  (let [table (->Table)]
-    (doto (add-cell! table (main-table *skin* game-menus (update-labels)))
-      (expand-x!)
-      (fill-x!)
-      (colspan! 1))
-    (row! table)
-    (doto (add-cell! table (doto (->Label "" *skin*)
-                             (set-touchable! :touchable/disabled)))
-      (expand!)
-      (fill-x!)
-      (fill-y!))
-    (row! table)
-    (doto table
-      (pack!)
-      (set-fill-parent! true))))
 
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *textures* (create-textures #(internal (files) %)
-                                    {:folder "resources/"
-                                              :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
   (set! *skin* (create-skin! (internal (files) "skin/uiskin.json")))
@@ -5314,6 +5204,10 @@
                                                         :text text
                                                         :scale 2.5
                                                         :up? true})))})
+        textures (create-textures #(internal (files) %)
+                                  {:folder "resources/"
+                                   :extensions #{"png" "bmp"}}))
+        image->texture-region #(get-texture-region textures %)
         item-on-cursor-actor (actor 
                                {:act! (fn [_this _delta])
                                 :draw! (fn [_this _batch _parent-alpha]
@@ -5336,6 +5230,22 @@
                                                         timer-ratio-txt)
                                              ""))
                         :skin *skin*})
+
+        actionbar-add-skill! (fn [skill-id image tooltip-text]
+                               (-> (get-root *stage*)
+                                   (find-actor "moon.ui.action-bar")
+                                   (add-skill! {:skill-id skill-id
+                                                :texture-region (image->texture-region image)
+                                                :tooltip-text tooltip-text}
+                                               *skin*)))
+
+        inventory-window-set-item! (fn [cell item]
+                                     (-> (get-root *stage*)
+                                         (find-actor "moon.ui.windows.inventory")
+                                         (set-item!* cell
+                                                     {:texture-region (image->texture-region (:entity/image item))
+                                                      :tooltip-text (item-info-text item)}
+                                                     *skin*)))
 
         k->txs {
                 :tx/swap swap!
@@ -5361,6 +5271,13 @@
 
         on-click-cell (fn [_event cell]
                         (handle-txs! (handle-clicked-inventory-cell (player-eid) cell)))
+
+        slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot)))
+
+        slot->drawable (fn [slot]
+                         (doto (texture-region-drawable (slot->texture-region* slot))
+                           (set-min-size! inventory-cell-size inventory-cell-size)
+                           (tint! [1 1 1 0.4])))
 
         ->inventory-cell (fn [slot & {:keys [position]}]
                            (let [cell [slot (or position [0 0])]
@@ -5404,10 +5321,83 @@
                                                             :name "moon.ui.windows.inventory"
                                                             :visible? false})])
                      (set-name! "moon.ui.windows"))
+        draw-bar! (fn [rahmenw rahmenh rahmen-file default-font image->texture-region get-unit-scale batch x y content-file minmaxval name]
+                    (draw-texture-region! batch
+                                          (get-unit-scale)
+                                          (image->texture-region {:image/file rahmen-file})
+                                          [x y])
+                    (draw-texture-region! batch
+                                          (get-unit-scale)
+                                          (image->texture-region
+                                            {:image/file content-file
+                                             :image/bounds [0 0 (* rahmenw (val-max-ratio minmaxval)) rahmenh]})
+                                          [x y])
+                    (draw-text!* batch
+                                 default-font
+                                 (get-unit-scale)
+                                 {:text (str (readable (minmaxval 0))
+                                             "/"
+                                             (minmaxval 1)
+                                             " "
+                                             name)
+                                  :x (+ x 75)
+                                  :y (+ y 2)
+                                  :up? true}))
+        hp-mana-bars (actor
+                       {:act!
+                        (fn [_this _delta])
+                        :draw!
+                        (fn [_this batch _parent-alpha]
+                          (let [stats (:entity/stats @(player-eid))
+                                bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
+                            (draw-bar! rahmenw 
+                                       rahmenh 
+                                       rahmen-file 
+                                       *default-font* 
+                                       image->texture-region 
+                                       get-unit-scale 
+                                       batch 
+                                       bar-x 
+                                       y-hp 
+                                       hpcontent-file 
+                                       (get-hitpoints stats) 
+                                       "HP")
+                            (draw-bar! rahmenw 
+                                       rahmenh 
+                                       rahmen-file 
+                                       *default-font* 
+                                       image->texture-region 
+                                       get-unit-scale 
+                                       batch 
+                                       bar-x 
+                                       y-mana 
+                                       manacontent-file 
+                                       (get-mana stats)
+                                       "MP")))})
+        update-labels (map (fn [item]
+                             (if (:icon item)
+                               (update item :icon #(get textures %))
+                               item))
+                           (game-update-labels))
+        dev-menu (let [table (->Table)]
+                   (doto (add-cell! table (main-table *skin* game-menus update-labels))
+                     (expand-x!)
+                     (fill-x!)
+                     (colspan! 1))
+                   (row! table)
+                   (doto (add-cell! table (doto (->Label "" *skin*)
+                                            (set-touchable! :touchable/disabled)))
+                     (expand!)
+                     (fill-x!)
+                     (fill-y!))
+                   (row! table)
+                   (doto table
+                     (pack!)
+                     (set-fill-parent! true)))
         ]
     (doseq [actor [(create-action-bar) 
-                   (dev-menu)
-                   (hp-mana-bars)
+                   dev-menu
+                   hp-mana-bars
                    ui-windows
                    item-on-cursor-actor
                    player-message-actor]]
@@ -5419,7 +5409,7 @@
                                          (level-fn {:level/creature-properties (prepare-creature-tiles
                                                                                  (all-raw game-db :properties/creatures)
                                                                                  image->texture-region)
-                                                    :textures *textures*})]
+                                                    :textures textures})]
                                      {:tiled-map level-tiled-map
                                       :start-position level-start})]
       (reset! tiled-map* tiled-map)
@@ -5456,7 +5446,7 @@
                   (dispose! *shape-drawer-texture*)
                   (dispose! *skin*)
                   (run! dispose! (vals *sounds*))
-                  (run! dispose! (vals *textures*))
+                  (run! dispose! (vals textures))
                   (dispose! @tiled-map*))
        :render (fn []
                  (update-mouseover-eid!* render-z-order 
@@ -5607,8 +5597,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*textures* nil
-            *default-font* nil
+  (binding [*default-font* nil
             *shape-drawer-texture* nil
             *shape-drawer* nil
             *skin* nil
