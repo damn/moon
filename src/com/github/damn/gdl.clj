@@ -887,24 +887,6 @@
           (add-upd-label! skin table update-fn))))
     table))
 
-(defn create-dev-menu
-  [{:keys [menus update-labels skin]}]
-  (let [table (->Table)]
-    (doto (add-cell! table (main-table skin menus update-labels))
-      (expand-x!)
-      (fill-x!)
-      (colspan! 1))
-    (row! table)
-    (doto (add-cell! table (doto (->Label "" skin)
-                        (set-touchable! :touchable/disabled)))
-      (expand!)
-      (fill-x!)
-      (fill-y!))
-    (row! table)
-    (doto table
-      (pack!)
-      (set-fill-parent! true))))
-
 (defn frames-per-second
   [^Graphics graphics]
   (.getFramesPerSecond graphics))
@@ -5427,10 +5409,22 @@
                               item))
                           (game-update-labels))))
 
-(def dev-menu (fn []
-                (create-dev-menu {:menus game-menus
-                                  :update-labels (update-labels) 
-                                  :skin *skin*})))
+(defn dev-menu []
+  (let [table (->Table)]
+    (doto (add-cell! table (main-table *skin* game-menus (update-labels)))
+      (expand-x!)
+      (fill-x!)
+      (colspan! 1))
+    (row! table)
+    (doto (add-cell! table (doto (->Label "" *skin*)
+                             (set-touchable! :touchable/disabled)))
+      (expand!)
+      (fill-x!)
+      (fill-y!))
+    (row! table)
+    (doto table
+      (pack!)
+      (set-fill-parent! true))))
 
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
