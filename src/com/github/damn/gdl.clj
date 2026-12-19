@@ -5016,13 +5016,6 @@
                     eid)))
 (def mouseover-eid (atom nil))
 (def player-message (atom nil))
-(def draw-player-message! (fn [draw-text! ui-viewport-width ui-viewport-height]
-                            (when-let [text (:text @player-message)]
-                              (draw-text! {:x (/ ui-viewport-width 2)
-                                           :y (+ (/ ui-viewport-height 2) 200)
-                                           :text text
-                                           :scale 2.5
-                                           :up? true}))))
 (def message-duration-seconds 0.5)
 (def paused? (atom false))
 (def explored-tile-corners (atom nil))
@@ -5127,13 +5120,6 @@
     {:act! (fn [_this _delta])
      :draw! (fn [_this _batch _parent-alpha]
               (draw-item-on-cursor!))}))
-
-
-(defn player-message-actor []
-  (actor
-    {:act! (fn [_this _delta])
-     :draw! (fn [_this _batch _parent-alpha]
-              (draw-player-message! draw-text! (ui-viewport-width) (ui-viewport-height)))}))
 
 (defn info-window* []
   (create-info-window 
@@ -5442,13 +5428,22 @@
                                    (dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (doseq [actor [(create-action-bar) 
-                 (dev-menu)
-                 (hp-mana-bars)
-                 (ui-windows)
-                 (item-on-cursor-actor)
-                 (player-message-actor)]]
-    (add-actor! *stage* actor))
+  (let [player-message-actor (actor
+                               {:act! (fn [_this _delta])
+                                :draw! (fn [_this _batch _parent-alpha]
+                                         (when-let [text (:text @player-message)]
+                                           (draw-text! {:x (/ (ui-viewport-width) 2)
+                                                        :y (+ (/ (ui-viewport-height) 2) 200)
+                                                        :text text
+                                                        :scale 2.5
+                                                        :up? true})))})]
+    (doseq [actor [(create-action-bar) 
+                   (dev-menu)
+                   (hp-mana-bars)
+                   (ui-windows)
+                   (item-on-cursor-actor)
+                   player-message-actor]]
+      (add-actor! *stage* actor)))
   (set-input-processor! (input) *stage*)
   (let [{:keys [tiled-map
                 start-position]} (let [{level-tiled-map :tiled-map
