@@ -14,8 +14,8 @@
            (com.badlogic.gdx.scenes.scene2d Actor Event EventListener Group Stage Touchable)
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable ChangeListener)
-           (com.badlogic.gdx.utils.viewport FitViewport Viewport)
-           (com.badlogic.gdx.utils Align Disposable ScreenUtils)
+           (com.badlogic.gdx.utils.viewport ScalingViewport Viewport)
+           (com.badlogic.gdx.utils Align Disposable ScreenUtils Scaling)
            (java.util Random)
            (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
@@ -514,10 +514,11 @@
   x)
 
 (defn fit-viewport
-  ([world-width world-height]
-   (FitViewport. (float world-width) (float world-height)))
-  ([world-width world-height camera]
-   (FitViewport. (float world-width) (float world-height) (as-camera camera))))
+  [world-width world-height camera]
+  (ScalingViewport. Scaling/fit 
+                    world-width 
+                    world-height
+                    (as-camera camera)))
 
 (extend-type BitmapFont$BitmapFontData
   Data
@@ -5088,7 +5089,7 @@
                                      cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
                                  (dispose! pixmap)
                                  cursor)))
-        stage-viewport (fit-viewport 1440 900)
+        stage-viewport (fit-viewport 1440 900 (orthographic-camera))
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                        [path (new-sound (audio) (internal (files) path))]))
@@ -6321,7 +6322,7 @@
        (let [batch (sprite-batch)]
          (reset! skin (->Skin (internal (files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
-         (reset! editor-stage (stage (fit-viewport 1440 900) batch))
+         (reset! editor-stage (stage (fit-viewport 1440 900 (orthographic-camera)) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
                                 [path (new-sound (audio) (internal (files) path))])))
@@ -6404,7 +6405,7 @@
                  (set-to-ortho! false world-width world-height))
         viewport (fit-viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (stage (fit-viewport stage-w stage-h) batch)]
+        stage (stage (fit-viewport stage-w stage-h (orthographic-camera)) batch)]
     (add-actor! stage (let [^Window window (->Window "Tree" skin)
                             ^Tree tree (Tree. (as-skin skin))
                             pane (scroll-pane tree skin)
