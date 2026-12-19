@@ -5032,27 +5032,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def ^:dynamic *stage*)
-
-(def get-selected-skill #(-> (get-root *stage*)
-                             (find-actor "moon.ui.action-bar")
-                             selected-skill))
-
-(def close-windows! #(close-windows!* *stage*))
-
-(def toggle-inventory-visible! #(toggle-inventory-visible!* *stage*))
-
-(def inventory-visible? #(-> (get-root *stage*)
-                             (find-actor "moon.ui.windows.inventory")
-                             visible?))
-
-(def inventory-window-remove-item! (fn [cell] 
-                                     (-> (get-root *stage*)
-                                         (find-actor "moon.ui.windows.inventory")
-                                         (inventory-window-remove-item!* cell))))
-
-(def toggle-entity-info! #(toggle-entity-info!* *stage*))
-
 (def ^:dynamic *cursors*)
 
 (def ^:dynamic *viewport*)
@@ -5141,7 +5120,7 @@
                        (sector! shape-drawer center radius start-radians radians color))
         with-line-width! (fn [width f]
                            (with-line-width shape-drawer width f))
-        _ (set! *stage* (stage stage-viewport batch))
+        stage (stage stage-viewport batch)
         font (create-default-font! font-params)
         draw-text! (fn [opts]
                      (draw-text!* batch
@@ -5191,7 +5170,7 @@
                         :skin skin})
 
         actionbar-add-skill! (fn [skill-id image tooltip-text]
-                               (-> (get-root *stage*)
+                               (-> (get-root stage)
                                    (find-actor "moon.ui.action-bar")
                                    (add-skill! {:skill-id skill-id
                                                 :texture-region (image->texture-region image)
@@ -5199,17 +5178,21 @@
                                                skin)))
 
         inventory-window-set-item! (fn [cell item]
-                                     (-> (get-root *stage*)
+                                     (-> (get-root stage)
                                          (find-actor "moon.ui.windows.inventory")
                                          (set-item!* cell
                                                      {:texture-region (image->texture-region (:entity/image item))
                                                       :tooltip-text (item-info-text item)}
                                                      skin)))
-        show-modal! (fn [opts] (show-modal!* skin *stage* opts))
+        show-modal! (fn [opts] (show-modal!* skin stage opts))
 
         play-sound! (fn [sound-name]
                       (play! (safe-get sounds sound-name)))
-
+        toggle-inventory-visible! #(toggle-inventory-visible!* stage)
+        inventory-window-remove-item! (fn [cell] 
+                                        (-> (get-root stage)
+                                            (find-actor "moon.ui.windows.inventory")
+                                            (inventory-window-remove-item!* cell)))
         k->txs {
                 :tx/swap swap!
                 :tx/spawn-entity spawn-entity!
@@ -5370,10 +5353,16 @@
                      (pack!)
                      (set-fill-parent! true)))
         get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
-                               (stage-hit *stage* x y))
+                               (stage-hit stage x y))
         mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
                                 (mouseover-actor-info* actor)
                                 nil)
+        get-selected-skill #(-> (get-root stage)
+                                (find-actor "moon.ui.action-bar")
+                                selected-skill)
+        inventory-visible? #(-> (get-root stage)
+                                (find-actor "moon.ui.windows.inventory")
+                                visible?)
         ]
     (doseq [actor [(create-action-bar) 
                    dev-menu
@@ -5381,8 +5370,8 @@
                    ui-windows
                    item-on-cursor-actor
                    player-message-actor]]
-      (add-actor! *stage* actor))
-    (set-input-processor! (input) *stage*)
+      (add-actor! stage actor))
+    (set-input-processor! (input) stage)
     (let [{:keys [tiled-map
                   start-position]} (let [{level-tiled-map :tiled-map
                                           level-start :start-position}
@@ -5480,13 +5469,13 @@
                                                          (update! camera)))}]
                    (when (key-pressed? (input) k)
                      (f)))
-                 (doseq [[k f] {(:close-windows-key controls) close-windows!
+                 (doseq [[k f] {(:close-windows-key controls) #(close-windows!* stage)
                                 (:toggle-inventory controls) toggle-inventory-visible!
-                                (:toggle-entity-info controls) toggle-entity-info!}]
+                                (:toggle-entity-info controls) #(toggle-entity-info!* stage)}]
                    (when (key-just-pressed? (input) k)
                      (f)))
                  (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
-                 (act! *stage*)
+                 (act! stage)
                  (clear! 0 0 0 0)
                  (set-projection-matrix! batch (combined (vp-camera *viewport*)))
                  (set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
@@ -5571,14 +5560,13 @@
                           (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
                         (reset! unit-scale 1)))
                  (end batch)
-                 (stage-draw! *stage*))
+                 (stage-draw! stage))
        :resize (fn [width height]
                  (vp-update! stage-viewport width height true)
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*stage* nil
-            *cursors* nil
+  (binding [*cursors* nil
             *viewport* nil]
     (let [state (atom nil)]
       (application {:create! (fn [] 
