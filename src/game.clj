@@ -137,7 +137,7 @@
   [^Sound sound]
   (.play sound))
 
-(defn get-stage
+(defn event-get-stage
   [^Event event]
   (.getStage event))
 
@@ -208,7 +208,7 @@
                     (doto (->TextButton label skin)
                       (gdl/add-listener! (change-listener
                                        (fn [event actor]
-                                         (let [stage (get-stage event)]
+                                         (let [stage (event-get-stage event)]
                                            (add-actor! stage
                                                       (let [window (->Window label skin)]
                                                         (doseq [{:keys [label on-click]} items]
@@ -255,12 +255,6 @@
 (defn frames-per-second
   [^Graphics graphics]
   (.getFramesPerSecond graphics))
-
-(defn internal [path]
-  (gdl/internal (gdl/files) path))
-
-(defn new-sound [file-handle]
-  (gdl/new-sound (gdl/audio) file-handle))
 
 (defn new-cursor
   [^Graphics graphics pixmap hotspot-x hotspot-y]
@@ -845,35 +839,35 @@
      ~@body
      (set-default-line-width ~shape-drawer old-line-width#)))
 
-(defn set-color! [shape-drawer color-float-bits]
+(defn sd-set-color! [shape-drawer color-float-bits]
   (ShapeDrawer/.setColor shape-drawer (float color-float-bits)))
 
 (defn filled-rectangle! [shape-drawer x y w h color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.filledRectangle shape-drawer (float x) (float y) (float w) (float h)))
 
 (defn rectangle! [shape-drawer x y w h color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.rectangle shape-drawer x y w h))
 
 (defn line! [shape-drawer [sx sy] [ex ey] color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.line shape-drawer (float sx) (float sy) (float ex) (float ey)))
 
 (defn circle! [shape-drawer [x y] radius color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.circle shape-drawer x y radius))
 
 (defn ellipse! [shape-drawer [x y] radius-x radius-y color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.ellipse shape-drawer x y radius-x radius-y))
 
 (defn filled-circle! [shape-drawer [x y] radius color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.filledCircle shape-drawer (float x) (float y) (float radius)))
 
 (defn sector! [shape-drawer [center-x center-y] radius start-radians radians color-float-bits]
-  (set-color! shape-drawer color-float-bits)
+  (sd-set-color! shape-drawer color-float-bits)
   (ShapeDrawer/.sector shape-drawer center-x center-y radius start-radians radians))
 
 (defn touched-tiles*
@@ -2178,7 +2172,7 @@
 ; => is coupled to max-steps & also
 ; to friendly units follow player distance
 
-(defn update!
+(defn pf-update!
   [grid pf-cache faction entities max-iterations]
   (let [tiles->entities (let [entities (filter #(= (:entity/faction @%) faction)
                                                entities)]
@@ -2308,9 +2302,9 @@
 
 (defn- button?
   [actor]
-  (or (gdl/button? actor)
+  (or (gdl/button?* actor)
       (when-let [parent (gdl/parent actor)]
-        (gdl/button? parent))))
+        (gdl/button?* parent))))
 
 (defn label? [x]
   (instance? Label x))
@@ -2609,7 +2603,7 @@
                            (gdl/set-to-ortho! false world-width world-height)))))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
-  (let [generator (gdl/free-type-font-generator (internal path))
+  (let [generator (gdl/free-type-font-generator (gdl/internal (gdl/files) path))
         parameter (doto (gdl/font-parameter)
                     (gdl/set-size! (* size quality-scaling))
                     (gdl/set-min-filter! :texture.filter/linear)
@@ -3927,7 +3921,7 @@
     (let [delta-time (min delta-time max-delta)]
       (tick-main-timer! delta-time)
       (doseq [[faction max-iterations] factions-iterations]
-        (update! @grid
+        (pf-update! @grid
                  potential-field-cache
                  faction
                  @active-entities
@@ -4676,8 +4670,6 @@
 
 (def ^:dynamic *viewport*)
 
-(def set-projection-matrix! #(gdl/set-projection-matrix! *batch* (gdl/combined (gdl/vp-camera *viewport*))))
-
 (def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
 
 (def set-camera-position! #(set-camera-position!* *viewport* (:entity/position @(player-eid))))
@@ -4883,20 +4875,21 @@
   (gdl/colors! "PRETTY_NAME" (->Color 0.84 0.8 0.52 1))
   (set! (.initialTime (TooltipManager/getInstance)) 0)
   (set! *batch* (gdl/sprite-batch))
-  (set! *textures* (create-textures internal {:folder "resources/"
+  (set! *textures* (create-textures #(gdl/internal (gdl/files) %)
+                                    {:folder "resources/"
                                               :extensions #{"png" "bmp"}}))
   (set! *default-font* (create-default-font! font-params))
   (set! *shape-drawer-texture* (white-pixel-texture))
   (set! *shape-drawer* (ShapeDrawer. *batch* (gdl/texture-region *shape-drawer-texture* 1 0 1 1)))
-  (set! *skin* (create-skin! (internal "skin/uiskin.json")))
+  (set! *skin* (create-skin! (gdl/internal (gdl/files) "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                         [path (new-sound (internal path))])))
+                         [path (gdl/new-sound (gdl/audio) (gdl/internal (gdl/files) path))])))
   (set! *stage-viewport* (gdl/viewport 1440 900))
   (set! *stage* (gdl/stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
-                                 (let [pixmap (gdl/pixmap (internal path))
+                                 (let [pixmap (gdl/pixmap (gdl/internal (gdl/files) path))
                                        cursor (new-cursor (gdl/graphics) pixmap hotspot-x hotspot-y)]
                                    (gdl/dispose! pixmap)
                                    cursor))))
@@ -4949,7 +4942,7 @@
   (gdl/vp-update! *stage-viewport* width height true)
   (gdl/vp-update! *viewport* width height false))
 
-(defn dispose! []
+(defn gdispose! []
   (gdl/dispose! *batch*)
   (run! gdl/dispose! (vals *cursors*))
   (gdl/dispose! *default-font*)
@@ -4997,7 +4990,7 @@
   (update-message-counter! (get-delta-time (gdl/graphics)))
   (stage-act!)
   (clear-screen!)
-  (set-projection-matrix!)
+  (gdl/set-projection-matrix! *batch* (gdl/combined (gdl/vp-camera *viewport*)))
   (set-batch-color!) 
   (batch-begin!)
   (draw-tiled-map!*)
@@ -5018,7 +5011,7 @@
             *cursors* nil
             *viewport* nil]
     (gdl/application {:create! create!
-                      :dispose! dispose!
+                      :dispose! gdispose!
                       :render!  render!
                       :resize!  resize!
                       :pause! (fn [])

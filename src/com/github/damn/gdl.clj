@@ -495,7 +495,7 @@
   (bg-checked [button-group]
     (.getChecked button-group)))
 
-(defn button? [x]
+(defn button?* [x]
   (instance? Button x))
 
 (defn free-type-font-generator [file-handle]
