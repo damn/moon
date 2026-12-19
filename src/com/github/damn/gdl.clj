@@ -5032,20 +5032,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def ^:dynamic *stage-viewport*)
-
-(defn ui-viewport-width []
-  (world-width *stage-viewport*))
-
-(defn ui-viewport-height []
-  (world-height *stage-viewport*))
-
-(defn ui-viewport-mouse-position []
-  (unproject *stage-viewport* (get-input-position)))
-
-(def ui-mouse-info-text (fn []
-                          (mapv int (unproject *stage-viewport* (get-input-position)))))
-
 (def ^:dynamic *stage*)
 
 (def get-selected-skill #(-> (get-root *stage*)
@@ -5066,13 +5052,6 @@
                                          (inventory-window-remove-item!* cell))))
 
 (def toggle-entity-info! #(toggle-entity-info!* *stage*))
-
-(def get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
-                                    (stage-hit *stage* x y)))
-
-(def mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
-                             (mouseover-actor-info* actor)
-                             nil))
 
 (def ^:dynamic *cursors*)
 
@@ -5128,14 +5107,9 @@
 
 (def camera-zoom (fn [] (zoom (vp-camera *viewport*))))
 
-(def game-update-labels (fn []
-                          (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom)))
-
-
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *stage-viewport* (fit-viewport 1440 900))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
                                  (let [pixmap (pixmap (internal (files) path))
@@ -5143,7 +5117,8 @@
                                    (dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (let [sounds (into {} 
+  (let [stage-viewport (fit-viewport 1440 900)
+        sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                        [path (new-sound (audio) (internal (files) path))]))
         skin (create-skin! (internal (files) "skin/uiskin.json"))
@@ -5166,13 +5141,17 @@
                        (sector! shape-drawer center radius start-radians radians color))
         with-line-width! (fn [width f]
                            (with-line-width shape-drawer width f))
-        _ (set! *stage* (stage *stage-viewport* batch))
+        _ (set! *stage* (stage stage-viewport batch))
         font (create-default-font! font-params)
         draw-text! (fn [opts]
                      (draw-text!* batch
                                   font
                                   @unit-scale
                                   opts))
+        ui-viewport-width (fn [] 
+                            (world-width stage-viewport))
+        ui-viewport-height (fn []
+                             (world-height stage-viewport))
         player-message-actor (actor
                                {:act! (fn [_this _delta])
                                 :draw! (fn [_this _batch _parent-alpha]
@@ -5186,6 +5165,8 @@
                                   {:folder "resources/"
                                    :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
+        ui-viewport-mouse-position (fn []
+                                     (unproject stage-viewport (get-input-position)))
         item-on-cursor-actor (actor 
                                {:act! (fn [_this _delta])
                                 :draw! (fn [_this _batch _parent-alpha]
@@ -5366,11 +5347,13 @@
                                        manacontent-file 
                                        (get-mana stats)
                                        "MP")))})
+        ui-mouse-info-text (fn []
+                             (mapv int (unproject stage-viewport (get-input-position))))
         update-labels (map (fn [item]
                              (if (:icon item)
                                (update item :icon #(get textures %))
                                item))
-                           (game-update-labels))
+                           (game-update-labels* timer-info mouseover-eid paused? ui-mouse-info-text unproject-viewport camera-zoom))
         dev-menu (let [table (->Table)]
                    (doto (add-cell! table (main-table skin game-menus update-labels))
                      (expand-x!)
@@ -5386,6 +5369,11 @@
                    (doto table
                      (pack!)
                      (set-fill-parent! true)))
+        get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
+                               (stage-hit *stage* x y))
+        mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
+                                (mouseover-actor-info* actor)
+                                nil)
         ]
     (doseq [actor [(create-action-bar) 
                    dev-menu
@@ -5585,12 +5573,11 @@
                  (end batch)
                  (stage-draw! *stage*))
        :resize (fn [width height]
-                 (vp-update! *stage-viewport* width height true)
+                 (vp-update! stage-viewport width height true)
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*stage-viewport* nil
-            *stage* nil
+  (binding [*stage* nil
             *cursors* nil
             *viewport* nil]
     (let [state (atom nil)]
