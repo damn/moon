@@ -3246,14 +3246,6 @@
      true)
     s))
 
-(defn create-viewport! [width height world-unit-scale]
-  (let [world-width (* width world-unit-scale)
-        world-height (* height world-unit-scale)]
-    (fit-viewport world-width
-                         world-height
-                         (doto (orthographic-camera)
-                           (set-to-ortho! false world-width world-height)))))
-
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
   (let [generator (free-type-font-generator (internal (files) path))
         parameter (doto (font-parameter)
@@ -5059,7 +5051,15 @@
 
   (set! (.initialTime (TooltipManager/getInstance)) 0)
 
-  (let [viewport (create-viewport! 1440 900 world-unit-scale)
+  (let [viewport (let [width 1440
+                       height 900
+                       y-down? false
+                       world-width (* width world-unit-scale)
+                       world-height (* height world-unit-scale)]
+                   (fit-viewport world-width
+                                 world-height
+                                 (doto (orthographic-camera)
+                                   (set-to-ortho! y-down? world-width world-height))))
 
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
