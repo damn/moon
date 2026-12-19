@@ -5027,7 +5027,6 @@
                             show-potential-field-colors?
                             show-potential-field-colors?
                             controls-info))
-(def ^:dynamic *shape-drawer-texture*)
 (def ^:dynamic *shape-drawer*)
 
 (def unit-scale (atom 1))
@@ -5172,7 +5171,6 @@
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *shape-drawer-texture* (white-pixel-texture))
   (set! *skin* (create-skin! (internal (files) "skin/uiskin.json")))
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
@@ -5186,7 +5184,8 @@
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
   (let [batch (sprite-batch)
-        _ (set! *shape-drawer* (ShapeDrawer. batch (texture-region *shape-drawer-texture* 1 0 1 1)))
+        shape-drawer-texture (white-pixel-texture)
+        _ (set! *shape-drawer* (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1)))
         _ (set! *stage* (stage *stage-viewport* batch))
         font (create-default-font! font-params)
         draw-text! (fn [opts]
@@ -5442,7 +5441,7 @@
                   (dispose! batch)
                   (run! dispose! (vals *cursors*))
                   (dispose! font)
-                  (dispose! *shape-drawer-texture*)
+                  (dispose! shape-drawer-texture)
                   (dispose! *skin*)
                   (run! dispose! (vals *sounds*))
                   (run! dispose! (vals textures))
@@ -5596,8 +5595,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*shape-drawer-texture* nil
-            *shape-drawer* nil
+  (binding [*shape-drawer* nil
             *skin* nil
             *sounds* nil
             *stage-viewport* nil
