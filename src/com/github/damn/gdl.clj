@@ -19,7 +19,6 @@
            (java.util Random)
            (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.table :as table]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.math :as math]
@@ -379,14 +378,14 @@
 (defn add-cell! [table actor]
   (Table/.add table (actor-coerce actor)))
 
-(extend-type Table
-  table/Table
-  (row! [table]
-    (.row table))
-  (defaults [table]
-    (.defaults table))
-  (set-fill-parent! [table flag?]
-    (.setFillParent table flag?)))
+(defn row! [table]
+  (Table/.row table))
+
+(defn cell-defaults [table]
+  (.defaults ^Table table))
+
+(defn set-fill-parent! [table flag?]
+  (Table/.setFillParent table flag?))
 
 (defn actor [{:keys [act! draw!]}]
   (proxy [Actor] []
@@ -836,7 +835,7 @@
      (doseq [c [{:actor (create-from-texture icon)}
                 {:actor lbl}]]
        (add-cell! sub-table (:actor c)))
-     (table/row! sub-table)
+     (row! sub-table)
      (pack! sub-table)
      (add-actor! tbl (set-label-text-actor lbl text-fn))
      (doto (add-cell! tbl sub-table)
@@ -873,7 +872,7 @@
                                                                          (add-listener! (change-listener
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
-                                                        (table/row! window)
+                                                        (row! window)
                                                         (pack! window)
                                                         (add-cell! (title-table window)
                                                               (doto (->TextButton "X" skin)
@@ -882,7 +881,7 @@
                                                                                    (remove! window))))))
                                                         window)))))))})]
       (add-cell! table (:actor cell)))
-    (table/row! table)
+    (row! table)
     (pack! table)
     (doseq [{:keys [label update-fn icon]} update-labels]
       (let [update-fn #(str label ": " (update-fn))]
@@ -898,16 +897,16 @@
       (expand-x!)
       (fill-x!)
       (colspan! 1))
-    (table/row! table)
+    (row! table)
     (doto (add-cell! table (doto (->Label "" skin)
                         (set-touchable! :touchable/disabled)))
       (expand!)
       (fill-x!)
       (fill-y!))
-    (table/row! table)
+    (row! table)
     (doto table
       (pack!)
-      (table/set-fill-parent! true))))
+      (set-fill-parent! true))))
 
 (defn frames-per-second
   [^Graphics graphics]
@@ -1754,7 +1753,7 @@
     (doseq [row rows]
       (doseq [actor row]
         (add-cell! cell-table actor))
-      (table/row! cell-table))
+      (row! cell-table))
     (pack! cell-table)
     (set-name! cell-table name)
     cell-table))
@@ -1765,7 +1764,7 @@
   (let [window (->Window title skin)]
     (doto (add-cell! window cell-table)
       (pad! pad))
-    (table/row! window)
+    (row! window)
     (pack! window)
     (set-name! window name)
     (set-visible! window visible?)
@@ -2504,13 +2503,13 @@
         ^String text text
         window (->Window title skin)]
     (add-cell! window (->Label text skin))
-    (table/row! window)
+    (row! window)
     (add-cell! window (doto (->TextButton button-text skin)
                    (add-listener! (change-listener
                                     (fn [_event _actor]
                                       (remove! (find-actor (get-root stage) "moon.ui.modal-window"))
                                       (on-click))))))
-    (table/row! window)
+    (row! window)
     (pack! window)
     (set-modal! window true)
     (set-name! window "moon.ui.modal-window")
@@ -2532,7 +2531,7 @@
         window (->Window title skin)
         c (add-cell! window label)]
     (expand! c)
-    (table/row! window)
+    (row! window)
     (pack! window)
     (set-name! window actor-name)
     (set-visible! window visible?)
@@ -4105,16 +4104,16 @@
 
 (defn create-action-bar []
   (let [table (table)]
-    (pad! (table/defaults table) 2)
+    (pad! (cell-defaults table) 2)
     (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
                               (set-name! "moon.ui.action-bar.horizontal-group")
                               (set-user-object! (button-group))))
       (expand!)
       (bottom!))
-    (table/row! table)
+    (row! table)
     (doto table
       (pack!)
-      (table/set-fill-parent! true)
+      (set-fill-parent! true)
       (set-name! "moon.ui.action-bar"))))
 
 (defn destroy-entities
@@ -5790,7 +5789,7 @@
     (doseq [row (property-overview-rows property-type clicked-id-fn editor)]
       (doseq [actor row]
         (add-cell! window actor))
-      (table/row! window))
+      (row! window))
     (pack! window)
     (add-cell! (title-table window)
           (doto (new-text-button "X")
@@ -5812,10 +5811,10 @@
 (defn create-animation-widget 
   [{:keys [pad columns]}]
   (let [table (table)]
-    (pad! (table/defaults table) pad)
+    (pad! (cell-defaults table) pad)
     (doseq [actor columns]
       (add-cell! table actor))
-    (table/row! table)
+    (row! table)
     (pack! table)
     table))
 
@@ -5884,17 +5883,17 @@
 
 (defn- list-sounds-table [pad rows]
   (let [table (table)]
-    (pad! (table/defaults table) pad)
+    (pad! (cell-defaults table) pad)
     (doseq [columns rows]
       (doseq [actor columns]
         (add-cell! table actor))
-      (table/row! table))
+      (row! table))
     (pack! table)
     table))
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
   (let [table (table)]
-    (pad! (table/defaults table) 5)
+    (pad! (cell-defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (->TextButton "play!" skin)
                 (add-listener! (change-listener
@@ -5907,7 +5906,7 @@
                                    (clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
                                      (add-cell! table (:actor cell)))
-                                   (table/row! table)
+                                   (row! table)
                                    (remove! (first-ascendant actor Window))
                                    (pack! (first-ascendant table Window))
                                    (let [[k _] (user-object table)]
@@ -5923,7 +5922,7 @@
                   (width! (+ (get-width list-table) 50))
                   (height! (min (- (world-height stage-viewport) 50)
                                 (get-height list-table))))
-                (table/row! window)
+                (row! window)
                 (pack! window)
                 (add-cell! (title-table window)
                       (doto (->TextButton "X" skin)
@@ -5948,7 +5947,7 @@
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
         (add-cell! table (:actor cell)))
-      (table/row! table)
+      (row! table)
       table)))
 
 (defn- one-to-one-widget-value [widget]
@@ -5958,7 +5957,7 @@
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
   (let [table (table)]
-    (pad! (table/defaults table) 5)
+    (pad! (cell-defaults table) 5)
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
                                 (clear-children! table)
@@ -5995,7 +5994,7 @@
                   (doseq [cell row]
                     ; actor not necessary
                     (add-cell! table (:actor cell)))
-                  (table/row! table))))]
+                  (row! table))))]
       (add-one-to-one-rows property-id))
     table))
 
@@ -6006,7 +6005,7 @@
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
   (let [table (table)]
-    (pad! (table/defaults table) 5)
+    (pad! (cell-defaults table) 5)
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
                                 (clear-children! table)
@@ -6042,7 +6041,7 @@
                                                         (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
                     (add-cell! table (:actor cell)))
-                  (table/row! table))))]
+                  (row! table))))]
       (add-one-to-many-rows property-ids))
     table))
 
@@ -6056,12 +6055,12 @@
     (colspan! colspan)
     (fill-x!)
     (expand-x!))
-  (table/row! table))
+  (row! table))
 
 (defn- add-component-window 
   [skin columns]
   (let [window (->Window "Choose" skin)]
-    (pad! (table/defaults window) 5)
+    (pad! (cell-defaults window) 5)
     (add-cell! (title-table window)
           (doto (->TextButton "X" skin)
             (add-listener! (change-listener
@@ -6074,7 +6073,7 @@
                                       (fn [event _actor]
                                         (remove! window)
                                         (f))))))
-      (table/row! window))
+      (row! window))
     (pack! window)
     window))
 
@@ -6098,7 +6097,7 @@
                               [{:keys [display-remove-component-button?
                                        k]}]
                               (let [row-table (table)]
-                                (pad! (table/defaults table) 2)
+                                (pad! (cell-defaults table) 2)
                                 (doto (add-cell! row-table (when display-remove-component-button?
                                                         (doto (->TextButton "-" skin)
                                                           (add-listener! (change-listener
@@ -6111,7 +6110,7 @@
                                                         (->Label "." skin)))
                                   (left!))
                                 (add-cell! row-table (->Label (k-label-text k) skin))
-                                (table/row! row-table)
+                                (row! row-table)
                                 (pack! row-table)
                                 row-table))
         add-component-row! (fn [opts]
@@ -6124,7 +6123,7 @@
                                (expand-y!))
                              (doto (add-cell! table (:editor-widget opts))
                                (left!))
-                             (table/row! table))
+                             (row! table))
         open-add-component-window! (fn []
                                      ((:editor/add-actor! editor)
                                       (let [columns (sort (remove (set (keys (widget-value schema table)))
@@ -6139,14 +6138,14 @@
                                                             (rebuild-editor-window!))})]
                                         (add-component-window skin columns))))
         colspan 3]
-    (pad! (table/defaults table) 5)
+    (pad! (cell-defaults table) 5)
     (when opt?
       (doto (add-cell! table (doto (->TextButton "Add component" skin)
                           (add-listener! (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
         (colspan! colspan))
-      (table/row! table)
+      (row! table)
       (add-horiz-sep! table colspan))
     (doseq [[i k] (map-indexed vector ks-sorted)]
       (when (pos? i)
@@ -6158,10 +6157,10 @@
 
 (defn- property-editor-table [widget on-save on-delete skin]
   (let [table (table)]
-    (pad! (table/defaults table) 5)
+    (pad! (cell-defaults table) 5)
     (doto (add-cell! table widget)
       (colspan! 2))
-    (table/row! table)
+    (row! table)
     (doto (add-cell! table (doto (->TextButton "Save [LIGHT_GRAY](ENTER)[]" skin)
                         (add-listener! (change-listener
                                          (fn [event actor]
@@ -6172,7 +6171,7 @@
                                          (fn [event actor]
                                            (on-delete actor))))))
       (center!))
-    (table/row! table)
+    (row! table)
     (pack! table)
     table))
 
@@ -6370,12 +6369,12 @@
                                                        new-db))))
                                        table (property-editor-table widget on-save on-delete @skin)
                                        window (->Window "[SKY]Property[]" @skin)]
-                                   (pad! (table/defaults window) 5)
+                                   (pad! (cell-defaults window) 5)
                                    (let [c (add-cell! window (scroll-pane table @skin))]
                                      (width! c (+ (get-width table) 50))
                                      (height! c (min (- scroll-pane-height 50)
                                                      (get-height table))))
-                                   (table/row! window)
+                                   (row! window)
                                    (pack! window)
                                    (add-cell! (title-table window)
                                          (doto (->TextButton "X" @skin)
@@ -6405,7 +6404,7 @@
                                                                             (add-actor! @editor-stage
                                                                                         (property-editor-window ((:editor/get-property editor) id))))
                                                                           editor)))))))
-                          (table/row! window))
+                          (row! window))
                         (pack! window)
                         window))
         state (atom nil)]
@@ -6553,7 +6552,7 @@
                                                                      (dispose! @tiled-map)
                                                                      (reset! tiled-map (generate-tiled-map level-fn db textures))
                                                                      (fit-to-size! camera @tiled-map))))))
-                          (table/row! window))
+                          (row! window))
                         (pack! window)
                         window))
     (set-input-processor! input stage)
