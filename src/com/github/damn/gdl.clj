@@ -5288,26 +5288,6 @@
                                             t)))))))
 
 
-(def draw-capabilities {
-                        :draw-line! draw-line!
-                        :filled-rect! filled-rect!
-                        :draw-rect! draw-rect!
-                        :draw-text! draw-text!
-                        :draw-tx-rg! (fn [image position opts]
-                                       (draw-texture-region! *batch*
-                                                             @unit-scale
-                                                             (image->texture-region image)
-                                                             position
-                                                             opts))
-                        :with-line-width! with-line-width!
-                        :draw-ellipse! draw-ellipse!
-                        :get-unit-scale get-unit-scale
-                        :draw-filled-circle! draw-filled-circle!
-                        :draw-sector! draw-sector!
-                        :draw-circle! draw-circle!
-                        :world-mouse-position world-mouse-position
-                        })
-
 (def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
 
 (def slot->drawable (fn [slot]
@@ -5584,7 +5564,25 @@
                        draw-filled-circle!
                        draw-sector!
                        draw-circle!
-                       world-mouse-position]} draw-capabilities
+                       world-mouse-position]} {
+                                               :draw-line! draw-line!
+                                               :filled-rect! filled-rect!
+                                               :draw-rect! draw-rect!
+                                               :draw-text! draw-text!
+                                               :draw-tx-rg! (fn [image position opts]
+                                                              (draw-texture-region! *batch*
+                                                                                    @unit-scale
+                                                                                    (image->texture-region image)
+                                                                                    position
+                                                                                    opts))
+                                               :with-line-width! with-line-width!
+                                               :draw-ellipse! draw-ellipse!
+                                               :get-unit-scale get-unit-scale
+                                               :draw-filled-circle! draw-filled-circle!
+                                               :draw-sector! draw-sector!
+                                               :draw-circle! draw-circle!
+                                               :world-mouse-position world-mouse-position
+                                               }
                viewport *viewport*]
            (when @show-tile-grid?
              (draw-tile-grid draw-line! viewport))
