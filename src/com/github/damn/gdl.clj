@@ -71,14 +71,14 @@
 
   )
 
-(defn as-color
+(defn ->Color
   ^Color 
   [[r g b a]]
-  (Color. (float r) (float g) (float b) (float a)))
+  (Color. r g b a))
 
 (defn colors!
   [^String name color]
-  (Colors/put name (as-color color)))
+  (Colors/put name (->Color color)))
 
 (def white Color/WHITE)
 
@@ -2383,7 +2383,7 @@
 
 (defn tint!
   [^TextureRegionDrawable drawable color]
-  (.tint drawable (as-color color)))
+  (.tint drawable (->Color color)))
 
 (defn set-min-size! [^TextureRegionDrawable drawable width height]
   (.setMinSize drawable width height))
