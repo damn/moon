@@ -1,6 +1,5 @@
 (ns game
   (:require [clj-commons.pretty.repl :as pretty-repl]
-            [gdl.input :as input]
             [com.github.damn.gdl :as gdl :refer [as-color
                                                  white
                                                  add-cell!
@@ -18,13 +17,8 @@
                                                  clear-children!
                                                  find-actor]]
             [gdl.tiled-map-tile :as tiled-map-tile]
-            [gdl.tiled-map-tile-layer :as tiled-map-tile-layer]
             [gdl.tiled-map-tile-layer-cell :as tiled-map-tile-layer-cell]
-            [gdl.circle :as circle]
-            [gdl.intersector :as intersector]
-            [gdl.rectangle :as rectangle]
             [gdl.vector2 :as vector2]
-            [gdl.drawable :as drawable]
             [gdl.table :as table]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -39,13 +33,13 @@
            (java.util Random)
            (com.badlogic.gdx Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
-           (com.badlogic.gdx.math Frustum Vector3)
+           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Vector3)
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
-           (com.badlogic.gdx.maps.tiled TiledMap TmxMapLoader)
+           (com.badlogic.gdx.maps.tiled TiledMap TiledMapTileLayer TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
            (com.badlogic.gdx.scenes.scene2d Event)
            (com.badlogic.gdx.scenes.scene2d.ui Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Widget Window)
-           (com.badlogic.gdx.scenes.scene2d.utils ClickListener Layout TextureRegionDrawable)
+           (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable)
            (space.earlygrey.shapedrawer ShapeDrawer)))
 
 (def buttons-left Input$Buttons/LEFT)
@@ -169,9 +163,12 @@
   [texture]
   (Image. (gdl/as-texture texture)))
 
+(defn as-drawable ^Drawable [x]
+  x)
+
 (defn create-from-drawable
   [drawable]
-  (Image. (drawable/coerce drawable)))
+  (Image. (as-drawable drawable)))
 
 (defn create-from-texture-region
   [texture-region]
@@ -271,15 +268,16 @@
   [^Graphics graphics pixmap hotspot-x hotspot-y]
   (.newCursor graphics pixmap hotspot-x hotspot-y))
 
-(defn set-input-processor! [processor]
-  (input/set-input-processor! (gdl/input) processor))
+(defn set-input-processor!
+  [^Input input processor]
+  (.setInputProcessor input processor))
 
 (defn clear-screen! []
   (gdl/clear! 0 0 0 0))
 
 (defn get-input-position []
-  [(input/x (gdl/input))
-   (input/y (gdl/input))])
+  [(Input/.getX (gdl/input))
+   (Input/.getY (gdl/input))])
 
 (defn set-cursor!
   [^Graphics graphics cursor]
@@ -288,9 +286,17 @@
 (defn get-delta-time [graphics]
   (Graphics/.getDeltaTime graphics))
 
-(def key-pressed? #(input/key-pressed? (gdl/input) %))
-(def key-just-pressed? #(input/key-just-pressed? (gdl/input) %))
-(def button-just-pressed? #(input/button-just-pressed? (gdl/input) %))
+(defn key-just-pressed?
+  [^Input input key]
+  (.isKeyJustPressed input key))
+
+(defn key-pressed?
+  [^Input input key]
+  (.isKeyPressed input key))
+
+(defn button-just-pressed?
+  [^Input input button]
+  (.isButtonJustPressed input (int button)))
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -490,21 +496,40 @@
   [^MapProperties map-properties k]
   (.get map-properties k))
 
-(defn get-properties
-  [^TiledMap tiled-map]
-  (.getProperties tiled-map))
+(defprotocol GetProperties
+  (get-properties [_]))
+
+(extend-type TiledMap
+  GetProperties
+  (get-properties
+    [tiled-map]
+    (.getProperties tiled-map)))
+
+(extend-type TiledMapTileLayer
+  GetProperties
+  (get-properties
+    [tiled-map-tile-layer]
+    (.getProperties tiled-map-tile-layer)))
+
+(defn get-cell
+  [^TiledMapTileLayer layer x y]
+  (.getCell layer (int x) (int y)))
+
+(defn get-name
+  [^TiledMapTileLayer layer]
+  (.getName layer))
 
 (defn tile-movement-property
   [tiled-map layer [x y]]
   (let [position [x y]]
-    (when-let [cell (tiled-map-tile-layer/get-cell layer (int x) (int y))]
+    (when-let [cell (get-cell layer (int x) (int y))]
       (let [value (pget (tiled-map-tile/properties (tiled-map-tile-layer-cell/get-tile cell)) "movement")]
         (assert value
                 (str "Value for :movement at position "
                      position " / mapeditor inverted position: " [(position 0)
                                                                  (- (dec (pget (get-properties tiled-map) "height"))
                                                                     (position 1))]
-                     " and layer " (tiled-map-tile-layer/name layer) " is undefined."))
+                     " and layer " (get-name layer) " is undefined."))
         value))))
 
 (defn get-layers
@@ -514,11 +539,11 @@
 (defn movement-property-layers [tiled-map]
   (->> (get-layers tiled-map)
        reverse
-       (filter #(pget (tiled-map-tile-layer/properties %) "movement-properties"))))
+       (filter #(pget (get-properties %) "movement-properties"))))
 
 (defn movement-properties [tiled-map position]
   (for [layer (movement-property-layers tiled-map)]
-    [(tiled-map-tile-layer/name layer)
+    [(get-name layer)
      (tile-movement-property tiled-map layer position)]))
 
 (defn movement-property [tiled-map position]
@@ -538,16 +563,17 @@
      :tile/texture-region texture-region}))
 
 (defn tiled-map-tile-layer [width height tilewidth tileheight name visible?]
-  (doto (tiled-map-tile-layer/create width height tilewidth tileheight)
-    (tiled-map-tile-layer/set-name! name)
-    (tiled-map-tile-layer/set-visible! visible?)))
+  (doto (TiledMapTileLayer. (int width) (int height) (int tilewidth) (int tileheight))
+    (.setName name)
+    (.setVisible visible?)))
 
 (defn set-cell! [layer x y tile]
-  (tiled-map-tile-layer/set-cell! layer
-                                  x
-                                  y
-                                  (doto (tiled-map-tile-layer-cell/create)
-                                    (tiled-map-tile-layer-cell/set-tile! tile))))
+  (TiledMapTileLayer/.setCell layer
+                              (int x)
+                              (int y)
+                              ; (tiled-map-tile-layer-cell/coerce cell)
+                              (doto (tiled-map-tile-layer-cell/create)
+                                (tiled-map-tile-layer-cell/set-tile! tile))))
 
 (defn put! [^MapProperties map-properties k v]
   (.put map-properties k v))
@@ -637,7 +663,7 @@
                 num-vertices)))
 
 (defn- draw-tile-layer!
-  [layer
+  [^TiledMapTileLayer layer
    batch
    view-bounds
    color-setter
@@ -645,12 +671,12 @@
   (let [num-vertices 20
         vertices (float-array num-vertices)
         batch-color (gdl/color batch)
-        layer-width (tiled-map-tile-layer/width layer)
-        layer-height (tiled-map-tile-layer/height layer)
-        layer-tile-width (* (tiled-map-tile-layer/tile-width layer) world-unit-scale)
-        layer-tile-height (* (tiled-map-tile-layer/tile-height layer) world-unit-scale)
-        layer-offset-x (* (tiled-map-tile-layer/render-offset-x layer) world-unit-scale)
-        layer-offset-y (* (- (tiled-map-tile-layer/render-offset-y layer)) world-unit-scale)
+        layer-width (.getWidth layer)
+        layer-height (.getHeight layer)
+        layer-tile-width (* (.getTileWidth layer) world-unit-scale)
+        layer-tile-height (* (.getTileHeight layer) world-unit-scale)
+        layer-offset-x (* (.getRenderOffsetX layer) world-unit-scale)
+        layer-offset-y (* (- (.getRenderOffsetY layer)) world-unit-scale)
         col1 (max 0
                   (int (/ (- (:x view-bounds) layer-offset-x)
                           layer-tile-width)))
@@ -679,7 +705,7 @@
         (loop [col col1
                x x-start]
           (when (< col col2)
-            (when-let [cell (tiled-map-tile-layer/get-cell layer col row)]
+            (when-let [cell (get-cell layer col row)]
               (when-let [tile (tiled-map-tile-layer-cell/get-tile cell)]
                 (draw-tile! x
                             y
@@ -720,7 +746,7 @@
 
 (defn draw-tiled-map!
   [tiled-map batch view-bounds color-setter world-unit-scale]
-  (doseq [layer (filter tiled-map-tile-layer/visible? (get-layers tiled-map))]
+  (doseq [layer (filter TiledMapTileLayer/.isVisible (get-layers tiled-map))]
     (draw-tile-layer! layer
                       batch
                       view-bounds
@@ -1371,9 +1397,9 @@
                         {"width" (count grid)
                          "height" (count (grid 0))})
      :layers (for [layer (get-layers schema-tiled-map)]
-               {:name (tiled-map-tile-layer/name layer)
-                :visible? (tiled-map-tile-layer/visible? layer)
-                :properties (let [props (tiled-map-tile-layer/properties layer)]
+               {:name (get-name layer)
+                :visible? (TiledMapTileLayer/.isVisible layer)
+                :properties (let [props (get-properties layer)]
                               (zipmap (get-keys props)
                                       (get-values props)))
                 :tiles (for [x (range (count grid))
@@ -1382,7 +1408,7 @@
                                    local-position (get-in grid position)]
                              :when local-position]
                          (when (vector? local-position)
-                           (when-let [cell (tiled-map-tile-layer/get-cell layer (local-position 0) (local-position 1))]
+                           (when-let [cell (get-cell layer (local-position 0) (local-position 1))]
                              [position (copy-tile (tiled-map-tile-layer-cell/get-tile cell))])))})}))
 
 (defn ->TiledMap []
@@ -1406,7 +1432,7 @@
                                         visible?)]
         (doseq [[k v] properties]
           (assert (string? k))
-          (put! (tiled-map-tile-layer/properties layer) k v))
+          (put! (get-properties layer) k v))
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
@@ -1557,7 +1583,7 @@
                                         visible?)]
         (doseq [[k v] properties]
           (assert (string? k))
-          (put! (tiled-map-tile-layer/properties layer) k v))
+          (put! (get-properties layer) k v))
         (doseq [[[x y] tile] tiles
                 :when tile]
           (set-cell! layer x y tile))
@@ -1722,7 +1748,7 @@
 
 (defn set-drawable!
   [^Image image drawable]
-  (.setDrawable image (drawable/coerce drawable)))
+  (.setDrawable image (as-drawable drawable)))
 
 (defn set-item!* [inventory-window cell {:keys [texture-region tooltip-text]} skin]
   (let [cell-widget (inv-get-cell inventory-window cell)
@@ -1743,7 +1769,7 @@
                        (str "[CYAN]" (mods-format-text (:stats/modifiers item)) "[]"))])))
 
 (defn image-button [drawable]
-  (ImageButton. (drawable/coerce drawable)))
+  (ImageButton. (as-drawable drawable)))
 
 (defn add-skill!
   [action-bar
@@ -1945,16 +1971,24 @@
         (float (/ (:entity/width target-entity) 2)))
      (float maxrange)))
 
+(defn make-rectangle
+  [x y width height]
+  (Rectangle. (float x) (float y) (float width) (float height)))
+
 (defn rectangle
   [{:keys [entity/position
            entity/width
            entity/height]}]
   (let [[x y] [(- (position 0) (/ width  2))
                (- (position 1) (/ height 2))]]
-    (rectangle/create x y width height)))
+    (make-rectangle x y width height)))
+
+(defn rect-overlaps?
+  [^Rectangle a ^Rectangle b]
+  (.overlaps a b))
 
 (defn overlaps? [entity other-entity]
-  (rectangle/overlaps? (rectangle entity)
+  (rect-overlaps? (rectangle entity)
                        (rectangle other-entity)))
 
 (defn touched-tiles
@@ -2221,9 +2255,13 @@
     (assert (get (:entities @cell) eid))
     (swap! cell update :entities disj eid)))
 
+(defn rect-contains?
+  [^Rectangle rectangle x y]
+  (.contains rectangle (float x) (float y)))
+
 (defn point->entities [grid pos]
   (when-let [cell (get-in grid (mapv int pos))]
-    (filter #(rectangle/contains? (rectangle @%) (first pos) (second pos))
+    (filter #(rect-contains? (rectangle @%) (first pos) (second pos))
             (:entities @cell))))
 
 (defn create-animation
@@ -2595,9 +2633,9 @@
   (let [layer-name "creatures"
         property-key "id"
         layer (get-layer (get-layers tiled-map) layer-name)]
-    (for [x (range (tiled-map-tile-layer/width layer))
-          y (range (tiled-map-tile-layer/height layer))
-          :let [cell (tiled-map-tile-layer/get-cell layer x y)]
+    (for [x (range (TiledMapTileLayer/.getWidth layer))
+          y (range (TiledMapTileLayer/.getHeight layer))
+          :let [cell (get-cell layer x y)]
           :when cell
           :let [value (pget (tiled-map-tile/properties (tiled-map-tile-layer-cell/get-tile cell)) property-key)]
           :when value]
@@ -2890,18 +2928,32 @@
      :width  size
      :height size}))
 
+(defn as-circle ^Circle [x]
+  x)
+
+(defn as-rectangle ^Rectangle [x]
+  x)
+
+(defn overlaps?* [circle rectangle]
+  (Intersector/overlaps (as-circle circle) 
+                        (as-rectangle rectangle)))
+
+(defn make-circle
+  [x y radius]
+  (Circle. (float x) (float y) (float radius)))
+
 (defn get-friendlies-for-alert [eid faction grid]
   (let [alert-circle {:position (:entity/position @eid)
                       :radius 4}
         [x y] (:position alert-circle)
-        gdx-circle (circle/create x y (:radius alert-circle))]
+        gdx-circle (make-circle x y (:radius alert-circle))]
     (->> alert-circle
          outer-rectangle
          touched-tiles*
          (keep #(get-in grid %))
          (map deref)
          (into #{} (mapcat :entities))
-         (filter #(intersector/overlaps? gdx-circle (rectangle @%)))
+         (filter #(overlaps?* gdx-circle (rectangle @%)))
          (filter #(= (:entity/faction @%) faction)))))
 
 (defn alert-friendlies-after-duration-tick
@@ -3408,10 +3460,10 @@
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
 (defn- movement-vector []
-  (let [r (when (key-pressed? keys-d) [1  0])
-        l (when (key-pressed? keys-a) [-1 0])
-        u (when (key-pressed? keys-w) [0  1])
-        d (when (key-pressed? keys-s) [0 -1])]
+  (let [r (when (key-pressed? (gdl/input) keys-d) [1  0])
+        l (when (key-pressed? (gdl/input) keys-a) [-1 0])
+        u (when (key-pressed? (gdl/input) keys-w) [0  1])
+        d (when (key-pressed? (gdl/input) keys-s) [0 -1])]
     (when (or r l u d)
       (let [v (v2-normalise (reduce #(mapv + %1 %2) [0 0] (remove nil? [r l u d])))]
         (when (pos? (v2-length v))
@@ -3775,7 +3827,7 @@
     :player-idle
     (if-let [move-v (movement-vector)]
       (tx-event-txs player-eid :movement-input move-v)
-      (when (button-just-pressed? buttons-left)
+      (when (button-just-pressed? (gdl/input) buttons-left)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
@@ -3797,8 +3849,8 @@
           (or #_error
               (and pausing?
                    (state->pause-game? (:state (:entity/fsm player-entity)))
-                   (not (or (key-just-pressed? (:unpause-once controls))
-                            (key-pressed? (:unpause-continously controls))))))))
+                   (not (or (key-just-pressed? (gdl/input) (:unpause-once controls))
+                            (key-pressed? (gdl/input) (:unpause-continously controls))))))))
 
 (defn key-pressed-checks!* [controls viewport]
   (doseq [[k f] {(:zoom-in controls) (fn []
@@ -3809,12 +3861,12 @@
                                         (let [camera (gdl/vp-camera viewport)]
                                           (gdl/set-zoom! camera (max 0.1 (+ (gdl/zoom camera) -0.025)))
                                           (gdl/update! camera)))}]
-    (when (key-pressed? k)
+    (when (key-pressed? (gdl/input) k)
       (f))))
 
 (defn key-just-pressed-checks! [key-just-pressed-mapping]
   (doseq [[k f] key-just-pressed-mapping]
-    (when (key-just-pressed? k)
+    (when (key-just-pressed? (gdl/input) k)
       (f))))
 
 (defn update-mouseover-eid!* [render-z-order line-of-sight? grid player-eid mouseover-eid mouseover-actor world-mouse-position]
@@ -4855,7 +4907,7 @@
                  (item-on-cursor-actor)
                  (player-message-actor)]]
     (add-actor! *stage* actor))
-  (set-input-processor! *stage*)
+  (set-input-processor! (gdl/input) *stage*)
   (let [{:keys [tiled-map
                 start-position]} (let [{level-tiled-map :tiled-map
                                         level-start :start-position}
@@ -5693,7 +5745,7 @@
                                    (add-actor! window (gdl/actor
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (input/key-just-pressed? (gdl/input) keys-enter)
+                                                                 (when (key-just-pressed? (gdl/input) keys-enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -5727,7 +5779,7 @@
                                 [path (gdl/new-sound (gdl/audio) (gdl/internal (gdl/files) path))])))
          (reset! textures (create-textures #(gdl/internal (gdl/files) %) 
                                            (:textures editor-config)))
-         (input/set-input-processor! (gdl/input) @editor-stage)
+         (set-input-processor! (gdl/input) @editor-stage)
          (add-actor! @editor-stage (main-window))
          (reset! state {
                         :dispose! (fn []
@@ -5788,7 +5840,7 @@
                                  (all-raw db :properties/creatures)
                                  #(get-texture-region textures %))
                                :textures textures}))]
-    (tiled-map-tile-layer/set-visible! (get-layer (get-layers tiled-map) "creatures") true)
+    (.setVisible (get-layer (get-layers tiled-map) "creatures") true)
     tiled-map))
 
 (defn levelgen-create! 
@@ -5820,7 +5872,7 @@
                                       (table/row! window))
                                     (pack! window)
                                     window)))]
-    (input/set-input-processor! input stage)
+    (set-input-processor! input stage)
     (fit-to-size! camera @tiled-map)
     {:dispose! (fn []
                  (gdl/dispose! batch)
@@ -5859,7 +5911,7 @@
                                            (let [pos (gdl/position camera)]
                                              (set-y! pos (- (vec3-y pos) 1))
                                              (gdl/update! camera)))}]
-                  (when (input/key-pressed? input k)
+                  (when (key-pressed? input k)
                     (f camera)))
                 (act! stage)
                 (stage-draw! stage))
