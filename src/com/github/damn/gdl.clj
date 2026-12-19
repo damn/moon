@@ -591,3 +591,53 @@
      (begin ~batch)
      ~@body
      (end ~batch)))
+
+(defn draw-text-demo! []
+  (let [viewport-width 1440
+        viewport-height 900
+        state (atom nil)]
+    (application 
+      {:create! (fn []
+                  (let [batch (sprite-batch)
+                        font (let [generator (free-type-font-generator (internal (files) "fonts/films.EXL_____.ttf"))
+                                   parameter (doto (font-parameter)
+                                               (set-size! 16)
+                                               (set-min-filter! :texture.filter/linear)
+                                               (set-mag-filter! :texture.filter/linear))
+                                   font (generate-font generator parameter)]
+                               (dispose! generator)
+                               (set-markup-enabled! (data font) true)
+                               font)
+                        viewport (viewport viewport-width
+                                               viewport-height
+                                               (doto (orthographic-camera)
+                                                 (set-to-ortho! false viewport-width viewport-height)))]
+                    (reset! state 
+                            {:batch batch
+                             :font font
+                             :viewport viewport})))
+       :dispose! (fn []
+                   (let [{:keys [batch font]} @state]
+                     (dispose! batch)
+                     (dispose! font)))
+       :render! (fn []
+                  (clear! 0.08 0.08 0.1 1)
+                  (let [{:keys [batch viewport font]} @state]
+                    (set-projection-matrix! batch (combined (vp-camera viewport)))
+                    (with-drawing batch
+                      (draw! font
+                                 batch 
+                                 "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
+                                 220
+                                 240
+                                 0
+                                 :align/center
+                                 false))))
+       :resize! (fn [width height]
+                  (vp-update! (:viewport @state) width height true))
+       :pause! (fn [])
+       :resume! (fn [])
+       :title "draw-text! demo"
+       :width 1440
+       :height 900
+       :fps 60})))
