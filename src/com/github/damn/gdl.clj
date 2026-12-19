@@ -76,8 +76,8 @@
   [[r g b a]]
   (Color. r g b a))
 
-(defn colors!
-  [^String name color]
+(defn colors-put!
+  [name color]
   (Colors/put name (->Color color)))
 
 (def white [1 1 1 1])
@@ -5080,7 +5080,7 @@
   (reset! player-message {:text message :counter 0}))
 
 (defn create! []
-  (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
+  (colors-put! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
   (let [viewport (create-viewport! 1440 900 world-unit-scale)
         unproject-viewport #(unproject viewport %)
