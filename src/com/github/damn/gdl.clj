@@ -71,13 +71,10 @@
 
   )
 
-(defn ->Color
-  [r g b a]
-  (Color. (float r) (float g) (float b) (float a)))
-
 (defn as-color
-  ^Color [x]
-  x)
+  ^Color 
+  [[r g b a]]
+  (Color. (float r) (float g) (float b) (float a)))
 
 (defn colors!
   [^String name color]
@@ -517,7 +514,7 @@
 (defn as-camera ^Camera [x]
   x)
 
-(defn viewport
+(defn fit-viewport
   ([world-width world-height]
    (FitViewport. (float world-width) (float world-height)))
   ([world-width world-height camera]
@@ -662,7 +659,7 @@
                                (dispose! generator)
                                (set-markup-enabled! (data font) true)
                                font)
-                        viewport (viewport viewport-width
+                        viewport (fit-viewport viewport-width
                                                viewport-height
                                                (doto (orthographic-camera)
                                                  (set-to-ortho! false viewport-width viewport-height)))]
@@ -3273,7 +3270,7 @@
 (defn create-viewport! [width height world-unit-scale]
   (let [world-width (* width world-unit-scale)
         world-height (* height world-unit-scale)]
-    (viewport world-width
+    (fit-viewport world-width
                          world-height
                          (doto (orthographic-camera)
                            (set-to-ortho! false world-width world-height)))))
@@ -4153,6 +4150,7 @@
     (throw (ex-info (str (me/humanize (m/explain schema value)))
                     {:value value
                      :schema (m/form schema)}))))
+
 (defn malli-form [schemas schema]
   (case (first schema)
     :s/animation
@@ -5354,7 +5352,7 @@
 (def slot->drawable (fn [slot]
                       (doto (texture-region-drawable (slot->texture-region* slot))
                         (set-min-size! inventory-cell-size inventory-cell-size)
-                        (tint! (->Color 1 1 1 0.4)))))
+                        (tint! [1 1 1 0.4]))))
 
 (def draw-cell-rect! (fn [x y mouseover? cell]
                        (rectangle! *shape-drawer* x y inventory-cell-size inventory-cell-size (float-bits 0.5 0.5 0.5 1))
@@ -5435,7 +5433,7 @@
                                   :skin *skin*})))
 
 (defn create! []
-  (colors! "PRETTY_NAME" (->Color 0.84 0.8 0.52 1))
+  (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
   (set! *batch* (sprite-batch))
   (set! *textures* (create-textures #(internal (files) %)
@@ -5448,7 +5446,7 @@
   (set! *sounds* (into {} 
                        (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
                          [path (new-sound (audio) (internal (files) path))])))
-  (set! *stage-viewport* (viewport 1440 900))
+  (set! *stage-viewport* (fit-viewport 1440 900))
   (set! *stage* (stage *stage-viewport* *batch*))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
@@ -6413,7 +6411,7 @@
        (let [batch (sprite-batch)]
          (reset! skin (->Skin (internal (files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
-         (reset! editor-stage (stage (viewport 1440 900) batch))
+         (reset! editor-stage (stage (fit-viewport 1440 900) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
                                 [path (new-sound (audio) (internal (files) path))])))
@@ -6494,9 +6492,9 @@
         textures (create-textures #(internal files %) textures)
         camera (doto (orthographic-camera)
                  (set-to-ortho! false world-width world-height))
-        viewport (viewport world-width world-height camera)
+        viewport (fit-viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (stage (viewport stage-w stage-h) batch)]
+        stage (stage (fit-viewport stage-w stage-h) batch)]
     (add-actor! stage (let [^Window window (->Window "Tree" skin)
                             ^Tree tree (Tree. (as-skin skin))
                             pane (scroll-pane tree skin)
