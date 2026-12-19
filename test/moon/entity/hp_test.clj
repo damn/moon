@@ -1,9 +1,9 @@
 (ns moon.entity.hp-test
-  (:require [game :as game]
+  (:require [com.github.damn.gdl :refer [get-hitpoints]]
             [clojure.test :refer :all]))
 
 (defn- ->value [hp-base-value hp-mods]
-  (game/get-hitpoints
+  (get-hitpoints
    {:stats/hp hp-base-value
     :stats/modifiers {:modifier/hp-max hp-mods}}))
 

@@ -204,7 +204,6 @@
   (set-touchable! [actor touchable])
   (user-object [actor])
   (set-user-object! [actor obj])
-  (get-name [actor])
   (set-name! [actor name])
   (parent [actor])
   (stage->local-coordinates [actor v2])
@@ -437,8 +436,6 @@
     (.getUserObject actor))
   (set-user-object!  [actor obj]
     (.setUserObject actor obj))
-  (get-name [actor]
-    (.getName actor))
   (set-name! [actor name]
     (.setName actor name))
   (parent [actor]
@@ -1164,9 +1161,18 @@
   [^TiledMapTileLayer layer x y]
   (.getCell layer (int x) (int y)))
 
-(defn get-name
-  [^TiledMapTileLayer layer]
-  (.getName layer))
+(defprotocol GetName
+  (get-name [_]))
+
+(extend-type Actor
+  GetName
+  (get-name [this]
+    (.getName this)))
+
+(extend-type TiledMapTileLayer
+  GetName
+  (get-name [this]
+    (.getName this)))
 
 (defn tile-movement-property
   [tiled-map layer [x y]]
