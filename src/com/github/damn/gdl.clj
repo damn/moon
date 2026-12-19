@@ -923,9 +923,6 @@
   [^Input input processor]
   (.setInputProcessor input processor))
 
-(defn clear-screen! []
-  (clear! 0 0 0 0))
-
 (defn get-input-position []
   [(Input/.getX (input))
    (Input/.getY (input))])
@@ -1891,6 +1888,7 @@
                    current-order)
             ; TODO here min-cells check ?
             (finished grid (last posi-seq) cell-cnt)))))))
+
 (def k->adj-num
   {:wide
    (fn [open-paths random]
@@ -1943,6 +1941,7 @@
       [x y])))
 
 (def transition-idxvalues [2 8 1 4])
+
 (defn- transition-idx-value [position position->transition?]
   (->> position
        get-4-neighbours
@@ -2303,6 +2302,7 @@
     (add-creatures-layer! tiled-map creatures)
     {:tiled-map tiled-map
      :start-position start-position}))
+
 (def slots #{:inventory.slot/bag
              :inventory.slot/weapon
              :inventory.slot/shield
@@ -2314,6 +2314,7 @@
              :inventory.slot/cloak
              :inventory.slot/necklace
              :inventory.slot/rings})
+
 (defn- known-slot? [slot]
   (slots slot))
 
@@ -4048,12 +4049,14 @@
                                                 [0 0])))))
 
 (def float-rounding-error (double 0.000001))
+
 (defn nearly-equal?
   ([x y]
    (nearly-equal? x y float-rounding-error))
   ([a b epsilon]
    (<= (Math/abs (double (- a b)))
        epsilon)))
+
 (defn movement-tick
   [v eid delta-time grid max-speed]
   (let [{:keys [direction
@@ -4498,31 +4501,6 @@
     (when (>= (:counter @player-message) message-duration-seconds)
       (reset! player-message nil))))
 
-(defn update-paused-state! [pausing? paused? state->pause-game? controls player-entity]
-  (reset! paused?
-          (or #_error
-              (and pausing?
-                   (state->pause-game? (:state (:entity/fsm player-entity)))
-                   (not (or (key-just-pressed? (input) (:unpause-once controls))
-                            (key-pressed? (input) (:unpause-continously controls))))))))
-
-(defn key-pressed-checks!* [controls viewport]
-  (doseq [[k f] {(:zoom-in controls) (fn []
-                                       (let [camera (vp-camera viewport)]
-                                         (set-zoom! camera (max 0.1 (+ (zoom camera) 0.025)))
-                                         (update! camera)))
-                 (:zoom-out controls) (fn []
-                                        (let [camera (vp-camera viewport)]
-                                          (set-zoom! camera (max 0.1 (+ (zoom camera) -0.025)))
-                                          (update! camera)))}]
-    (when (key-pressed? (input) k)
-      (f))))
-
-(defn key-just-pressed-checks! [key-just-pressed-mapping]
-  (doseq [[k f] key-just-pressed-mapping]
-    (when (key-just-pressed? (input) k)
-      (f))))
-
 (defn update-mouseover-eid!* [render-z-order line-of-sight? grid player-eid mouseover-eid mouseover-actor world-mouse-position]
   (let [old-mouseover-eid @mouseover-eid
         new-eid (if mouseover-actor
@@ -4648,13 +4626,6 @@
                :x (+ x 75)
                :y (+ y 2)
                :up? true}))
-
-(defn draw-world-unit-scale! 
-  [with-line-width! world-unit-scale unit-scale draw-operations]
-  (with-line-width! world-unit-scale
-    #(do (reset! unit-scale world-unit-scale)
-         (draw-operations)
-         (reset! unit-scale 1))))
 
 (defn line-of-sight?
   [raycaster source target]
@@ -5023,21 +4994,29 @@
 
 (defn tx-event-txs [& params]
   (apply tx-event-txs* create-entity-state entity-state-exit!* params))
+
 (defn kill-txs [eid]
   (kill-txs* tx-event-txs eid))
+
 (defn line-of-sight?* [source target]
   (line-of-sight? @raycaster source target))
+
 (defn ray-blocked?* [start end]
   (raycaster-blocked? @raycaster start end))
 
 (def active-entities (atom nil))
+
 (def affected-targets* (fn [entity]
                          (affected-targets @active-entities line-of-sight?* entity)))
+
 (def mk-effect-txs (fn foo** [effect-ctx effects]
                      (effects->txs foo** effect-ctx effects game-db fsms generate-id!* create-timer* tx-event-txs kill-txs affected-targets*)))
+
 (def choose-skill* (fn [& params]
                     (apply choose-skill ray-blocked?* params)))
+
 (def grid (atom nil))
+
 (def entity-ids (atom {}))
 (def player-id (atom nil))
 (def player-eid (fn []
@@ -5054,8 +5033,6 @@
                                            :scale 2.5
                                            :up? true}))))
 (def message-duration-seconds 0.5)
-(def update-message-counter! (fn [delta-time]
-                               (message-counter-update! player-message message-duration-seconds delta-time)))
 (def paused? (atom false))
 (def explored-tile-corners (atom nil))
 (def tiled-map* (atom nil))
@@ -5082,54 +5059,6 @@
 (def show-cell-occupied? (atom false))
 (def show-body-bounds? (atom false))
 (def show-tile-grid? (atom false))
-(def world-unit-scale-draw-operations
-  (fn [{:keys [draw-line!
-               filled-rect!
-               draw-rect!
-               draw-text!
-               draw-tx-rg!
-               with-line-width!
-               draw-ellipse!
-               get-unit-scale
-               draw-filled-circle!
-               draw-sector!
-               draw-circle!
-               world-mouse-position]}
-       viewport]
-    (when @show-tile-grid?
-      (draw-tile-grid draw-line! viewport))
-    (draw-cell-debug factions-iterations
-                     filled-rect!
-                     viewport
-                     @show-cell-entities?
-                     @show-cell-occupied?
-                     @show-potential-field-colors?
-                     @grid)
-    (draw-entities! (fn [k v entity]
-                      (draw-component** k v entity
-                                        draw-text!
-                                        draw-tx-rg!
-                                        draw-line!
-                                        with-line-width!
-                                        draw-ellipse!
-                                        filled-rect!
-                                        get-unit-scale
-                                        draw-filled-circle!
-                                        draw-sector!
-                                        draw-circle!
-                                        @(player-eid)
-                                        @active-entities
-                                        line-of-sight?*
-                                        timer-ratio
-                                        active-skill-radius))
-                    draw-rect!
-                    line-of-sight?*
-                    @active-entities
-                    @(player-eid)
-                    @show-body-bounds?
-                    render-z-order
-                    render-layers)
-    (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid)))
 (def game-menus (game-menus show-tile-grid?
                             show-cell-entities?
                             show-cell-occupied?
@@ -5137,16 +5066,9 @@
                             show-potential-field-colors?
                             show-potential-field-colors?
                             controls-info))
-(def update-paused-state!* (fn []
-                            (update-paused-state! pausing? paused? state->pause-game? controls @(player-eid) )))
 (def state (atom nil))
 
 (def ^:dynamic *batch*)
-
-(def batch-begin! #(begin *batch*))
-(def batch-end! #(end *batch*))
-(def set-batch-color! #(set-color! *batch* 1 1 1 1))  ; hotfix for tooltips they set the color every creature flashes
-
 (def ^:dynamic *textures*)
 
 (def image->texture-region #(get-texture-region *textures* %))
@@ -5279,8 +5201,6 @@
 
 (def ^:dynamic *stage*)
 
-(def stage-act! #(act! *stage*))
-
 (def show-modal! (fn [opts] (show-modal!* *skin* *stage* opts)))
 
 (def actionbar-add-skill! (fn [skill-id image tooltip-text]
@@ -5328,18 +5248,6 @@
 (def ^:dynamic *cursors*)
 
 (def ^:dynamic *viewport*)
-
-(def key-pressed-checks! #(key-pressed-checks!* controls *viewport*))
-
-(def set-camera-position! #(set-camera-position!* *viewport* (:entity/position @(player-eid))))
-
-(def update-mouseover-eid! #(update-mouseover-eid!* render-z-order 
-                                                   line-of-sight?* 
-                                                   grid 
-                                                   player-eid 
-                                                   mouseover-eid 
-                                                   (get-mouseover-actor)
-                                                   (unproject *viewport* (get-input-position))))
 
 (def world-mouse-position #(unproject *viewport* (get-input-position)))
 
@@ -5510,26 +5418,6 @@
                                   :update-labels (update-labels) 
                                   :skin *skin*})))
 
-(def draw-tiled-map!* (fn []
-                        (draw-tiled-map! @tiled-map*
-                                         *batch*
-                                         (camera-view-bounds (vp-camera *viewport*))
-                                         (tile-color-setter*
-                                           {:ray-blocked? ray-blocked?*
-                                            :explored-tile-corners explored-tile-corners
-                                            :light-position (let [pos (position (vp-camera *viewport*))]
-                                                              [(vec3-x pos) (vec3-y pos) (vec3-z pos)])
-                                            :see-all-tiles? false
-                                            :explored-tile-color (float-bits 0.5 0.5 0.5 1)
-                                            :visible-tile-color (float-bits 1 1 1 1)
-                                            :invisible-tile-color (float-bits 0 0 0 1)})
-                                         world-unit-scale)))
-
-(def draw-with-world-unit-scale! #(draw-world-unit-scale! with-line-width!
-                                                          world-unit-scale
-                                                          unit-scale
-                                                          (fn [] (world-unit-scale-draw-operations draw-capabilities *viewport*))))
-
 (defn create! []
   (colors! "PRETTY_NAME" (->Color 0.84 0.8 0.52 1))
   (set! (.initialTime (TooltipManager/getInstance)) 0)
@@ -5612,9 +5500,15 @@
   (dispose! @tiled-map*))
 
 (defn render! []
-  (update-mouseover-eid!)
+  (update-mouseover-eid!* render-z-order 
+                          line-of-sight?* 
+                          grid 
+                          player-eid 
+                          mouseover-eid 
+                          (get-mouseover-actor)
+                          (unproject *viewport* (get-input-position)))
   (reset! active-entities (active-entities* @content-grid @(player-eid)))
-  (set-camera-position!)
+  (set-camera-position!* *viewport* (:entity/position @(player-eid)))
   (let [player-eid (player-eid)
         mouseover-eid @mouseover-eid
         interaction-state (create-interaction-state (mouseover-actor-info) 
@@ -5631,7 +5525,12 @@
                                  create-timer*)]
     (set-cursor! (graphics) (safe-get *cursors* cursor-key))
     (handle-txs! txs))
-  (update-paused-state!*)
+  (reset! paused?
+          (or #_error
+              (and pausing?
+                   (state->pause-game? (:state (:entity/fsm @(player-eid))))
+                   (not (or (key-just-pressed? (input) (:unpause-once controls))
+                            (key-pressed? (input) (:unpause-continously controls)))))))
   (handle-txs! (when-not-paused-updates!* paused?
                                           max-delta
                                           tick-main-timer!
@@ -5642,19 +5541,91 @@
                                           (get-delta-time (graphics))
                                           entity-tick-txs))
   (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
-  (key-pressed-checks!)
-  (key-just-pressed-checks! {(:close-windows-key controls) close-windows!
-                             (:toggle-inventory controls) toggle-inventory-visible!
-                             (:toggle-entity-info controls) toggle-entity-info!})
-  (update-message-counter! (get-delta-time (graphics)))
-  (stage-act!)
-  (clear-screen!)
+  (doseq [[k f] {(:zoom-in controls) (fn []
+                                       (let [camera (vp-camera *viewport*)]
+                                         (set-zoom! camera (max 0.1 (+ (zoom camera) 0.025)))
+                                         (update! camera)))
+                 (:zoom-out controls) (fn []
+                                        (let [camera (vp-camera *viewport*)]
+                                          (set-zoom! camera (max 0.1 (+ (zoom camera) -0.025)))
+                                          (update! camera)))}]
+    (when (key-pressed? (input) k)
+      (f)))
+  (doseq [[k f] {(:close-windows-key controls) close-windows!
+                 (:toggle-inventory controls) toggle-inventory-visible!
+                 (:toggle-entity-info controls) toggle-entity-info!}]
+    (when (key-just-pressed? (input) k)
+      (f)))
+  (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
+  (act! *stage*)
+  (clear! 0 0 0 0)
   (set-projection-matrix! *batch* (combined (vp-camera *viewport*)))
-  (set-batch-color!) 
-  (batch-begin!)
-  (draw-tiled-map!*)
-  (draw-with-world-unit-scale!)
-  (batch-end!)
+  (set-color! *batch* 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
+  (begin *batch*)
+  (draw-tiled-map! @tiled-map*
+                   *batch*
+                   (camera-view-bounds (vp-camera *viewport*))
+                   (tile-color-setter*
+                     {:ray-blocked? ray-blocked?*
+                      :explored-tile-corners explored-tile-corners
+                      :light-position (let [pos (position (vp-camera *viewport*))]
+                                        [(vec3-x pos) (vec3-y pos) (vec3-z pos)])
+                      :see-all-tiles? false
+                      :explored-tile-color (float-bits 0.5 0.5 0.5 1)
+                      :visible-tile-color (float-bits 1 1 1 1)
+                      :invisible-tile-color (float-bits 0 0 0 1)})
+                   world-unit-scale)
+  (with-line-width! world-unit-scale
+    #(do (reset! unit-scale world-unit-scale)
+         (let [{:keys [draw-line!
+                       filled-rect!
+                       draw-rect!
+                       draw-text!
+                       draw-tx-rg!
+                       with-line-width!
+                       draw-ellipse!
+                       get-unit-scale
+                       draw-filled-circle!
+                       draw-sector!
+                       draw-circle!
+                       world-mouse-position]} draw-capabilities
+               viewport *viewport*]
+           (when @show-tile-grid?
+             (draw-tile-grid draw-line! viewport))
+           (draw-cell-debug factions-iterations
+                            filled-rect!
+                            viewport
+                            @show-cell-entities?
+                            @show-cell-occupied?
+                            @show-potential-field-colors?
+                            @grid)
+           (draw-entities! (fn [k v entity]
+                             (draw-component** k v entity
+                                               draw-text!
+                                               draw-tx-rg!
+                                               draw-line!
+                                               with-line-width!
+                                               draw-ellipse!
+                                               filled-rect!
+                                               get-unit-scale
+                                               draw-filled-circle!
+                                               draw-sector!
+                                               draw-circle!
+                                               @(player-eid)
+                                               @active-entities
+                                               line-of-sight?*
+                                               timer-ratio
+                                               active-skill-radius))
+                           draw-rect!
+                           line-of-sight?*
+                           @active-entities
+                           @(player-eid)
+                           @show-body-bounds?
+                           render-z-order
+                           render-layers)
+           (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
+         (reset! unit-scale 1)))
+  (end *batch*)
   (stage-draw! *stage*))
 
 (defn game! []
