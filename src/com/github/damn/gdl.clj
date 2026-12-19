@@ -5032,11 +5032,6 @@
 
 (def get-unit-scale (fn [] @unit-scale))
 
-(def ^:dynamic *sounds*)
-
-(def play-sound! (fn [sound-name]
-                   (play! (safe-get *sounds* sound-name))))
-
 (def ^:dynamic *stage-viewport*)
 
 (defn ui-viewport-width []
@@ -5140,9 +5135,6 @@
 (defn create! []
   (colors! "PRETTY_NAME" [0.84 0.8 0.52 1])
   (set! (.initialTime (TooltipManager/getInstance)) 0)
-  (set! *sounds* (into {} 
-                       (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                         [path (new-sound (audio) (internal (files) path))])))
   (set! *stage-viewport* (fit-viewport 1440 900))
   (set! *cursors* (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                                (fn [[path [hotspot-x hotspot-y]]]
@@ -5151,7 +5143,10 @@
                                    (dispose! pixmap)
                                    cursor))))
   (set! *viewport* (create-viewport! 1440 900 world-unit-scale))
-  (let [skin (create-skin! (internal (files) "skin/uiskin.json"))
+  (let [sounds (into {} 
+                     (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
+                       [path (new-sound (audio) (internal (files) path))]))
+        skin (create-skin! (internal (files) "skin/uiskin.json"))
         batch (sprite-batch)
         shape-drawer-texture (white-pixel-texture)
         shape-drawer (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1))
@@ -5230,6 +5225,9 @@
                                                       :tooltip-text (item-info-text item)}
                                                      skin)))
         show-modal! (fn [opts] (show-modal!* skin *stage* opts))
+
+        play-sound! (fn [sound-name]
+                      (play! (safe-get sounds sound-name)))
 
         k->txs {
                 :tx/swap swap!
@@ -5439,7 +5437,7 @@
                   (dispose! font)
                   (dispose! shape-drawer-texture)
                   (dispose! skin)
-                  (run! dispose! (vals *sounds*))
+                  (run! dispose! (vals sounds))
                   (run! dispose! (vals textures))
                   (dispose! @tiled-map*))
        :render (fn []
@@ -5591,8 +5589,7 @@
                  (vp-update! *viewport* width height false))})))
 
 (defn game! []
-  (binding [*sounds* nil
-            *stage-viewport* nil
+  (binding [*stage-viewport* nil
             *stage* nil
             *cursors* nil
             *viewport* nil]
