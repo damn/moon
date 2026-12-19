@@ -5232,29 +5232,6 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(def k->txs {
-             :tx/swap swap!
-             :tx/spawn-entity spawn-entity!
-             :tx/update-position update-entity-position!
-             :tx/remove-entity remove-entity!*
-             :tx/modal show-modal!
-             :tx/set-item inventory-window-set-item!
-             :tx/sound play-sound! 
-             :tx/remove-item inventory-window-remove-item!
-             :tx/toggle-inventory-visible toggle-inventory-visible!
-             :tx/show-message show-player-message!
-             :tx/set-skill actionbar-add-skill!
-             })
-
-(def handle-txs! (fn [txs]
-                   (doseq [[k & params] txs]
-                     (try (apply (safe-get k->txs k) params)
-                          (catch Throwable t
-                            (throw (ex-info "handle-txs! error" 
-                                            {:k k :params params}
-                                            t)))))))
-
-
 (def slot->texture-region* (fn [slot] (image->texture-region (slot->texture-region slot))))
 
 (def slot->drawable (fn [slot]
@@ -5362,6 +5339,28 @@
                                                         timer-ratio-txt)
                                              ""))
                         :skin *skin*})
+
+        k->txs {
+                :tx/swap swap!
+                :tx/spawn-entity spawn-entity!
+                :tx/update-position update-entity-position!
+                :tx/remove-entity remove-entity!*
+                :tx/modal show-modal!
+                :tx/set-item inventory-window-set-item!
+                :tx/sound play-sound! 
+                :tx/remove-item inventory-window-remove-item!
+                :tx/toggle-inventory-visible toggle-inventory-visible!
+                :tx/show-message show-player-message!
+                :tx/set-skill actionbar-add-skill!
+                }
+
+        handle-txs! (fn [txs]
+                      (doseq [[k & params] txs]
+                        (try (apply (safe-get k->txs k) params)
+                             (catch Throwable t
+                               (throw (ex-info "handle-txs! error" 
+                                               {:k k :params params}
+                                               t))))))
 
         on-click-cell (fn [_event cell]
                         (handle-txs! (handle-clicked-inventory-cell (player-eid) cell)))
