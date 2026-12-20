@@ -1,0 +1,32 @@
+{:paths ["src" "resources" "wav" "classes"]
+
+ :mvn/repos
+ {"jitpack" {:url "https://jitpack.io"}}
+
+ :deps
+ {org.clojure/clojure {:mvn/version "1.12.0"}
+  com.badlogicgames.gdx/gdx {:mvn/version "1.14.2"}
+  com.badlogicgames.gdx/gdx-backend-lwjgl3 {:mvn/version "1.14.2"}
+  com.badlogicgames.gdx/gdx-platform$natives-desktop {:mvn/version "1.14.2"}
+  com.badlogicgames.gdx/gdx-freetype {:mvn/version "1.14.2"}
+  com.badlogicgames.gdx/gdx-freetype-platform$natives-desktop {:mvn/version "1.14.2"}
+  space.earlygrey/shapedrawer {:mvn/version "2.6.0"}
+  com.github.cdorrat/reduce-fsm {:mvn/version "fe1c914d68"}
+  fr.reuz/qrecord {:mvn/version "0.1.0"}
+  metosin/malli {:mvn/version "0.13.0"}
+  org.clj-commons/pretty {:mvn/version "3.2.0"}
+  nrepl/nrepl {:mvn/version "0.9.0"}
+  org.clojure/tools.namespace {:mvn/version "1.3.0"}}
+
+ :aliases
+ {:prep
+  {:main-opts ["prep.clj"]}
+
+  :game
+  {:jvm-opts ["-Xms256m"
+              "-Xmx256m"
+              "-Dvisualvm.display.name=CDQ"
+              "-XX:-OmitStackTraceInFastThrow"
+              "-XstartOnFirstThread"]
+   :main-opts ["-m" "loop"
+               "((requiring-resolve 'com.github.damn.gdl/game!))"]}}}
