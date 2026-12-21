@@ -1,6 +1,6 @@
 (ns com.github.damn.gdl
   (:import (clojure RayCaster)
-           (com.badlogic.gdx ApplicationListener Audio Files Graphics Input Input$Keys Input$Buttons)
+           (com.badlogic.gdx Audio Files Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.files FileHandle)
@@ -26,6 +26,7 @@
             [clojure.set :as set]
             [clojure.string :as str]
             [com.github.damn.gdx :as gdx]
+            [com.github.damn.gdx.application-listener :refer [application-listener]]
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm]))
@@ -6447,23 +6448,6 @@
     (.setTitle title)
     (.setWindowedMode width height)
     (.setForegroundFPS fps)))
-
-(defn application-listener
-  ^ApplicationListener 
-  [{:keys [create! dispose! render! resize! pause! resume!]}]
-  (reify ApplicationListener
-    (create [_]
-      (create!))
-    (dispose [_]
-      (dispose!))
-    (render [_]
-      (render!))
-    (resize [_ width height]
-      (resize! width height))
-    (pause [_]
-      (pause!))
-    (resume [_]
-      (resume!))))
 
 (defn lwjgl3-application [listener config]
   (Lwjgl3Application. (application-listener listener) 
