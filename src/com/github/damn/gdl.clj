@@ -1,22 +1,34 @@
 (ns com.github.damn.gdl
   (:import (clojure RayCaster)
-           (com.badlogic.gdx Audio Files Graphics Input Input$Keys Input$Buttons)
-           (com.badlogic.gdx.audio Sound)
+
+           ; input
+           (com.badlogic.gdx Input$Keys Input$Buttons)
+
+           ; lwjgl or application.lwjgl? gdx/app?
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.files FileHandle)
-           (com.badlogic.gdx.graphics Camera Color Colors OrthographicCamera Pixmap Pixmap$Format Texture Texture$TextureFilter)
-           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
+
+           ; gdx.freetype
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector3 Vector2)
+
+           (com.badlogic.gdx.math Intersector Circle Rectangle Vector3 Vector2)
+
+           ; this is an error
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
+
            (com.badlogic.gdx.scenes.scene2d Actor Event EventListener Group Stage Touchable)
+
            (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
+
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable ChangeListener)
+
            (com.badlogic.gdx.utils.viewport ScalingViewport Viewport)
-           (com.badlogic.gdx.utils Align Disposable ScreenUtils Scaling)
+
+           (com.badlogic.gdx.utils Disposable ScreenUtils Scaling)
+
            (java.util Random)
+
            (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
             [clojure.edn :as edn]
@@ -27,6 +39,24 @@
             [clojure.string :as str]
             [com.github.damn.gdx :as gdx]
             [com.github.damn.gdx.application-listener :refer [application-listener]]
+            [com.github.damn.gdx.audio :refer [new-sound]]
+            [com.github.damn.gdx.align :refer [k->align]]
+            [com.github.damn.gdx.batch :as batch]
+            [com.github.damn.gdx.batch.sprite :refer [sprite-batch]]
+            [com.github.damn.gdx.bitmap-font :refer [data draw! line-height set-use-integer-positions! scale-x set-scale! set-markup-enabled!]]
+            [com.github.damn.gdx.camera :refer [->Camera]]
+            [com.github.damn.gdx.camera.orthographic :refer [orthographic-camera set-to-ortho! zoom set-zoom! viewport-width viewport-height up position combined frustum update!]]
+            [com.github.damn.gdx.color :refer [->Color float-bits]]
+            [com.github.damn.gdx.colors :as colors]
+            [com.github.damn.gdx.files :refer [internal]]
+            [com.github.damn.gdx.file-handle :refer [as-file-handle fh-list directory? fh-extension fh-path]]
+            [com.github.damn.gdx.graphics :refer [frames-per-second new-cursor set-cursor! get-delta-time]]
+            [com.github.damn.gdx.input :as input :refer [set-input-processor! key-just-pressed? key-pressed? button-just-pressed?]]
+            [com.github.damn.gdx.sound :as sound]
+            [com.github.damn.gdx.pixmap :refer [pm-set-color! draw-pixel! pixmap]]
+            [com.github.damn.gdx.texture :refer [texture from-pixmap as-texture]]
+            [com.github.damn.gdx.texture-filter :refer [k->texture-filter]]
+            [com.github.damn.gdx.texture-region :refer [as-region texture-region get-texture region-width region-height u v u2 v2]]
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm]))
@@ -73,88 +103,7 @@
 
   )
 
-(defn ->Color
-  ^Color 
-  [[r g b a]]
-  (Color. r g b a))
-
-(defn colors-put!
-  [name color]
-  (Colors/put name (->Color color)))
-
 (def white [1 1 1 1])
-
-(defn float-bits 
-  ^Float 
-  [[r g b a]]
-  (Color/toFloatBits (float r) (float g) (float b) (float a)))
-
-(defn as-file-handle ^FileHandle [x]
-  x)
-
-(defn texture [file-handle]
-  (Texture. (as-file-handle file-handle)))
-
-(defn as-pixmap ^Pixmap [x]
-  x)
-
-(defn pm-set-color!
-  [^Pixmap pixmap r g b a]
-  (.setColor pixmap (float r) (float g) (float b) (float a)))
-
-(defn draw-pixel!
-  [^Pixmap pixmap x y]
-  (.drawPixel pixmap (int x) (int y)))
-
-(defn k->pixel-format
-  ^Pixmap$Format
-  [k]
-  (case k
-    :pixmap.format/rgba8888 Pixmap$Format/RGBA8888))
-
-(defn pixmap
-  ([file-handle]
-   (Pixmap. (as-file-handle file-handle)))
-  ([width height pixmap-format]
-   (Pixmap. (int width) (int height) (k->pixel-format pixmap-format))))
-
-(defn from-pixmap [pixmap]
-  (Texture. (as-pixmap pixmap)))
-
-(defn as-texture ^Texture [x]
-  x)
-
-(defn as-region ^TextureRegion [x]
-  x)
-
-(defn texture-region
-  ([texture]
-   (TextureRegion. (as-texture texture)))
-  ([texture x y w h]
-   (TextureRegion. (as-texture texture) (int x) (int y) (int w) (int h))))
-
-(defn get-texture [^TextureRegion texture-region]
-  (.getTexture texture-region))
-
-(defn region-width
-  [^TextureRegion texture-region]
-  (.getRegionWidth texture-region))
-
-(defn region-height
-  [^TextureRegion texture-region]
-  (.getRegionHeight texture-region))
-
-(defn u [^TextureRegion texture-region]
-  (.getU texture-region))
-
-(defn v [^TextureRegion texture-region]
-  (.getV texture-region))
-
-(defn u2 [^TextureRegion texture-region]
-  (.getU2 texture-region))
-
-(defn v2 [^TextureRegion texture-region]
-  (.getV2 texture-region))
 
 (defn ->Skin
   [file-handle]
@@ -166,21 +115,6 @@
 (defn as-skin ^Skin [x]
   x)
 
-(defn fh-list
-  [^FileHandle handle]
-  (.list handle))
-
-(defn directory?
-  [^FileHandle handle]
-  (.isDirectory handle))
-
-(defn fh-extension
-  [^FileHandle handle]
-  (.extension handle))
-
-(defn fh-path
-  [^FileHandle handle]
-  (.path handle))
 
 (defn as-event-listener ^EventListener [x]
   x)
@@ -210,61 +144,13 @@
   (set-position! [actor x y] [actor x y align])
   (first-ascendant [actor class]))
 
-(defn internal [files path]
-  (Files/.internal files path))
-
 (defn dispose!
   [^Disposable disposable]
   (.dispose disposable))
 
-(defprotocol Data
-  (scale-x [font-data])
-  (set-scale! [font-data scale])
-  (set-markup-enabled! [font-data bool]))
-
-(defprotocol PBitmapFont
-  (data [_])
-  (draw! [_ batch text x y target-width align wrap?])
-  (line-height [_])
-  (set-use-integer-positions! [_ bool]))
-
-(def X1 Batch/X1)
-(def Y1 Batch/Y1)
-(def C1 Batch/C1)
-(def U1 Batch/U1)
-(def V1 Batch/V1)
-(def X2 Batch/X2)
-(def Y2 Batch/Y2)
-(def C2 Batch/C2)
-(def U2 Batch/U2)
-(def V2 Batch/V2)
-(def X3 Batch/X3)
-(def Y3 Batch/Y3)
-(def C3 Batch/C3)
-(def U3 Batch/U3)
-(def V3 Batch/V3)
-(def X4 Batch/X4)
-(def Y4 Batch/Y4)
-(def C4 Batch/C4)
-(def U4 Batch/U4)
-(def V4 Batch/V4)
-
-(defprotocol PBatch
-  (color [batch])
-  (set-color! [batch r g b a])
-  (begin [batch])
-  (end [batch])
-  (set-projection-matrix! [batch matrix])
-  (draw [batch texture verts offset count]
-        [batch texture-region x y w h]
-        [batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]))
-
 (defn clear!
   [r g b a]
   (ScreenUtils/clear r g b a))
-
-(defn sprite-batch []
-  (SpriteBatch.))
 
 (defn group []
   (Group.))
@@ -295,16 +181,13 @@
 (defn scroll-pane [actor skin]
   (ScrollPane. (actor-coerce actor) (as-skin skin)))
 
-(defn batch-coerce ^Batch [x]
-  x)
-
 (defn ->Viewport ^Viewport [x]
   x)
 
 (defn ->Stage
   [viewport batch]
   (Stage. (->Viewport viewport) 
-          (batch-coerce batch)))
+          (batch/coerce batch)))
 
 ; for those too if find-actor or viewport update
 ; coerces its first param even to a viewport or a group
@@ -349,12 +232,6 @@
         (proxy-super act delta)))
     (draw [batch parent-alpha]
       (draw! this batch parent-alpha))))
-
-(defn k->align 
-  ^Align
-  [k]
-  (case k
-    :align/center Align/center))
 
 (defn k->touchable
   ^Touchable 
@@ -409,85 +286,12 @@
   (first-ascendant [actor class]
     (.firstAscendant actor class)))
 
-(extend-type BitmapFont
-  PBitmapFont
-  (data [font]
-    (.getData font))
-  (draw! [font batch text x y target-width align wrap?]
-    (.draw font 
-           (batch-coerce batch)
-           text 
-           (float x) 
-           (float y) 
-           (float target-width) 
-           (k->align align) 
-           wrap?))
-  (line-height [font]
-    (.getLineHeight font))
-  (set-use-integer-positions! [font v]
-    (.setUseIntegerPositions font v)))
-
-(defprotocol PAudio
-  (new-sound [_ file-handle]))
-
-(extend-type Audio
-  PAudio
-  (new-sound [audio file-handle]
-    (.newSound audio (as-file-handle file-handle))))
-
-(defn as-matrix4 ^Matrix4 [x]
-  x)
-
-(extend-type SpriteBatch
-  PBatch
-  (color [batch]
-    (.getColor batch))
-  (set-color! [batch r g b a]
-    (.setColor batch (float r) (float g) (float b) (float a)))
-  (begin [batch]
-    (.begin batch))
-  (end [batch]
-    (.end batch))
-  (set-projection-matrix! [batch matrix]
-    (.setProjectionMatrix batch (as-matrix4 matrix)))
-  (draw
-    ([batch texture verts offset count]
-     (.draw batch (as-texture texture) ^floats verts (int offset) (int count)))
-    ([batch texture-region x y w h]
-     (.draw batch (as-region texture-region) (float x) (float y) (float w) (float h)))
-    ([batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]
-     (.draw batch
-            (as-region texture-region)
-            (float x)
-            (float y)
-            (float origin-x)
-            (float origin-y)
-            (float w)
-            (float h)
-            (float scale-x)
-            (float scale-y)
-            (float rotation)))))
-
-(defn ->Camera 
-  ^Camera 
-  [x]
-  x)
-
 (defn fit-viewport
   [world-width world-height camera]
   (ScalingViewport. Scaling/fit 
                     world-width 
                     world-height
                     (->Camera camera)))
-
-(extend-type BitmapFont$BitmapFontData
-  Data
-  (scale-x [font-data]
-    (.scaleX font-data))
-  (set-scale! [font-data scale]
-    (.setScale font-data scale))
-  (set-markup-enabled! [font-data v]
-    (set! (.markupEnabled font-data) v)))
 
 (defn button-group []
   (doto (ButtonGroup.)
@@ -519,12 +323,6 @@
   [^FreeTypeFontGenerator$FreeTypeFontParameter parameter size]
   (set! (.size parameter) size))
 
-(defn k->texture-filter 
-  ^Texture$TextureFilter 
-  [k]
-  (case k
-    :texture.filter/linear Texture$TextureFilter/Linear))
-
 (defn set-min-filter!
   [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
   (set! (.minFilter parameter) (k->texture-filter filter)))
@@ -539,43 +337,6 @@
 (defn generate-font
   [generator parameter]
   (FreeTypeFontGenerator/.generateFont generator (as-font-parameter parameter)))
-
-(defn orthographic-camera []
-  (OrthographicCamera.))
-
-(defn set-to-ortho!
-  [^OrthographicCamera camera y-down? viewport-width viewport-height]
-  (.setToOrtho camera y-down? (float viewport-width) (float viewport-height)))
-
-(defn zoom
-  [^OrthographicCamera camera]
-  (.zoom camera))
-
-(defn set-zoom!
-  [^OrthographicCamera camera zoom]
-  (set! (.zoom camera) zoom))
-
-(defn viewport-width [^OrthographicCamera camera]
-  (.viewportWidth camera))
-
-(defn viewport-height [^OrthographicCamera camera]
-  (.viewportHeight camera))
-
-(defn up [^OrthographicCamera camera]
-  (.up camera))
-
-(defn position [^OrthographicCamera camera]
-  (.position camera))
-
-(defn combined [^OrthographicCamera camera]
-  (.combined camera))
-
-(defn frustum [^OrthographicCamera camera]
-  (.frustum camera))
-
-(defn update!
-  [^OrthographicCamera camera]
-  (.update camera))
 
 (defn world-width [^Viewport viewport]
   (.getWorldWidth viewport))
@@ -690,9 +451,7 @@
 (def keys-down Input$Keys/DOWN)
 (def keys-w Input$Keys/W)
 
-(defn play!
-  [^Sound sound]
-  (.play sound))
+(def play! sound/play!)
 
 (defn event-get-stage
   [^Event event]
@@ -791,40 +550,9 @@
           (add-upd-label! skin table update-fn))))
     table))
 
-(defn frames-per-second
-  [^Graphics graphics]
-  (.getFramesPerSecond graphics))
-
-(defn new-cursor
-  [^Graphics graphics pixmap hotspot-x hotspot-y]
-  (.newCursor graphics pixmap hotspot-x hotspot-y))
-
-(defn set-input-processor!
-  [^Input input processor]
-  (.setInputProcessor input processor))
-
 (defn get-input-position []
-  [(Input/.getX (gdx/input))
-   (Input/.getY (gdx/input))])
-
-(defn set-cursor!
-  [^Graphics graphics cursor]
-  (.setCursor graphics cursor))
-
-(defn get-delta-time [graphics]
-  (Graphics/.getDeltaTime graphics))
-
-(defn key-just-pressed?
-  [^Input input key]
-  (.isKeyJustPressed input key))
-
-(defn key-pressed?
-  [^Input input key]
-  (.isKeyPressed input key))
-
-(defn button-just-pressed?
-  [^Input input button]
-  (.isButtonJustPressed input (int button)))
+  [(input/x (gdx/input))
+   (input/y (gdx/input))])
 
 (defn- sort-ops [ops]
   (sort-by (fn [[k]]
@@ -1176,27 +904,27 @@
         color12 (float-bits (color-setter batch-color x1 y2))
         color22 (float-bits (color-setter batch-color x2 y2))
         color21 (float-bits (color-setter batch-color x2 y1))]
-    (aset-float verts X1 x1)
-    (aset-float verts Y1 y1)
-    (aset-float verts C1 color11)
-    (aset-float verts U1 u1)
-    (aset-float verts V1 v1)
-    (aset-float verts X2 x1)
-    (aset-float verts Y2 y2)
-    (aset-float verts C2 color12)
-    (aset-float verts U2 u1)
-    (aset-float verts V2 v2)
-    (aset-float verts X3 x2)
-    (aset-float verts Y3 y2)
-    (aset-float verts C3 color22)
-    (aset-float verts U3 u2)
-    (aset-float verts V3 v2)
-    (aset-float verts X4 x2)
-    (aset-float verts Y4 y1)
-    (aset-float verts C4 color21)
-    (aset-float verts U4 u2)
-    (aset-float verts V4 v1)
-    (draw batch
+    (aset-float verts batch/X1 x1)
+    (aset-float verts batch/Y1 y1)
+    (aset-float verts batch/C1 color11)
+    (aset-float verts batch/U1 u1)
+    (aset-float verts batch/V1 v1)
+    (aset-float verts batch/X2 x1)
+    (aset-float verts batch/Y2 y2)
+    (aset-float verts batch/C2 color12)
+    (aset-float verts batch/U2 u1)
+    (aset-float verts batch/V2 v2)
+    (aset-float verts batch/X3 x2)
+    (aset-float verts batch/Y3 y2)
+    (aset-float verts batch/C3 color22)
+    (aset-float verts batch/U3 u2)
+    (aset-float verts batch/V3 v2)
+    (aset-float verts batch/X4 x2)
+    (aset-float verts batch/Y4 y1)
+    (aset-float verts batch/C4 color21)
+    (aset-float verts batch/U4 u2)
+    (aset-float verts batch/V4 v1)
+    (batch/draw batch
                 (get-texture region)
                 verts
                 0
@@ -1210,7 +938,7 @@
    world-unit-scale]
   (let [num-vertices 20
         vertices (float-array num-vertices)
-        batch-color (color batch)
+        batch-color (batch/color batch)
         layer-width (.getWidth layer)
         layer-height (.getHeight layer)
         layer-tile-width (* (.getTileWidth layer) world-unit-scale)
@@ -2985,7 +2713,7 @@
                   (mapv (comp float (partial * unit-scale))
                         dimensions)))]
     (if center?
-      (draw batch
+      (batch/draw batch
                   texture-region
                   (- (float x) (/ (float w) 2))
                   (- (float y) (/ (float h) 2))
@@ -2996,7 +2724,7 @@
                   1
                   1
                   (or rotation 0))
-      (draw batch
+      (batch/draw batch
                   texture-region
                   x
                   y
@@ -3249,16 +2977,12 @@
        [:tx/remove-item cell]
        [:tx/set-item cell item-on-cursor]])))
 
-(defn plane-points
-  [^Frustum frustum]
-  (.planePoints frustum))
-
 (defn draw-cell-debug
   [factions-iterations filled-rect! viewport show-cell-entities? show-cell-occupied? show-potential-field-colors? grid]
   (let [camera (vp-camera viewport)
         points (mapv (fn [v3]
                        [(vec3-x v3) (vec3-y v3) (vec3-z v3)])
-                     (plane-points (frustum camera)))
+                     (frustum/plane-points (frustum camera)))
         frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
         right-x  (apply max (map first  frustum-points))
@@ -4954,7 +4678,7 @@
 
 (defn game-application []
 
-  (colors-put! "PRETTY_NAME" [0.84 0.8 0.52 1])
+  (colors/put! "PRETTY_NAME" [0.84 0.8 0.52 1])
 
   (set! (.initialTime (TooltipManager/getInstance)) 0)
 
@@ -5384,9 +5108,9 @@
                  (message-counter-update! player-message message-duration-seconds (get-delta-time (gdx/graphics)))
                  (act! stage)
                  (clear! 0 0 0 0)
-                 (set-projection-matrix! batch (combined (vp-camera viewport)))
-                 (set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
-                 (begin batch)
+                 (batch/set-projection-matrix! batch (combined (vp-camera viewport)))
+                 (batch/set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
+                 (batch/begin batch)
                  (draw-tiled-map! @tiled-map*
                                   batch
                                   (camera-view-bounds (vp-camera viewport))
@@ -5466,7 +5190,7 @@
                                           render-layers)
                           (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
                         (reset! unit-scale 1)))
-                 (end batch)
+                 (batch/end batch)
                  (stage-draw! stage))
        :resize (fn [width height]
                  (vp-update! stage-viewport width height true)
@@ -6363,14 +6087,14 @@
                 (dispose! @tiled-map))
      :render (fn []
                (clear! 0 0 0 0) 
-               (set-projection-matrix! batch (combined camera))
-               (begin batch)
+               (batch/set-projection-matrix! batch (combined camera))
+               (batch/begin batch)
                (draw-tiled-map! @tiled-map
                                 batch
                                 (camera-view-bounds camera)
                                 (constantly white)
                                 world-unit-scale)
-               (end batch)
+               (batch/end batch)
                (doseq [[k f] {keys-minus (fn [camera]
                                            (set-zoom! camera (max 0.1 (+ (zoom camera) 0.1)))
                                            (update! camera))
@@ -6424,8 +6148,8 @@
                 (dispose! font))
      :render (fn []
                (clear! 0.08 0.08 0.1 1)
-               (set-projection-matrix! batch (combined (vp-camera viewport)))
-               (begin batch)
+               (batch/set-projection-matrix! batch (combined (vp-camera viewport)))
+               (batch/begin batch)
                (draw! font
                       batch 
                       "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
@@ -6434,7 +6158,7 @@
                       0
                       :align/center
                       false)
-               (end batch))
+               (batch/end batch))
      :resize (fn [width height]
                (vp-update! viewport width height true))}))
 
