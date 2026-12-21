@@ -1,6 +1,6 @@
 (ns com.github.damn.gdl
   (:import (clojure RayCaster)
-           (com.badlogic.gdx ApplicationListener Audio Files Gdx Graphics Input Input$Keys Input$Buttons)
+           (com.badlogic.gdx ApplicationListener Audio Files Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.files FileHandle)
@@ -25,6 +25,7 @@
             [clojure.pprint :as pprint]
             [clojure.set :as set]
             [clojure.string :as str]
+            [com.github.damn.gdx :as gdx]
             [malli.core :as m]
             [malli.error :as me]
             [reduce-fsm :as fsm]))
@@ -260,18 +261,6 @@
 (defn clear!
   [r g b a]
   (ScreenUtils/clear r g b a))
-
-(defn audio []
-  Gdx/audio)
-
-(defn files []
-  Gdx/files)
-
-(defn input []
-  Gdx/input)
-
-(defn graphics []
-  Gdx/graphics)
 
 (defn sprite-batch []
   (SpriteBatch.))
@@ -814,8 +803,8 @@
   (.setInputProcessor input processor))
 
 (defn get-input-position []
-  [(Input/.getX (input))
-   (Input/.getY (input))])
+  [(Input/.getX (gdx/input))
+   (Input/.getY (gdx/input))])
 
 (defn set-cursor!
   [^Graphics graphics cursor]
@@ -3164,7 +3153,7 @@
     s))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
-  (let [generator (free-type-font-generator (internal (files) path))
+  (let [generator (free-type-font-generator (internal (gdx/files) path))
         parameter (doto (font-parameter)
                     (set-size! (* size quality-scaling))
                     (set-min-filter! :texture.filter/linear)
@@ -4018,10 +4007,10 @@
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
 (defn- movement-vector []
-  (let [r (when (key-pressed? (input) keys-d) [1  0])
-        l (when (key-pressed? (input) keys-a) [-1 0])
-        u (when (key-pressed? (input) keys-w) [0  1])
-        d (when (key-pressed? (input) keys-s) [0 -1])]
+  (let [r (when (key-pressed? (gdx/input) keys-d) [1  0])
+        l (when (key-pressed? (gdx/input) keys-a) [-1 0])
+        u (when (key-pressed? (gdx/input) keys-w) [0  1])
+        d (when (key-pressed? (gdx/input) keys-s) [0 -1])]
     (when (or r l u d)
       (let [v (v2-normalise (reduce #(mapv + %1 %2) [0 0] (remove nil? [r l u d])))]
         (when (pos? (v2-length v))
@@ -4386,7 +4375,7 @@
     :player-idle
     (if-let [move-v (movement-vector)]
       (tx-event-txs player-eid :movement-input move-v)
-      (when (button-just-pressed? (input) buttons-left)
+      (when (button-just-pressed? (gdx/input) buttons-left)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
@@ -4980,16 +4969,16 @@
 
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
-                               (let [pixmap (pixmap (internal (files) path))
-                                     cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
+                               (let [pixmap (pixmap (internal (gdx/files) path))
+                                     cursor (new-cursor (gdx/graphics) pixmap hotspot-x hotspot-y)]
                                  (dispose! pixmap)
                                  cursor)))
 
         stage-viewport (fit-viewport 1440 900 (orthographic-camera))
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                       [path (new-sound (audio) (internal (files) path))]))
-        skin (create-skin! (internal (files) "skin/uiskin.json"))
+                       [path (new-sound (gdx/audio) (internal (gdx/files) path))]))
+        skin (create-skin! (internal (gdx/files) "skin/uiskin.json"))
         batch (sprite-batch)
         shape-drawer-texture (white-pixel-texture)
         shape-drawer (ShapeDrawer. batch (texture-region shape-drawer-texture 1 0 1 1))
@@ -5029,7 +5018,7 @@
                                                         :text text
                                                         :scale 2.5
                                                         :up? true})))})
-        textures (create-textures #(internal (files) %)
+        textures (create-textures #(internal (gdx/files) %)
                                   {:folder "resources/"
                                    :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
@@ -5226,7 +5215,7 @@
                              :icon "images/clock.png"}
                             {:label "FPS"
                              :update-fn (fn [] 
-                                          (frames-per-second (graphics)))
+                                          (frames-per-second (gdx/graphics)))
                              :icon "images/fps.png"}
                             {:label "Mouseover-entity id"
                              :update-fn (fn []
@@ -5288,7 +5277,7 @@
                    item-on-cursor-actor
                    player-message-actor]]
       (add-actor! stage actor))
-    (set-input-processor! (input) stage)
+    (set-input-processor! (gdx/input) stage)
     (let [{:keys [tiled-map
                   start-position]} (let [{level-tiled-map :tiled-map
                                           level-start :start-position}
@@ -5358,14 +5347,14 @@
                                                 tx-event-txs
                                                 generate-id!*
                                                 create-timer*)]
-                   (set-cursor! (graphics) (safe-get cursors cursor-key))
+                   (set-cursor! (gdx/graphics) (safe-get cursors cursor-key))
                    (handle-txs! txs))
                  (reset! paused?
                          (or #_error
                              (and pausing?
                                   (state->pause-game? (:state (:entity/fsm @(player-eid))))
-                                  (not (or (key-just-pressed? (input) (:unpause-once controls))
-                                           (key-pressed? (input) (:unpause-continously controls)))))))
+                                  (not (or (key-just-pressed? (gdx/input) (:unpause-once controls))
+                                           (key-pressed? (gdx/input) (:unpause-continously controls)))))))
                  (handle-txs! (when-not-paused-updates!* paused?
                                                          max-delta
                                                          tick-main-timer!
@@ -5373,7 +5362,7 @@
                                                          grid
                                                          potential-field-cache
                                                          active-entities
-                                                         (get-delta-time (graphics))
+                                                         (get-delta-time (gdx/graphics))
                                                          entity-tick-txs))
                  (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
                  (doseq [[k f] {(:zoom-in controls) (fn []
@@ -5384,14 +5373,14 @@
                                                        (let [camera (vp-camera viewport)]
                                                          (set-zoom! camera (max 0.1 (+ (zoom camera) -0.025)))
                                                          (update! camera)))}]
-                   (when (key-pressed? (input) k)
+                   (when (key-pressed? (gdx/input) k)
                      (f)))
                  (doseq [[k f] {(:close-windows-key controls) #(close-windows!* stage)
                                 (:toggle-inventory controls) toggle-inventory-visible!
                                 (:toggle-entity-info controls) #(toggle-entity-info!* stage)}]
-                   (when (key-just-pressed? (input) k)
+                   (when (key-just-pressed? (gdx/input) k)
                      (f)))
-                 (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
+                 (message-counter-update! player-message message-duration-seconds (get-delta-time (gdx/graphics)))
                  (act! stage)
                  (clear! 0 0 0 0)
                  (set-projection-matrix! batch (combined (vp-camera viewport)))
@@ -6219,7 +6208,7 @@
                                    (add-actor! window (actor
                                                               {:act!
                                                                (fn [this _delta]
-                                                                 (when (key-just-pressed? (input) keys-enter)
+                                                                 (when (key-just-pressed? (gdx/input) keys-enter)
                                                                    (on-save this)))
                                                                :draw!
                                                                (fn [_this _batch _parent-alpha])}))
@@ -6242,15 +6231,15 @@
                         (pack! window)
                         window))
         batch (sprite-batch)]
-         (reset! skin (->Skin (internal (files) (:skin editor-config))))
+         (reset! skin (->Skin (internal (gdx/files) (:skin editor-config))))
          (set-markup-enabled! (data (get-font @skin "default-font")) true)
          (reset! editor-stage (->Stage (fit-viewport 1440 900 (orthographic-camera)) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (new-sound (audio) (internal (files) path))])))
-         (reset! textures (create-textures #(internal (files) %) 
+                                [path (new-sound (gdx/audio) (internal (gdx/files) path))])))
+         (reset! textures (create-textures #(internal (gdx/files) %) 
                                            (:textures editor-config)))
-         (set-input-processor! (input) @editor-stage)
+         (set-input-processor! (gdx/input) @editor-stage)
          (add-actor! @editor-stage (main-window))
          {:dispose (fn []
                      (run! dispose! (vals @sounds))
@@ -6296,8 +6285,8 @@
   [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
   (let [world-width (* width world-unit-scale)
         world-height (* height world-unit-scale)
-        files (files)
-        input (input)
+        files (gdx/files)
+        input (gdx/input)
         batch (sprite-batch)
         skin (->Skin (internal files skin))
         textures (create-textures #(internal files %) textures)
@@ -6415,7 +6404,7 @@
   (let [viewport-width 1440
         viewport-height 900
         batch (sprite-batch)
-        font (let [generator (free-type-font-generator (internal (files) "fonts/films.EXL_____.ttf"))
+        font (let [generator (free-type-font-generator (internal (gdx/files) "fonts/films.EXL_____.ttf"))
                    parameter (doto (font-parameter)
                                (set-size! 16)
                                (set-min-filter! :texture.filter/linear)
