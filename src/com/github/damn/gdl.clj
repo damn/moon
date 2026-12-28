@@ -1,39 +1,22 @@
 (ns com.github.damn.gdl
   (:import (clojure RayCaster)
-
            (com.badlogic.gdx ApplicationListener Audio Gdx Graphics Input Input$Keys Input$Buttons)
-
            (com.badlogic.gdx.audio Sound)
-
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-
            (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
-
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
-
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-
            (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector3)
-
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
-
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
-
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
-
            (com.badlogic.gdx.scenes.scene2d Event Group Stage)
-
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
-
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable ChangeListener)
-
            (com.badlogic.gdx.utils.viewport ScalingViewport Viewport)
-
            (com.badlogic.gdx.utils Disposable ScreenUtils Scaling)
-
            (java.util Random)
-           (space.earlygrey.shapedrawer ShapeDrawer)
-           )
+           (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
