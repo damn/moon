@@ -1,0 +1,1 @@
+clojure -J-XstartOnFirstThread -M -m loop "((requiring-resolve 'cdq.levelgen/-main))"

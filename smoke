@@ -1,1 +1,8 @@
-clojure -M -m cdq.smoke
+clojure -J-XstartOnFirstThread -M -e '
+(require (quote cdq.levelgen))
+(require (quote com.github.damn.gdl))
+(require (quote cdq.editor))
+(cdq.levelgen/-main)
+(com.github.damn.gdl/game!)
+(cdq.editor/-main)
+'

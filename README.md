@@ -2,7 +2,9 @@
 
 ```
 clojure -M:prep
-clojure -M:game
+./game
+./editor
+./levelgen
 ./smoke
 ```
 
