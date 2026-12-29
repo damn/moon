@@ -28,422 +28,11 @@
             [malli.error :as me]
             [reduce-fsm :as fsm]))
 
-
-(defn dispose!
-  [^Disposable disposable]
-  (.dispose disposable))
-
-(defprotocol Data
-  (scale-x [font-data])
-  (set-scale! [font-data scale])
-  (set-markup-enabled! [font-data bool]))
-
-(defprotocol PBitmapFont
-  (data [_])
-  (draw! [_ batch text x y target-width align wrap?])
-  (line-height [_])
-  (set-use-integer-positions! [_ bool]))
-
-(def X1 Batch/X1)
-(def Y1 Batch/Y1)
-(def C1 Batch/C1)
-(def U1 Batch/U1)
-(def V1 Batch/V1)
-(def X2 Batch/X2)
-(def Y2 Batch/Y2)
-(def C2 Batch/C2)
-(def U2 Batch/U2)
-(def V2 Batch/V2)
-(def X3 Batch/X3)
-(def Y3 Batch/Y3)
-(def C3 Batch/C3)
-(def U3 Batch/U3)
-(def V3 Batch/V3)
-(def X4 Batch/X4)
-(def Y4 Batch/Y4)
-(def C4 Batch/C4)
-(def U4 Batch/U4)
-(def V4 Batch/V4)
-
-(defprotocol PBatch
-  (color [batch])
-  (set-color! [batch r g b a])
-  (begin [batch])
-  (end [batch])
-  (set-projection-matrix! [batch matrix])
-  (draw [batch texture verts offset count]
-        [batch texture-region x y w h]
-        [batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]))
-
-(defn clear!
-  [r g b a]
-  (ScreenUtils/clear r g b a))
-
-(defn audio []
-  Gdx/audio)
-
-(defn files []
-  Gdx/files)
-
-(defn input []
-  Gdx/input)
-
-(defn graphics []
-  Gdx/graphics)
-
-(defn sprite-batch []
-  (SpriteBatch.))
-
-(defn group []
-  (Group.))
-
-(defprotocol AddActor
-  (add-actor! [_ actor]))
-
-(defprotocol PGroup
-  (find-actor [_ actor-name])
-  (children [_])
-  (clear-children! [_]))
-
-(extend-type Group
-  AddActor
-  (add-actor! [group actor]
-    (.addActor group ^Actor actor))
-  PGroup
-  (find-actor [group actor-name]
-    (.findActor group actor-name))
-  (children [group]
-    (.getChildren group))
-  (clear-children! [group]
-    (.clearChildren group)))
-
-(defn scroll-pane [actor skin]
-  (ScrollPane. ^Actor actor ^Skin skin))
-
-(defn batch-coerce ^Batch [x]
-  x)
-
-(defn ->Viewport ^Viewport [x]
-  x)
-
-(defn ->Stage
-  [viewport batch]
-  (Stage. (->Viewport viewport) 
-          (batch-coerce batch)))
-
-; for those too if find-actor or viewport update
-; coerces its first param even to a viewport or a group
-; than those functions could be composed together like that.
-(defn get-viewport [stage] (Stage/.getViewport stage))
-(defn get-root [stage] (Stage/.getRoot stage))
-
-(defn stage-hit [stage x y]
-  (Stage/.hit stage (float x) (float y) true))
-
-(defn act! [stage]
-  (Stage/.act stage))
-
-(defn stage-draw! [stage]
-  (Stage/.draw stage))
-
-(extend-type Stage
-  AddActor
-  (add-actor! [stage actor]
-    (.addActor stage ^Actor actor)))
-
-(defn ->Table []
-  (Table.))
-
-(defn add-cell! [table actor]
-  (Table/.add table ^Actor actor))
-
-(defn row! [table]
-  (Table/.row table))
-
-(defn cell-defaults [table]
-  (.defaults ^Table table))
-
-(defn set-fill-parent! [table flag?]
-  (Table/.setFillParent table flag?))
-
-(extend-type BitmapFont
-  PBitmapFont
-  (data [font]
-    (.getData font))
-  (draw! [font batch text x y target-width align wrap?]
-    (.draw font 
-           (batch-coerce batch)
-           text 
-           (float x) 
-           (float y) 
-           (float target-width) 
-           (int align) 
-           wrap?))
-  (line-height [font]
-    (.getLineHeight font))
-  (set-use-integer-positions! [font v]
-    (.setUseIntegerPositions font v)))
-
-(defprotocol PAudio
-  (new-sound [_ file-handle]))
-
-(extend-type Audio
-  PAudio
-  (new-sound [audio file-handle]
-    (.newSound audio ^FileHandle file-handle)))
-
-(defn as-matrix4 ^Matrix4 [x]
-  x)
-
-(extend-type SpriteBatch
-  PBatch
-  (color [batch]
-    (.getColor batch))
-  (set-color! [batch r g b a]
-    (.setColor batch (float r) (float g) (float b) (float a)))
-  (begin [batch]
-    (.begin batch))
-  (end [batch]
-    (.end batch))
-  (set-projection-matrix! [batch matrix]
-    (.setProjectionMatrix batch (as-matrix4 matrix)))
-  (draw
-    ([batch texture verts offset count]
-     (.draw batch ^Texture texture ^floats verts (int offset) (int count)))
-    ([batch texture-region x y w h]
-     (.draw batch ^TextureRegion texture-region (float x) (float y) (float w) (float h)))
-    ([batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]
-     (.draw batch
-            ^TextureRegion texture-region
-            (float x)
-            (float y)
-            (float origin-x)
-            (float origin-y)
-            (float w)
-            (float h)
-            (float scale-x)
-            (float scale-y)
-            (float rotation)))))
-
-(defn ->Camera 
-  ^Camera 
-  [x]
-  x)
-
-(defn fit-viewport
-  [world-width world-height camera]
-  (ScalingViewport. Scaling/fit 
-                    world-width 
-                    world-height
-                    (->Camera camera)))
-
-(extend-type BitmapFont$BitmapFontData
-  Data
-  (scale-x [font-data]
-    (.scaleX font-data))
-  (set-scale! [font-data scale]
-    (.setScale font-data scale))
-  (set-markup-enabled! [font-data v]
-    (set! (.markupEnabled font-data) v)))
-
-(defn free-type-font-generator [file-handle]
-  (FreeTypeFontGenerator. ^FileHandle file-handle))
-
-(defn font-parameter []
-  (FreeTypeFontGenerator$FreeTypeFontParameter.))
-
-(defn set-size!
-  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter size]
-  (set! (.size parameter) size))
-
-(defn k->texture-filter 
-  ^Texture$TextureFilter 
-  [k]
-  (case k
-    :texture.filter/linear Texture$TextureFilter/Linear))
-
-(defn set-min-filter!
-  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
-  (set! (.minFilter parameter) (k->texture-filter filter)))
-
-(defn set-mag-filter!
-  [^FreeTypeFontGenerator$FreeTypeFontParameter parameter filter]
-  (set! (.magFilter parameter) (k->texture-filter filter)))
-
-(defn as-font-parameter ^FreeTypeFontGenerator$FreeTypeFontParameter [x]
-  x)
-
-(defn generate-font
-  [generator parameter]
-  (FreeTypeFontGenerator/.generateFont generator (as-font-parameter parameter)))
-
-(defn orthographic-camera []
-  (OrthographicCamera.))
-
-(defn set-to-ortho!
-  [^OrthographicCamera camera y-down? viewport-width viewport-height]
-  (.setToOrtho camera y-down? (float viewport-width) (float viewport-height)))
-
-(defn zoom
-  [^OrthographicCamera camera]
-  (.zoom camera))
-
-(defn set-zoom!
-  [^OrthographicCamera camera zoom]
-  (set! (.zoom camera) zoom))
-
-(defn viewport-width [^OrthographicCamera camera]
-  (.viewportWidth camera))
-
-(defn viewport-height [^OrthographicCamera camera]
-  (.viewportHeight camera))
-
-(defn up [^OrthographicCamera camera]
-  (.up camera))
-
-(defn position [^OrthographicCamera camera]
-  (.position camera))
-
-(defn combined [^OrthographicCamera camera]
-  (.combined camera))
-
-(defn frustum [^OrthographicCamera camera]
-  (.frustum camera))
-
-(defn update!
-  [^OrthographicCamera camera]
-  (.update camera))
-
-(defn world-width [^Viewport viewport]
-  (.getWorldWidth viewport))
-
-(defn world-height [^Viewport viewport]
-  (.getWorldHeight viewport))
-
-(defn vp-camera [^Viewport viewport]
-  (.getCamera viewport))
-
-(defn unproject! [^Viewport viewport v2]
-  (.unproject viewport ^Vector2 v2))
-
-(defn vp-update! [^Viewport viewport width height center-camera?]
-  (.update viewport width height center-camera?))
-
-(defn change-listener [changed!]
-  (proxy [ChangeListener] []
-    (changed [event actor]
-      (changed! event actor))))
-
-(def buttons-left Input$Buttons/LEFT)
-
-(defn pack!
-  [^Layout layout]
-  (.pack layout))
-
-(defn bottom!
-  "Adds bottom and clears top for the alignment of the actor within the cell."
-  [^Cell cell]
-  (.bottom cell))
-
-(defn right!
-  "Adds right and clears left for the alignment of the actor within the cell."
-  [^Cell cell]
-  (.right cell))
-
-(defn left!
-  "Adds left and clears right for the alignment of the actor within the cell."
-  [^Cell cell]
-  (.left cell))
-
-(defn center!
-  "Sets the alignment of the actor within the cell to [clojure.com.badlogic.gdx.utils.align/center]. This clears any other alignment."
-  [^Cell cell]
-  (.center cell))
-
-(defn expand!
-  "Sets expandX and expandY to 1."
-  [^Cell cell]
-  (.expand cell))
-
-(defn expand-x!
-  "Sets expandX to 1."
-  [^Cell cell]
-  (.expandX cell))
-
-(defn expand-y!
-  "Sets expandY to 1."
-  [^Cell cell]
-  (.expandY cell))
-
-(defn fill-x!
-  "Sets fillX to 1."
-  [^Cell cell]
-  (.fillX cell))
-
-(defn fill-y!
-  "Sets fillY to 1."
-  [^Cell cell]
-  (.fillY cell))
-
-(defn colspan! [^Cell cell n]
-  (.colspan cell (int n)))
-
-(defn pad!
-  "Sets the padTop, padLeft, padBottom, and padRight to the specified value."
-  [^Cell cell fv]
-  (.pad cell (float fv)))
-
-(defn pad-top! [^Cell cell fv]
-  (.padTop cell (float fv)))
-
-(defn pad-bottom! [^Cell cell fv]
-  (.padBottom cell (float fv)))
-
-(defn width!
-  "Sets the minWidth, prefWidth, and maxWidth to the specified value."
-  [^Cell cell fv]
-  (.width cell (float fv)))
-
-(defn height!
-  "Sets the minHeight, prefHeight, and maxHeight to the specified value."
-  [^Cell cell fv]
-  (.height cell (float fv)))
-
-(def keys-a Input$Keys/A)
-(def keys-d Input$Keys/D)
-(def keys-e Input$Keys/E)
-(def keys-enter Input$Keys/ENTER)
-(def keys-equals Input$Keys/EQUALS)
-(def keys-escape Input$Keys/ESCAPE)
-(def keys-i Input$Keys/I)
-(def keys-left Input$Keys/LEFT)
-(def keys-minus Input$Keys/MINUS)
-(def keys-p Input$Keys/P)
-(def keys-right Input$Keys/RIGHT)
-(def keys-s Input$Keys/S)
-(def keys-space Input$Keys/SPACE)
-(def keys-u Input$Keys/U)
-(def keys-up Input$Keys/UP)
-(def keys-down Input$Keys/DOWN)
-(def keys-w Input$Keys/W)
-
-(defn play!
-  [^Sound sound]
-  (.play sound))
-
-(defn event-get-stage
-  [^Event event]
-  (.getStage event))
-
-(defn set-text!
-  [^Label label ^String text]
-  (.setText label text))
-
 (defn- set-label-text-actor [label-widget text-fn]
   (proxy [Actor] []
     (act [delta]
       (when (Actor/.getStage this)
-        (set-text! label-widget (text-fn)))
+        (Label/.setText label-widget (text-fn)))
       (let [^Actor this this]
         (proxy-super act delta)))
     (draw [_batch _parent-alpha])))
@@ -469,22 +58,22 @@
 (defn- add-upd-label!
   ([skin tbl text-fn icon]
    (let [lbl (->Label "" skin)
-         sub-table (->Table)]
+         sub-table (Table.)]
      (doseq [c [{:actor (create-from-texture icon)}
                 {:actor lbl}]]
-       (add-cell! sub-table (:actor c)))
-     (row! sub-table)
-     (pack! sub-table)
-     (add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (add-cell! tbl sub-table)
-       (right!)
-       (expand-x!))))
+       (Table/.add sub-table ^Actor (:actor c)))
+     (Table/.row sub-table)
+     (Layout/.pack sub-table)
+     (Group/.addActor tbl (set-label-text-actor lbl text-fn))
+     (doto (Table/.add tbl ^Actor sub-table)
+       (Cell/.right)
+       (Cell/.expandX))))
   ([skin tbl text-fn]
    (let [lbl (->Label "" skin)]
-     (add-actor! tbl (set-label-text-actor lbl text-fn))
-     (doto (add-cell! tbl lbl)
-       (right!)
-       (expand-x!)))))
+     (Group/.addActor tbl (set-label-text-actor lbl text-fn))
+     (doto (Table/.add tbl ^Actor lbl)
+       (Cell/.right)
+       (Cell/.expandX)))))
 
 (defn ->Window [^String title skin]
   (Window. title ^Skin skin))
@@ -496,31 +85,30 @@
   (TextButton. text ^Skin skin))
 
 (defn- main-table [skin menus update-labels]
-  (let [table (->Table)]
+  (let [table (Table.)]
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
                     (doto (->TextButton label skin)
-                      (Actor/.addListener (change-listener
-                                       (fn [event actor]
-                                         (let [stage (event-get-stage event)]
-                                           (add-actor! stage
+                      (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event actor]
+    (let [stage (Event/.getStage event)]
+                                           (Stage/.addActor stage
                                                       (let [window (->Window label skin)]
                                                         (doseq [{:keys [label on-click]} items]
-                                                          (add-cell! window (doto (->TextButton label skin)
-                                                                         (Actor/.addListener (change-listener
-                                                                                          (fn [_event _actor]
-                                                                                            (on-click)))))))
-                                                        (row! window)
-                                                        (pack! window)
-                                                        (add-cell! (title-table window)
-                                                              (doto (->TextButton "X" skin)
-                                                                (Actor/.addListener (change-listener
-                                                                                 (fn [_event _actor]
-                                                                                   (Actor/.remove window))))))
+                                                          (Table/.add window ^Actor (doto (->TextButton label skin)
+                                                                         (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (on-click)))))))
+                                                        (Table/.row window)
+                                                        (Layout/.pack window)
+                                                        (Table/.add (title-table window) ^Actor (doto (->TextButton "X" skin)
+                                                                (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove window))))))
                                                         window)))))))})]
-      (add-cell! table (:actor cell)))
-    (row! table)
-    (pack! table)
+      (Table/.add table ^Actor (:actor cell)))
+    (Table/.row table)
+    (Layout/.pack table)
     (doseq [{:keys [label update-fn icon]} update-labels]
       (let [update-fn #(str label ": " (update-fn))]
         (if icon
@@ -541,8 +129,8 @@
   (.setInputProcessor input processor))
 
 (defn get-input-position []
-  [(Input/.getX (input))
-   (Input/.getY (input))])
+  [(Input/.getX Gdx/input)
+   (Input/.getY Gdx/input)])
 
 (defn set-cursor!
   [^Graphics graphics cursor]
@@ -913,31 +501,31 @@
         color12 (float-bits (color-setter batch-color x1 y2))
         color22 (float-bits (color-setter batch-color x2 y2))
         color21 (float-bits (color-setter batch-color x2 y1))]
-    (aset-float verts X1 x1)
-    (aset-float verts Y1 y1)
-    (aset-float verts C1 color11)
-    (aset-float verts U1 u1)
-    (aset-float verts V1 v1)
-    (aset-float verts X2 x1)
-    (aset-float verts Y2 y2)
-    (aset-float verts C2 color12)
-    (aset-float verts U2 u1)
-    (aset-float verts V2 v2)
-    (aset-float verts X3 x2)
-    (aset-float verts Y3 y2)
-    (aset-float verts C3 color22)
-    (aset-float verts U3 u2)
-    (aset-float verts V3 v2)
-    (aset-float verts X4 x2)
-    (aset-float verts Y4 y1)
-    (aset-float verts C4 color21)
-    (aset-float verts U4 u2)
-    (aset-float verts V4 v1)
-    (draw batch
-                (TextureRegion/.getTexture region)
-                verts
-                0
-                num-vertices)))
+    (aset-float verts Batch/X1 x1)
+    (aset-float verts Batch/Y1 y1)
+    (aset-float verts Batch/C1 color11)
+    (aset-float verts Batch/U1 u1)
+    (aset-float verts Batch/V1 v1)
+    (aset-float verts Batch/X2 x1)
+    (aset-float verts Batch/Y2 y2)
+    (aset-float verts Batch/C2 color12)
+    (aset-float verts Batch/U2 u1)
+    (aset-float verts Batch/V2 v2)
+    (aset-float verts Batch/X3 x2)
+    (aset-float verts Batch/Y3 y2)
+    (aset-float verts Batch/C3 color22)
+    (aset-float verts Batch/U3 u2)
+    (aset-float verts Batch/V3 v2)
+    (aset-float verts Batch/X4 x2)
+    (aset-float verts Batch/Y4 y1)
+    (aset-float verts Batch/C4 color21)
+    (aset-float verts Batch/U4 u2)
+    (aset-float verts Batch/V4 v1)
+    (SpriteBatch/.draw batch
+                ^Texture (TextureRegion/.getTexture region)
+                ^floats verts
+                (int 0)
+                (int num-vertices))))
 
 (defn- draw-tile-layer!
   [^TiledMapTileLayer layer
@@ -947,7 +535,7 @@
    world-unit-scale]
   (let [num-vertices 20
         vertices (float-array num-vertices)
-        batch-color (color batch)
+        batch-color (SpriteBatch/.getColor batch)
         layer-width (.getWidth layer)
         layer-height (.getHeight layer)
         layer-tile-width (* (.getTileWidth layer) world-unit-scale)
@@ -1008,14 +596,14 @@
   (.z v))
 
 (defn camera-view-bounds [camera]
-  (let [width  (* (viewport-width camera) (zoom camera))
-        height (* (viewport-height camera) (zoom camera))
-        up (up camera)
+  (let [width  (* (.viewportWidth ^OrthographicCamera camera) (.zoom ^OrthographicCamera camera))
+        height (* (.viewportHeight ^OrthographicCamera camera) (.zoom ^OrthographicCamera camera))
+        up (.up ^OrthographicCamera camera)
         w (+ (* width  (Math/abs (float (vec3-y up))))
              (* height (Math/abs (float (vec3-x up)))))
         h (+ (* height (Math/abs (float (vec3-y up))))
              (* width  (Math/abs (float (vec3-x up)))))
-        pos (position camera)]
+        pos (.position ^OrthographicCamera camera)]
     {:x (- (vec3-x pos) (/ w 2))
      :y (- (vec3-y pos) (/ h 2))
      :width w
@@ -1309,7 +897,7 @@
 
 (defn unproject [vp [x y]]
   (let [v2 (Vector2. x y)]
-    (unproject! vp v2)
+    (Viewport/.unproject vp ^Vector2 v2)
     [(.x ^Vector2 v2) (.y ^Vector2 v2)]))
 
 (defn ->Widget [{:keys [draw!]}]
@@ -1321,7 +909,7 @@
   (->Widget
     {:draw!
      (fn [this _batch _parent-alpha]
-       (let [stage-mouse-coords (unproject (get-viewport (Actor/.getStage this)) (get-input-position))
+       (let [stage-mouse-coords (unproject (Stage/.getViewport (Actor/.getStage this)) (get-input-position))
              local (let [v2 (Actor/.stageToLocalCoordinates this (Vector2. (stage-mouse-coords 0) (stage-mouse-coords 1)))]
                      [(.x ^Vector2 v2) (.y ^Vector2 v2)])]
          (draw-cell-rect! (Actor/.getX this)
@@ -1336,7 +924,7 @@
                        :cell-size cell-size})))
 
 (defn add-actors! [g actors]
-  (run! #(add-actor! g %) actors))
+  (run! #(Group/.addActor g %) actors))
 
 (defn ->Stack []
   (Stack.))
@@ -1359,12 +947,12 @@
   (Actor/.setVisible obj (not (Actor/.isVisible obj))))
 
 (defn- build-inventory-cell-table [rows name]
-  (let [cell-table (->Table)]
+  (let [cell-table (Table.)]
     (doseq [row rows]
       (doseq [actor row]
-        (add-cell! cell-table actor))
-      (row! cell-table))
-    (pack! cell-table)
+        (Table/.add cell-table ^Actor actor))
+      (Table/.row cell-table))
+    (Layout/.pack cell-table)
     (Actor/.setName cell-table name)
     cell-table))
 
@@ -1372,10 +960,10 @@
   [cell-table
    {:keys [skin position title pad name visible?]}]
   (let [window (->Window title skin)]
-    (doto (add-cell! window cell-table)
-      (pad! pad))
-    (row! window)
-    (pack! window)
+    (doto (Table/.add window ^Actor cell-table)
+      (Cell/.pad (float pad)))
+    (Table/.row window)
+    (Layout/.pack window)
     (Actor/.setName window name)
     (Actor/.setVisible window visible?)
     (let [[x y] position]
@@ -2010,7 +1598,7 @@
       (remove-newlines new-s))))
 
 (defn- inv-get-cell [inventory-window cell]
-  (->> (children (find-actor inventory-window "inventory-cell-table"))
+  (->> (Group/.getChildren (Group/.findActor inventory-window "inventory-cell-table"))
        (filter #(= (Actor/.getUserObject %) cell))
        first))
 
@@ -2034,7 +1622,7 @@
 
 (defn set-item!* [inventory-window cell {:keys [texture-region tooltip-text]} skin]
   (let [cell-widget (inv-get-cell inventory-window cell)
-        image-widget (find-actor cell-widget "image-widget")
+        image-widget (Group/.findActor cell-widget "image-widget")
         cell-size (:cell-size (Actor/.getUserObject image-widget))]
     (set-drawable! image-widget (doto (texture-region-drawable texture-region)
                                         (set-min-size! cell-size cell-size)))
@@ -2061,7 +1649,7 @@
            tooltip-text]}
    skin]
   (let [scale 2
-        horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
+        horizontal-group (Group/.findActor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (Actor/.getUserObject horizontal-group)
         button (doto (image-button
                       (doto (texture-region-drawable texture-region)
@@ -2069,13 +1657,13 @@
                                                                (* scale (TextureRegion/.getRegionHeight texture-region)))))
                  (Actor/.addListener (text-tooltip tooltip-text skin))
                  (Actor/.setUserObject skill-id))]
-    (add-actor! horizontal-group button)
+    (Group/.addActor horizontal-group button)
     (ButtonGroup/.add button-group button)
     nil))
 
 #_(defn remove-skill!
   [action-bar skill-id]
-  (let [horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
+  (let [horizontal-group (Group/.findActor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (Actor/.getUserObject horizontal-group)
         button (get horizontal-group skill-id)]
     (Actor/.remove button)
@@ -2084,7 +1672,7 @@
 
 (defn inventory-window-remove-item!* [inventory-window cell]
   (let [cell-widget (inv-get-cell inventory-window cell)
-        image-widget (find-actor cell-widget "image-widget")]
+        image-widget (Group/.findActor cell-widget "image-widget")]
     (set-drawable! image-widget (:background-drawable (Actor/.getUserObject image-widget)))
     ; !! TODO FIXME FIXME FIXME !!!
     ;(.removeListener actor (.getListeners actor))
@@ -2093,43 +1681,43 @@
     nil))
 
 (defn toggle-inventory-visible!* [stage]
-  (-> (get-root stage)
-      (find-actor "moon.ui.windows.inventory")
+  (-> (Stage/.getRoot stage)
+      (Group/.findActor "moon.ui.windows.inventory")
       toggle-visible!))
 
 (defn close-windows!* [stage]
-  (->> (children (find-actor (get-root stage) "moon.ui.windows"))
+  (->> (Group/.getChildren (Group/.findActor (Stage/.getRoot stage) "moon.ui.windows"))
        (run! #(Actor/.setVisible % false))))
 
 (defn toggle-entity-info!* [stage]
-  (-> (get-root stage)
-      (find-actor "moon.ui.windows.entity-info")
+  (-> (Stage/.getRoot stage)
+      (Group/.findActor "moon.ui.windows.entity-info")
       toggle-visible!))
 
 (defn set-modal! [^Window window modal?]
   (.setModal window modal?))
 
 (defn show-modal!* [skin stage {:keys [title text button-text on-click]}]
-  (assert (not (find-actor (get-root stage) "moon.ui.modal-window")))
+  (assert (not (Group/.findActor (Stage/.getRoot stage) "moon.ui.modal-window")))
   (let [^String title title
         ^String text text
         window (->Window title skin)]
-    (add-cell! window (->Label text skin))
-    (row! window)
-    (add-cell! window (doto (->TextButton button-text skin)
-                   (Actor/.addListener (change-listener
-                                    (fn [_event _actor]
-                                      (Actor/.remove (find-actor (get-root stage) "moon.ui.modal-window"))
+    (Table/.add window ^Actor (->Label text skin))
+    (Table/.row window)
+    (Table/.add window ^Actor (doto (->TextButton button-text skin)
+                   (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove (Group/.findActor (Stage/.getRoot stage) "moon.ui.modal-window"))
                                       (on-click))))))
-    (row! window)
-    (pack! window)
+    (Table/.row window)
+    (Layout/.pack window)
     (set-modal! window true)
     (Actor/.setName window "moon.ui.modal-window")
     (Actor/.setPosition window
-                  (float (/ (world-width (get-viewport stage)) 2))
-                  (float (* (world-height (get-viewport stage)) (/ 3 4)))
+                  (float (/ (Viewport/.getWorldWidth (Stage/.getViewport stage)) 2))
+                  (float (* (Viewport/.getWorldHeight (Stage/.getViewport stage)) (/ 3 4)))
                   (int Align/center))
-    (add-actor! stage window)))
+    (Stage/.addActor stage window)))
 
 (defn- create-info-window
   [{:keys [title
@@ -2141,19 +1729,19 @@
   (let [skin skin
         label (->Label "MY LABEL TEXT" skin)
         window (->Window title skin)
-        c (add-cell! window label)]
-    (expand! c)
-    (row! window)
-    (pack! window)
+        c (Table/.add window ^Actor label)]
+    (Cell/.expand c)
+    (Table/.row window)
+    (Layout/.pack window)
     (Actor/.setName window actor-name)
     (Actor/.setVisible window visible?)
     (let [[x y] position]
       (Actor/.setPosition window (float x) (float y)))
-    (add-actor! window (proxy [Actor] []
+    (Group/.addActor window (proxy [Actor] []
                          (act [delta]
                            (when (Actor/.getStage this)
-                             (set-text! label (set-label-text!)))
-                           (pack! window)
+                             (Label/.setText label (set-label-text!)))
+                           (Layout/.pack window)
                            (let [^Actor this this]
                              (proxy-super act delta)))
                          (draw [_batch _parent-alpha])))
@@ -2676,7 +2264,7 @@
                  (Pixmap/.setColor (float 1) (float 1) (float 1) (float 1))
                  (Pixmap/.drawPixel (int 0) (int 0)))
         texture (Texture. ^Pixmap pixmap)]
-    (dispose! pixmap)
+    (.dispose ^Disposable pixmap)
     texture))
 
 (defn- draw-text!*
@@ -2686,14 +2274,14 @@
    {:keys [font scale x y text up?]}]
   (let [font (or font default-font)
         scale (or scale 1)
-        font-data (data font)
-        old-scale (scale-x font-data)
+        font-data (BitmapFont/.getData font)
+        old-scale (.scaleX ^BitmapFont$BitmapFontData font-data)
         target-width 0
         wrap? false
         scale (* (float unit-scale)
                  (float scale))]
-    (set-scale! font-data (* old-scale scale))
-    (draw! font
+    (BitmapFont$BitmapFontData/.setScale font-data (* old-scale scale))
+    (BitmapFont/.draw font
                batch
                text
                (float x)
@@ -2701,12 +2289,12 @@
                              (-> text
                                  (str/split #"\n")
                                  count
-                                 (* (line-height font)))
+                                 (* (BitmapFont/.getLineHeight font)))
                              0)))
                (float target-width)
                Align/center
                wrap?)
-    (set-scale! font-data old-scale)))
+    (BitmapFont$BitmapFontData/.setScale font-data old-scale)))
 
 (defn- draw-texture-region! [batch unit-scale texture-region [x y] & {:keys [center? rotation]}]
   (let [[w h] (let [dimensions [(TextureRegion/.getRegionWidth texture-region)
@@ -2716,23 +2304,23 @@
                   (mapv (comp float (partial * unit-scale))
                         dimensions)))]
     (if center?
-      (draw batch
-                  texture-region
-                  (- (float x) (/ (float w) 2))
-                  (- (float y) (/ (float h) 2))
-                  (/ (float w) 2)
-                  (/ (float h) 2)
-                  w
-                  h
-                  1
-                  1
-                  (or rotation 0))
-      (draw batch
-                  texture-region
-                  x
-                  y
-                  w
-                  h))))
+      (SpriteBatch/.draw batch
+                  ^TextureRegion texture-region
+                  (float (- (float x) (/ (float w) 2)))
+                  (float (- (float y) (/ (float h) 2)))
+                  (float (/ (float w) 2))
+                  (float (/ (float h) 2))
+                  (float w)
+                  (float h)
+                  (float 1)
+                  (float 1)
+                  (float (or rotation 0)))
+      (SpriteBatch/.draw batch
+                  ^TextureRegion texture-region
+                  (float x)
+                  (float y)
+                  (float w)
+                  (float h)))))
 
 (defn- create-fsm
   [fsm initial-state]
@@ -2879,23 +2467,21 @@
 
 (defn create-skin! [file-handle]
   (let [s (Skin. ^FileHandle file-handle)]
-    (set-markup-enabled!
-     (data (Skin/.getFont s "default-font"))
-     true)
+    (set! (.markupEnabled ^BitmapFont$BitmapFontData (BitmapFont/.getData (Skin/.getFont s "default-font"))) true)
     s))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
-  (let [generator (free-type-font-generator (Files/.internal (files) path))
-        parameter (doto (font-parameter)
-                    (set-size! (* size quality-scaling))
-                    (set-min-filter! :texture.filter/linear)
-                    (set-mag-filter! :texture.filter/linear))
-        font (generate-font generator parameter)
-        font-data (data font)]
-    (dispose! generator)
-    (set-scale! font-data (/ quality-scaling))
-    (set-markup-enabled! font-data true)
-    (set-use-integer-positions! font use-integer-positions?)
+  (let [generator (FreeTypeFontGenerator. ^FileHandle (Files/.internal Gdx/files path))
+        parameter (FreeTypeFontGenerator$FreeTypeFontParameter.)
+        _ (set! (.size parameter) (* size quality-scaling))
+        _ (set! (.minFilter parameter) Texture$TextureFilter/Linear)
+        _ (set! (.magFilter parameter) Texture$TextureFilter/Linear)
+        font (FreeTypeFontGenerator/.generateFont generator parameter)
+        font-data (BitmapFont/.getData font)]
+    (.dispose ^Disposable generator)
+    (BitmapFont$BitmapFontData/.setScale font-data (/ quality-scaling))
+    (set! (.markupEnabled ^BitmapFont$BitmapFontData font-data) true)
+    (BitmapFont/.setUseIntegerPositions font use-integer-positions?)
     font))
 
 (defn create-vampire-level [_]
@@ -2986,10 +2572,10 @@
 
 (defn draw-cell-debug
   [factions-iterations filled-rect! viewport show-cell-entities? show-cell-occupied? show-potential-field-colors? grid]
-  (let [camera (vp-camera viewport)
+  (let [camera (Viewport/.getCamera viewport)
         points (mapv (fn [v3]
                        [(vec3-x v3) (vec3-y v3) (vec3-z v3)])
-                     (plane-points (frustum camera)))
+                     (plane-points (.frustum ^OrthographicCamera camera)))
         frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
         right-x  (apply max (map first  frustum-points))
@@ -3024,18 +2610,18 @@
 
 (defn draw-tile-grid
   [draw-line! viewport]
-  (let [camera (vp-camera viewport)
+  (let [camera (Viewport/.getCamera viewport)
         points (mapv (fn [v3]
                        [(vec3-x v3) (vec3-y v3) (vec3-z v3)])
-                     (plane-points (frustum camera)))
+                     (plane-points (.frustum ^OrthographicCamera camera)))
         frustum-points (take 4 points)
         left-x   (apply min (map first  frustum-points))
         bottom-y (apply min (map second frustum-points))]
     (draw-fn-grid draw-line!
                   (int left-x)
                   (int bottom-y)
-                  (inc (int (world-width viewport)))
-                  (+ 2 (int (world-height viewport)))
+                  (inc (int (Viewport/.getWorldWidth viewport)))
+                  (+ 2 (int (Viewport/.getWorldHeight viewport)))
                   1
                   1
                   [1 1 1 0.8])))
@@ -3709,17 +3295,17 @@
     (.pad pad)))
 
 (defn create-action-bar []
-  (let [table (->Table)]
-    (pad! (cell-defaults table) 2)
-    (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float 2))
+    (doto (Table/.add table ^Actor (doto (->HorizontalGroup :space 2 :pad 2)
                               (Actor/.setName "moon.ui.action-bar.horizontal-group")
                               (Actor/.setUserObject (doto (ButtonGroup.) (.setMaxCheckCount 1) (.setMinCheckCount 0)))))
-      (expand!)
-      (bottom!))
-    (row! table)
+      (Cell/.expand)
+      (Cell/.bottom))
+    (Table/.row table)
     (doto table
-      (pack!)
-      (set-fill-parent! true)
+      (Layout/.pack)
+      (Table/.setFillParent true)
       (Actor/.setName "moon.ui.action-bar"))))
 
 (defn destroy-entities
@@ -3739,17 +3325,17 @@
           (filter (comp :entity/destroyed? deref) (vals @entity-ids))))
 
 (defn- movement-vector []
-  (let [r (when (key-pressed? (input) keys-d) [1  0])
-        l (when (key-pressed? (input) keys-a) [-1 0])
-        u (when (key-pressed? (input) keys-w) [0  1])
-        d (when (key-pressed? (input) keys-s) [0 -1])]
+  (let [r (when (key-pressed? Gdx/input Input$Keys/D) [1  0])
+        l (when (key-pressed? Gdx/input Input$Keys/A) [-1 0])
+        u (when (key-pressed? Gdx/input Input$Keys/W) [0  1])
+        d (when (key-pressed? Gdx/input Input$Keys/S) [0 -1])]
     (when (or r l u d)
       (let [v (v2-normalise (reduce #(mapv + %1 %2) [0 0] (remove nil? [r l u d])))]
         (when (pos? (v2-length v))
           v)))))
 
 (defn selected-skill [action-bar]
-  (let [horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
+  (let [horizontal-group (Group/.findActor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (Actor/.getUserObject horizontal-group)]
     (when-let [skill-button (ButtonGroup/.getChecked button-group)]
       (Actor/.getUserObject skill-button))))
@@ -3842,13 +3428,13 @@
   (set! (.z v) z))
 
 (defn update-xy! [camera [x y]]
-  (let [pos (position camera)]
+  (let [pos (.position ^OrthographicCamera camera)]
     (set-x! pos x)
     (set-y! pos y)
-    (update! camera)))
+    (.update ^OrthographicCamera camera)))
 
 (defn set-camera-position!* [viewport xy]
-  (update-xy! (vp-camera viewport) xy))
+  (update-xy! (Viewport/.getCamera viewport) xy))
 
 (defn tx-event-txs* 
   [create-entity-state entity-state-exit! eid event & [params]]
@@ -4107,7 +3693,7 @@
     :player-idle
     (if-let [move-v (movement-vector)]
       (tx-event-txs player-eid :movement-input move-v)
-      (when (button-just-pressed? (input) buttons-left)
+      (when (button-just-pressed? Gdx/input Input$Buttons/LEFT)
         (interaction-state->txs interaction-state inventory-visible? player-eid generate-id! create-timer* tx-event-txs)))
 
     :player-moving
@@ -4394,13 +3980,13 @@
                          :player-idle true
                          :player-dead true})
 
-(def controls {:zoom-in keys-minus
-               :zoom-out keys-equals
-               :unpause-once keys-p
-               :unpause-continously keys-space
-               :close-windows-key keys-escape
-               :toggle-inventory keys-i
-               :toggle-entity-info keys-e})
+(def controls {:zoom-in Input$Keys/MINUS
+               :zoom-out Input$Keys/EQUALS
+               :unpause-once Input$Keys/P
+               :unpause-continously Input$Keys/SPACE
+               :close-windows-key Input$Keys/ESCAPE
+               :toggle-inventory Input$Keys/I
+               :toggle-entity-info Input$Keys/E})
 
 (def controls-info (str/join "\n"
                              ["[W][A][S][D] - Move"
@@ -4695,24 +4281,25 @@
                        y-down? false
                        world-width (* width world-unit-scale)
                        world-height (* height world-unit-scale)]
-                   (fit-viewport world-width
-                                 world-height
-                                 (doto (orthographic-camera)
-                                   (set-to-ortho! y-down? world-width world-height))))
+                   (ScalingViewport. Scaling/fit
+                                 (float world-width)
+                                 (float world-height)
+                                 (doto (OrthographicCamera.)
+                                   (.setToOrtho y-down? (float world-width) (float world-height)))))
 
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
-                               (let [pixmap (Pixmap. ^FileHandle (Files/.internal (files) path))
-                                     cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
-                                 (dispose! pixmap)
+                               (let [pixmap (Pixmap. ^FileHandle (Files/.internal Gdx/files path))
+                                     cursor (new-cursor Gdx/graphics pixmap hotspot-x hotspot-y)]
+                                 (.dispose ^Disposable pixmap)
                                  cursor)))
 
-        stage-viewport (fit-viewport 1440 900 (orthographic-camera))
+        stage-viewport (ScalingViewport. Scaling/fit (float 1440) (float 900) (OrthographicCamera.))
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                       [path (new-sound (audio) (Files/.internal (files) path))]))
-        skin (create-skin! (Files/.internal (files) "skin/uiskin.json"))
-        batch (sprite-batch)
+                       [path (Audio/.newSound Gdx/audio (Files/.internal Gdx/files path))]))
+        skin (create-skin! (Files/.internal Gdx/files "skin/uiskin.json"))
+        batch (SpriteBatch.)
         shape-drawer-texture (white-pixel-texture)
         shape-drawer (ShapeDrawer. batch (TextureRegion. ^Texture shape-drawer-texture (int 1) (int 0) (int 1) (int 1)))
         filled-rect! (fn [& params]
@@ -4731,7 +4318,7 @@
                        (sector! shape-drawer center radius start-radians radians color))
         with-line-width! (fn [width f]
                            (with-line-width shape-drawer width f))
-        stage (->Stage stage-viewport batch)
+        stage (Stage. stage-viewport batch)
         font (create-default-font! font-params)
         draw-text! (fn [opts]
                      (draw-text!* batch
@@ -4739,9 +4326,9 @@
                                   @unit-scale
                                   opts))
         ui-viewport-width (fn [] 
-                            (world-width stage-viewport))
+                            (Viewport/.getWorldWidth stage-viewport))
         ui-viewport-height (fn []
-                             (world-height stage-viewport))
+                             (Viewport/.getWorldHeight stage-viewport))
         player-message-actor (proxy [Actor] []
                                (act [delta]
                                  (let [^Actor this this]
@@ -4753,7 +4340,7 @@
                                                 :text text
                                                 :scale 2.5
                                                 :up? true}))))
-        textures (create-textures #(Files/.internal (files) %)
+        textures (create-textures #(Files/.internal Gdx/files %)
                                   {:folder "resources/"
                                    :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
@@ -4785,16 +4372,16 @@
                         :skin skin})
 
         actionbar-add-skill! (fn [skill-id image tooltip-text]
-                               (-> (get-root stage)
-                                   (find-actor "moon.ui.action-bar")
+                               (-> (Stage/.getRoot stage)
+                                   (Group/.findActor "moon.ui.action-bar")
                                    (add-skill! {:skill-id skill-id
                                                 :texture-region (image->texture-region image)
                                                 :tooltip-text tooltip-text}
                                                skin)))
 
         inventory-window-set-item! (fn [cell item]
-                                     (-> (get-root stage)
-                                         (find-actor "moon.ui.windows.inventory")
+                                     (-> (Stage/.getRoot stage)
+                                         (Group/.findActor "moon.ui.windows.inventory")
                                          (set-item!* cell
                                                      {:texture-region (image->texture-region (:entity/image item))
                                                       :tooltip-text (item-info-text item)}
@@ -4802,11 +4389,11 @@
         show-modal! (fn [opts] (show-modal!* skin stage opts))
 
         play-sound! (fn [sound-name]
-                      (play! (safe-get sounds sound-name)))
+                      (Sound/.play (safe-get sounds sound-name)))
         toggle-inventory-visible! #(toggle-inventory-visible!* stage)
         inventory-window-remove-item! (fn [cell] 
-                                        (-> (get-root stage)
-                                            (find-actor "moon.ui.windows.inventory")
+                                        (-> (Stage/.getRoot stage)
+                                            (Group/.findActor "moon.ui.windows.inventory")
                                             (inventory-window-remove-item!* cell)))
         k->txs {
                 :tx/swap swap!
@@ -4882,7 +4469,7 @@
                                          (for [x (range 6)]
                                            (->inventory-cell :inventory.slot/bag :position [x y]))))
                                "inventory-cell-table")
-        ui-windows (doto (group)
+        ui-windows (doto (Group.)
                      (add-actors! [info-window*
                                    (build-inventory-window inventory-cell-table
                                                            {:skin skin
@@ -4952,7 +4539,7 @@
                              :icon "images/clock.png"}
                             {:label "FPS"
                              :update-fn (fn [] 
-                                          (frames-per-second (graphics)))
+                                          (frames-per-second Gdx/graphics))
                              :icon "images/fps.png"}
                             {:label "Mouseover-entity id"
                              :update-fn (fn []
@@ -4970,7 +4557,7 @@
                                           (mapv int (unproject viewport (get-input-position))))}
                             {:label "Zoom"
                              :update-fn (fn [] 
-                                          (zoom (vp-camera viewport))) 
+                                          (.zoom ^OrthographicCamera (Viewport/.getCamera viewport))) 
                              :icon "images/zoom.png"}]
 
         update-labels (map (fn [item]
@@ -4979,31 +4566,31 @@
                                item))
                            game-update-labels)
 
-        dev-menu (let [table (->Table)]
-                   (doto (add-cell! table (main-table skin game-menus update-labels))
-                     (expand-x!)
-                     (fill-x!)
-                     (colspan! 1))
-                   (row! table)
-                   (doto (add-cell! table (doto (->Label "" skin)
+        dev-menu (let [table (Table.)]
+                   (doto (Table/.add table ^Actor (main-table skin game-menus update-labels))
+                     (Cell/.expandX)
+                     (Cell/.fillX)
+                     (Cell/.colspan (int 1)))
+                   (Table/.row table)
+                   (doto (Table/.add table ^Actor (doto (->Label "" skin)
                                             (Actor/.setTouchable Touchable/disabled)))
-                     (expand!)
-                     (fill-x!)
-                     (fill-y!))
-                   (row! table)
+                     (Cell/.expand)
+                     (Cell/.fillX)
+                     (Cell/.fillY))
+                   (Table/.row table)
                    (doto table
-                     (pack!)
-                     (set-fill-parent! true)))
+                     (Layout/.pack)
+                     (Table/.setFillParent true)))
         get-mouseover-actor #(let [[x y] (ui-viewport-mouse-position)]
-                               (stage-hit stage x y))
+                               (Stage/.hit stage (float x) (float y) true))
         mouseover-actor-info #(if-let [actor (get-mouseover-actor)]
                                 (mouseover-actor-info* actor)
                                 nil)
-        get-selected-skill #(-> (get-root stage)
-                                (find-actor "moon.ui.action-bar")
+        get-selected-skill #(-> (Stage/.getRoot stage)
+                                (Group/.findActor "moon.ui.action-bar")
                                 selected-skill)
-        inventory-visible? #(-> (get-root stage)
-                                (find-actor "moon.ui.windows.inventory")
+        inventory-visible? #(-> (Stage/.getRoot stage)
+                                (Group/.findActor "moon.ui.windows.inventory")
                                 Actor/.isVisible)
         world-mouse-position #(unproject viewport (get-input-position))
         ]
@@ -5013,8 +4600,8 @@
                    ui-windows
                    item-on-cursor-actor
                    player-message-actor]]
-      (add-actor! stage actor))
-    (set-input-processor! (input) stage)
+      (Stage/.addActor stage actor))
+    (set-input-processor! Gdx/input stage)
     (let [{:keys [tiled-map
                   start-position]} (let [{level-tiled-map :tiled-map
                                           level-start :start-position}
@@ -5052,14 +4639,14 @@
                              (spawn-map-creatures build-property @tiled-map* start-position fsms generate-id!*))))
 
       {:dispose (fn []
-                  (dispose! batch)
-                  (run! dispose! (vals cursors))
-                  (dispose! font)
-                  (dispose! shape-drawer-texture)
-                  (dispose! skin)
-                  (run! dispose! (vals sounds))
-                  (run! dispose! (vals textures))
-                  (dispose! @tiled-map*))
+                  (.dispose ^Disposable batch)
+                  (run! #(.dispose ^Disposable %) (vals cursors))
+                  (.dispose ^Disposable font)
+                  (.dispose ^Disposable shape-drawer-texture)
+                  (.dispose ^Disposable skin)
+                  (run! #(.dispose ^Disposable %) (vals sounds))
+                  (run! #(.dispose ^Disposable %) (vals textures))
+                  (.dispose ^Disposable @tiled-map*))
        :render (fn []
                  (update-mouseover-eid!* render-z-order 
                                          line-of-sight?* 
@@ -5084,14 +4671,14 @@
                                                 tx-event-txs
                                                 generate-id!*
                                                 create-timer*)]
-                   (set-cursor! (graphics) (safe-get cursors cursor-key))
+                   (set-cursor! Gdx/graphics (safe-get cursors cursor-key))
                    (handle-txs! txs))
                  (reset! paused?
                          (or #_error
                              (and pausing?
                                   (state->pause-game? (:state (:entity/fsm @(player-eid))))
-                                  (not (or (key-just-pressed? (input) (:unpause-once controls))
-                                           (key-pressed? (input) (:unpause-continously controls)))))))
+                                  (not (or (key-just-pressed? Gdx/input (:unpause-once controls))
+                                           (key-pressed? Gdx/input (:unpause-continously controls)))))))
                  (handle-txs! (when-not-paused-updates!* paused?
                                                          max-delta
                                                          tick-main-timer!
@@ -5099,37 +4686,37 @@
                                                          grid
                                                          potential-field-cache
                                                          active-entities
-                                                         (get-delta-time (graphics))
+                                                         (get-delta-time Gdx/graphics)
                                                          entity-tick-txs))
                  (handle-txs! (destroy-entities game-db entity-ids generate-id!*))
                  (doseq [[k f] {(:zoom-in controls) (fn []
-                                                      (let [camera (vp-camera viewport)]
-                                                        (set-zoom! camera (max 0.1 (+ (zoom camera) 0.025)))
-                                                        (update! camera)))
+                                                      (let [camera (Viewport/.getCamera viewport)]
+                                                        (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) 0.025)))
+                                                        (.update ^OrthographicCamera camera)))
                                 (:zoom-out controls) (fn []
-                                                       (let [camera (vp-camera viewport)]
-                                                         (set-zoom! camera (max 0.1 (+ (zoom camera) -0.025)))
-                                                         (update! camera)))}]
-                   (when (key-pressed? (input) k)
+                                                       (let [camera (Viewport/.getCamera viewport)]
+                                                         (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) -0.025)))
+                                                         (.update ^OrthographicCamera camera)))}]
+                   (when (key-pressed? Gdx/input k)
                      (f)))
                  (doseq [[k f] {(:close-windows-key controls) #(close-windows!* stage)
                                 (:toggle-inventory controls) toggle-inventory-visible!
                                 (:toggle-entity-info controls) #(toggle-entity-info!* stage)}]
-                   (when (key-just-pressed? (input) k)
+                   (when (key-just-pressed? Gdx/input k)
                      (f)))
-                 (message-counter-update! player-message message-duration-seconds (get-delta-time (graphics)))
-                 (act! stage)
-                 (clear! 0 0 0 0)
-                 (set-projection-matrix! batch (combined (vp-camera viewport)))
-                 (set-color! batch 1 1 1 1); hotfix for tooltips they set the color every creature flashes 
-                 (begin batch)
+                 (message-counter-update! player-message message-duration-seconds (get-delta-time Gdx/graphics))
+                 (Stage/.act stage)
+                 (ScreenUtils/clear 0 0 0 0)
+                 (SpriteBatch/.setProjectionMatrix batch ^Matrix4 (.combined ^OrthographicCamera (Viewport/.getCamera viewport)))
+                 (SpriteBatch/.setColor batch (float 1) (float 1) (float 1) (float 1)); hotfix for tooltips they set the color every creature flashes 
+                 (SpriteBatch/.begin batch)
                  (draw-tiled-map! @tiled-map*
                                   batch
-                                  (camera-view-bounds (vp-camera viewport))
+                                  (camera-view-bounds (Viewport/.getCamera viewport))
                                   (tile-color-setter*
                                     {:ray-blocked? ray-blocked?*
                                      :explored-tile-corners explored-tile-corners
-                                     :light-position (let [pos (position (vp-camera viewport))]
+                                     :light-position (let [pos (.position ^OrthographicCamera (Viewport/.getCamera viewport))]
                                                        [(vec3-x pos) (vec3-y pos) (vec3-z pos)])
                                      :see-all-tiles? false
                                      :explored-tile-color [0.5 0.5 0.5 1]
@@ -5202,11 +4789,11 @@
                                           render-layers)
                           (highlight-mouseover-tile draw-rect! (world-mouse-position) @grid))
                         (reset! unit-scale 1)))
-                 (end batch)
-                 (stage-draw! stage))
+                 (SpriteBatch/.end batch)
+                 (Stage/.draw stage))
        :resize (fn [width height]
-                 (vp-update! stage-viewport width height true)
-                 (vp-update! viewport width height false))})))
+                 (Viewport/.update stage-viewport width height true)
+                 (Viewport/.update viewport width height false))})))
 
 (defn map-form-k->properties
   "Given a map schema gives a map of key to key properties (like :optional)."
@@ -5309,14 +4896,14 @@
         (let [stack (->Stack)
               texture-region (get-texture-region (or (:entity/image property)
                                                      (first (:animation/frames (:entity/animation property)))))]
-          (run! #(add-actor! stack %)
+          (run! #(Group/.addActor stack %)
                 [(doto (image-button
                          (doto (texture-region-drawable texture-region)
                            (set-min-size! (* image-scale (TextureRegion/.getRegionWidth texture-region))
                                                                   (* image-scale (TextureRegion/.getRegionHeight texture-region)))))
-                   (Actor/.addListener (change-listener
-                                          (fn [event actor]
-                                            (clicked-id-fn actor (:property/id property)))))
+                   (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event actor]
+    (clicked-id-fn actor (:property/id property)))))
                    (Actor/.addListener (text-tooltip (binding [*print-level* 2]
                                                         (with-out-str
                                                           (pprint/pprint property))))))
@@ -5329,14 +4916,13 @@
   (let [window (new-window "Edit")]
     (doseq [row (property-overview-rows property-type clicked-id-fn editor)]
       (doseq [actor row]
-        (add-cell! window actor))
-      (row! window))
-    (pack! window)
-    (add-cell! (title-table window)
-          (doto (new-text-button "X")
-            (Actor/.addListener (change-listener
-                             (fn [_event _actor]
-                               (Actor/.remove window))))))
+        (Table/.add window ^Actor actor))
+      (Table/.row window))
+    (Layout/.pack window)
+    (Table/.add (title-table window) ^Actor (doto (new-text-button "X")
+            (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove window))))))
     (set-modal! window true)
     window))
 
@@ -5351,12 +4937,12 @@
 
 (defn create-animation-widget 
   [{:keys [pad columns]}]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) pad)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float pad))
     (doseq [actor columns]
-      (add-cell! table actor))
-    (row! table)
-    (pack! table)
+      (Table/.add table ^Actor actor))
+    (Table/.row table)
+    (Layout/.pack table)
     table))
 
 (defn checked? [^CheckBox check-box]
@@ -5423,33 +5009,33 @@
     (Actor/.addListener (text-tooltip (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) pad)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float pad))
     (doseq [columns rows]
       (doseq [actor columns]
-        (add-cell! table actor))
-      (row! table))
-    (pack! table)
+        (Table/.add table ^Actor actor))
+      (Table/.row table))
+    (Layout/.pack table)
     table))
 
 (defn- create-sound-widget [sound-names sound-name play-sound! skin stage-viewport stage-add-actor!]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) 5)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float 5))
     (letfn [(play-sound-button [sound-name]
               (doto (->TextButton "play!" skin)
-                (Actor/.addListener (change-listener
-                                 (fn [event _actor]
-                                   (play-sound! sound-name))))))
+                (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    (play-sound! sound-name))))))
             (choose-sound-button [sound-name]
               (doto (->TextButton sound-name skin)
-                (Actor/.addListener (change-listener
-                                 (fn [event actor]
-                                   (clear-children! table)
+                (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event actor]
+    (Group/.clearChildren table)
                                    (doseq [cell (sound-columns-fn sound-name)]
-                                     (add-cell! table (:actor cell)))
-                                   (row! table)
+                                     (Table/.add table ^Actor (:actor cell)))
+                                   (Table/.row table)
                                    (Actor/.remove (Actor/.firstAscendant actor Window))
-                                   (pack! (Actor/.firstAscendant table Window))
+                                   (Layout/.pack (Actor/.firstAscendant table Window))
                                    (let [[k _] (Actor/.getUserObject table)]
                                      (Actor/.setUserObject table [k sound-name])))))))
             (choose-sound-window []
@@ -5459,24 +5045,23 @@
                                    [(choose-sound-button sound-name)
                                     (play-sound-button sound-name)]))
                     window (->Window "Choose" skin)]
-                (doto (add-cell! window (scroll-pane list-table skin))
-                  (width! (+ (Actor/.getWidth list-table) 50))
-                  (height! (min (- (world-height stage-viewport) 50)
-                                (Actor/.getHeight list-table))))
-                (row! window)
-                (pack! window)
-                (add-cell! (title-table window)
-                      (doto (->TextButton "X" skin)
-                        (Actor/.addListener (change-listener
-                                         (fn [_event _actor]
-                                           (Actor/.remove window))))))
+                (doto (Table/.add window ^Actor (ScrollPane. ^Actor list-table ^Skin skin))
+                  (Cell/.width (float (+ (Actor/.getWidth list-table) 50)))
+                  (Cell/.height (float (min (- (Viewport/.getWorldHeight stage-viewport) 50)
+                                (Actor/.getHeight list-table)))))
+                (Table/.row window)
+                (Layout/.pack window)
+                (Table/.add (title-table window) ^Actor (doto (->TextButton "X" skin)
+                        (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove window))))))
                 (set-modal! window true)
                 window))
             (sound-columns-fn [sound-name]
               [{:actor (doto (->TextButton sound-name skin)
-                         (Actor/.addListener (change-listener
-                                          (fn [_event _actor]
-                                            (open-select-fn)))))}
+                         (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (open-select-fn)))))}
                {:actor (play-sound-button sound-name)}])
             (open-select-fn []
               (stage-add-actor! (choose-sound-window)))]
@@ -5484,32 +5069,32 @@
                      (sound-columns-fn sound-name)
                      [{:actor
                        (doto (->TextButton "No sound" skin)
-                         (Actor/.addListener (change-listener
-                                          (fn [_event _actor]
-                                            (open-select-fn)))))}])]
-        (add-cell! table (:actor cell)))
-      (row! table)
+                         (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (open-select-fn)))))}])]
+        (Table/.add table ^Actor (:actor cell)))
+      (Table/.row table)
       table)))
 
 (defn- one-to-one-widget-value [widget]
-  (->> (children widget)
+  (->> (Group/.getChildren widget)
        (keep #(Actor/.getUserObject %))
        first))
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) 5)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float 5))
     (letfn [(add-one-to-one-rows [property-id]
               (let [redo-rows (fn [id]
-                                (clear-children! table)
+                                (Group/.clearChildren table)
                                 (add-one-to-one-rows id)
-                                (pack! (Actor/.firstAscendant table Window)))]
+                                (Layout/.pack (Actor/.firstAscendant table Window)))]
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
-                                               (Actor/.addListener (change-listener
-                                                                (fn [event _actor]
-                                                                  ((:editor/add-actor! editor)
+                                               (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    ((:editor/add-actor! editor)
                                                                    (property-overview-window
                                                                      property-type
                                                                      (fn [actor id]
@@ -5529,36 +5114,36 @@
                                                                      (pprint/pprint property)))))
                                                  (Actor/.setUserObject property-id)))}]
                                     [{:actor (doto ((:editor/new-text-button editor) "-")
-                                               (Actor/.addListener (change-listener
-                                                                (fn [event _actor]
-                                                                  (redo-rows nil)))))}]))]
+                                               (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    (redo-rows nil)))))}]))]
                   (doseq [cell row]
                     ; actor not necessary
-                    (add-cell! table (:actor cell)))
-                  (row! table))))]
+                    (Table/.add table ^Actor (:actor cell)))
+                  (Table/.row table))))]
       (add-one-to-one-rows property-id))
     table))
 
 (defn- one-to-many-widget-value [widget]
-  (->> (children widget)
+  (->> (Group/.getChildren widget)
        (keep #(Actor/.getUserObject %))
        set))
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) 5)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float 5))
     (letfn [(add-one-to-many-rows [property-ids]
               (let [redo-rows (fn [property-ids]
-                                (clear-children! table)
+                                (Group/.clearChildren table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
-                                (pack! (Actor/.firstAscendant table Window))
+                                (Layout/.pack (Actor/.firstAscendant table Window))
                                 )]
                 (doseq [row
                         [[{:actor (doto (->TextButton "+" skin)
-                                    (Actor/.addListener (change-listener
-                                                     (fn [event _actor]
-                                                       ((:editor/add-actor! editor)
+                                    (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    ((:editor/add-actor! editor)
                                                         (property-overview-window
                                                           property-type
                                                           (fn [actor id]
@@ -5577,12 +5162,12 @@
                                        (Actor/.setUserObject property-id))}))
                          (for [id property-ids]
                            {:actor (doto (->TextButton "-" skin)
-                                     (Actor/.addListener (change-listener
-                                                      (fn [event _actor]
-                                                        (redo-rows (disj property-ids id))))))})]]
+                                     (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
-                    (add-cell! table (:actor cell)))
-                  (row! table))))]
+                    (Table/.add table ^Actor (:actor cell)))
+                  (Table/.row table))))]
       (add-one-to-many-rows property-ids))
     table))
 
@@ -5590,32 +5175,31 @@
   (name k))
 
 (defn- add-horiz-sep! [table colspan]
-  (doto (add-cell! table nil)
-    (pad-top! 2)
-    (pad-bottom! 2)
-    (colspan! colspan)
-    (fill-x!)
-    (expand-x!))
-  (row! table))
+  (doto (Table/.add table (cast Actor nil))
+    (Cell/.padTop (float 2))
+    (Cell/.padBottom (float 2))
+    (Cell/.colspan (int colspan))
+    (Cell/.fillX)
+    (Cell/.expandX))
+  (Table/.row table))
 
 (defn- add-component-window 
   [skin columns]
   (let [window (->Window "Choose" skin)]
-    (pad! (cell-defaults window) 5)
-    (add-cell! (title-table window)
-          (doto (->TextButton "X" skin)
-            (Actor/.addListener (change-listener
-                             (fn [_event _actor]
-                               (Actor/.remove window))))))
+    (Cell/.pad (Table/.defaults window) (float 5))
+    (Table/.add (title-table window) ^Actor (doto (->TextButton "X" skin)
+            (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove window))))))
     (set-modal! window true)
     (doseq [{:keys [text f]} columns]
-      (add-cell! window (doto (->TextButton text skin)
-                     (Actor/.addListener (change-listener
-                                      (fn [event _actor]
-                                        (Actor/.remove window)
+      (Table/.add window ^Actor (doto (->TextButton text skin)
+                     (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    (Actor/.remove window)
                                         (f))))))
-      (row! window))
-    (pack! window)
+      (Table/.row window))
+    (Layout/.pack window)
     window))
 
 (defn- map-widget-table-create
@@ -5632,39 +5216,39 @@
            new-default-value-widget
            map-schema-keys
            ]}]
-  (let [table (doto (->Table)
+  (let [table (doto (Table.)
                 (Actor/.setName "moon.db.schema.map.ui.widget"))
         component-row-table (fn
                               [{:keys [display-remove-component-button?
                                        k]}]
-                              (let [row-table (->Table)]
-                                (pad! (cell-defaults table) 2)
-                                (doto (add-cell! row-table (when display-remove-component-button?
+                              (let [row-table (Table.)]
+                                (Cell/.pad (Table/.defaults table) (float 2))
+                                (doto (Table/.add row-table ^Actor (when display-remove-component-button?
                                                         (doto (->TextButton "-" skin)
-                                                          (Actor/.addListener (change-listener
-                                                                           (fn [event _actor]
-                                                                             (Actor/.remove (first (filter (fn [actor]
+                                                          (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event _actor]
+    (Actor/.remove (first (filter (fn [actor]
                                                                                                        (and (Actor/.getUserObject actor)
                                                                                                             (= k ((Actor/.getUserObject actor) 0))))
-                                                                                                     (children table))))
+                                                                                                     (Group/.getChildren table))))
                                                                              (rebuild-editor-window!)))))
                                                         (->Label "." skin)))
-                                  (left!))
-                                (add-cell! row-table (->Label (k-label-text k) skin))
-                                (row! row-table)
-                                (pack! row-table)
+                                  (Cell/.left))
+                                (Table/.add row-table ^Actor (->Label (k-label-text k) skin))
+                                (Table/.row row-table)
+                                (Layout/.pack row-table)
                                 row-table))
         add-component-row! (fn [opts]
-                             (doto (add-cell! table (component-row-table opts))
-                               (right!))
-                             (doto (add-cell! table nil)
-                               (pad-top! 2)
-                               (pad-bottom! 2)
-                               (fill-y!)
-                               (expand-y!))
-                             (doto (add-cell! table (:editor-widget opts))
-                               (left!))
-                             (row! table))
+                             (doto (Table/.add table ^Actor (component-row-table opts))
+                               (Cell/.right))
+                             (doto (Table/.add table (cast Actor nil))
+                               (Cell/.padTop (float 2))
+                               (Cell/.padBottom (float 2))
+                               (Cell/.fillY)
+                               (Cell/.expandY))
+                             (doto (Table/.add table ^Actor (:editor-widget opts))
+                               (Cell/.left))
+                             (Table/.row table))
         open-add-component-window! (fn []
                                      ((:editor/add-actor! editor)
                                       (let [columns (sort (remove (set (keys (widget-value schema table)))
@@ -5679,14 +5263,14 @@
                                                             (rebuild-editor-window!))})]
                                         (add-component-window skin columns))))
         colspan 3]
-    (pad! (cell-defaults table) 5)
+    (Cell/.pad (Table/.defaults table) (float 5))
     (when opt?
-      (doto (add-cell! table (doto (->TextButton "Add component" skin)
-                          (Actor/.addListener (change-listener
-                                           (fn [_event _actor]
-                                             (open-add-component-window!))))))
-        (colspan! colspan))
-      (row! table)
+      (doto (Table/.add table ^Actor (doto (->TextButton "Add component" skin)
+                          (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (open-add-component-window!))))))
+        (Cell/.colspan (int colspan)))
+      (Table/.row table)
       (add-horiz-sep! table colspan))
     (doseq [[i k] (map-indexed vector ks-sorted)]
       (when (pos? i)
@@ -5697,23 +5281,23 @@
     table))
 
 (defn- property-editor-table [widget on-save on-delete skin]
-  (let [table (->Table)]
-    (pad! (cell-defaults table) 5)
-    (doto (add-cell! table widget)
-      (colspan! 2))
-    (row! table)
-    (doto (add-cell! table (doto (->TextButton "Save [LIGHT_GRAY](ENTER)[]" skin)
-                        (Actor/.addListener (change-listener
-                                         (fn [event actor]
-                                           (on-save actor))))))
-      (center!))
-    (doto (add-cell! table (doto (->TextButton "Delete" skin)
-                        (Actor/.addListener (change-listener
-                                         (fn [event actor]
-                                           (on-delete actor))))))
-      (center!))
-    (row! table)
-    (pack! table)
+  (let [table (Table.)]
+    (Cell/.pad (Table/.defaults table) (float 5))
+    (doto (Table/.add table ^Actor widget)
+      (Cell/.colspan (int 2)))
+    (Table/.row table)
+    (doto (Table/.add table ^Actor (doto (->TextButton "Save [LIGHT_GRAY](ENTER)[]" skin)
+                        (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event actor]
+    (on-save actor))))))
+      (Cell/.center))
+    (doto (Table/.add table ^Actor (doto (->TextButton "Delete" skin)
+                        (Actor/.addListener (proxy [ChangeListener] []
+  (changed [event actor]
+    (on-delete actor))))))
+      (Cell/.center))
+    (Table/.row table)
+    (Layout/.pack table)
     table))
 
 (defn editor-application 
@@ -5778,14 +5362,14 @@
                 (fn [title]
                   (->TextButton title @skin))
                 :editor/get-viewport
-                #(get-viewport @editor-stage)
+                #(Stage/.getViewport @editor-stage)
                 :editor/add-actor!
-                #(add-actor! @editor-stage %)
+                #(Stage/.addActor @editor-stage ^Actor %)
                 :editor/sound-names
                 (fn [] (keys @sounds))
                 :editor/play-sound!
                 (fn [sound-name] 
-                  (play! (safe-get @sounds sound-name)))
+                  (Sound/.play (safe-get @sounds sound-name)))
                 }
         property-k-order-index (zipmap [:property/id
                                         :property/pretty-name
@@ -5819,7 +5403,7 @@
                                                         :s/enum (enum-widget-value widget)
                                                         :s/image (default-widget-value widget)
                                                         :s/map (into {}
-                                                                     (for [widget (filter (comp vector? #(Actor/.getUserObject %)) (children widget))
+                                                                     (for [widget (filter (comp vector? #(Actor/.getUserObject %)) (Group/.getChildren widget))
                                                                            :let [[k _] (Actor/.getUserObject widget)]]
                                                                        [k (widget-value (get schemas k) widget)]))
                                                         :s/number (number-widget-value widget)
@@ -5831,12 +5415,12 @@
                                                         :s/string (string-widget-value widget)
                                                         :s/val-max (val-max-widget-value widget)))
                                        rebuild-editor-window! (fn []
-                                                                (let [window (-> (get-root @editor-stage)
-                                                                                 (find-actor "moon.ui.clojure.editor-window"))
-                                                                      map-widget-table (find-actor window "moon.db.schema.map.ui.widget")
+                                                                (let [window (-> (Stage/.getRoot @editor-stage)
+                                                                                 (Group/.findActor "moon.ui.clojure.editor-window"))
+                                                                      map-widget-table (Group/.findActor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
                                                                   (Actor/.remove window)
-                                                                  (add-actor! @editor-stage (property-editor-window property))))
+                                                                  (Stage/.addActor @editor-stage (property-editor-window property))))
                                        create-map-widget (fn [schema m build-widget]
                                                            (map-widget-table-create
                                                              {:map-schema-keys (map-keys (malli-form schemas schema))
@@ -5887,7 +5471,7 @@
                                                          :s/string (create-string-widget schema v @skin)
                                                          :s/val-max (create-val-max-widget schema v @skin)))
                                        widget (create-widget schema property)
-                                       scroll-pane-height (world-height (get-viewport @editor-stage))
+                                       scroll-pane-height (Viewport/.getWorldHeight (Stage/.getViewport @editor-stage))
                                        property-id (:property/id property)
                                        with-window-close (fn [f]
                                                            (fn [actor]
@@ -5916,22 +5500,21 @@
                                                        new-db))))
                                        table (property-editor-table widget on-save on-delete @skin)
                                        window (->Window "[SKY]Property[]" @skin)]
-                                   (pad! (cell-defaults window) 5)
-                                   (let [c (add-cell! window (scroll-pane table @skin))]
-                                     (width! c (+ (Actor/.getWidth table) 50))
-                                     (height! c (min (- scroll-pane-height 50)
-                                                     (Actor/.getHeight table))))
-                                   (row! window)
-                                   (pack! window)
-                                   (add-cell! (title-table window)
-                                         (doto (->TextButton "X" @skin)
-                                           (Actor/.addListener (change-listener
-                                                            (fn [_event _actor]
-                                                              (Actor/.remove window))))))
+                                   (Cell/.pad (Table/.defaults window) (float 5))
+                                   (let [c (Table/.add window ^Actor (ScrollPane. ^Actor table ^Skin @skin))]
+                                     (Cell/.width c (float (+ (Actor/.getWidth table) 50)))
+                                     (Cell/.height c (float (min (- scroll-pane-height 50)
+                                                     (Actor/.getHeight table)))))
+                                   (Table/.row window)
+                                   (Layout/.pack window)
+                                   (Table/.add (title-table window) ^Actor (doto (->TextButton "X" @skin)
+                                           (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Actor/.remove window))))))
                                    (set-modal! window true)
-                                   (add-actor! window (proxy [Actor] []
+                                   (Group/.addActor window (proxy [Actor] []
                                                         (act [delta]
-                                                          (when (key-just-pressed? (input) keys-enter)
+                                                          (when (key-just-pressed? Gdx/input Input$Keys/ENTER)
                                                             (on-save this))
                                                           (let [^Actor this this]
                                                             (proxy-super act delta)))
@@ -5941,56 +5524,56 @@
         main-window (fn []
                       (let [window (->Window "Edit" @skin)]
                         (doseq [property-type property-types]
-                          (add-cell! window (doto (->TextButton (str/capitalize (name property-type)) @skin)
-                                         (Actor/.addListener (change-listener
-                                                          (fn [_event _actor]
-                                                            (add-actor! @editor-stage
+                          (Table/.add window ^Actor (doto (->TextButton (str/capitalize (name property-type)) @skin)
+                                         (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    (Stage/.addActor @editor-stage
                                                                         (property-overview-window
                                                                           property-type
                                                                           (fn [_actor id]
-                                                                            (add-actor! @editor-stage
+                                                                            (Stage/.addActor @editor-stage
                                                                                         (property-editor-window ((:editor/get-property editor) id))))
                                                                           editor)))))))
-                          (row! window))
-                        (pack! window)
+                          (Table/.row window))
+                        (Layout/.pack window)
                         window))
-        batch (sprite-batch)]
-         (reset! skin (Skin. ^FileHandle (Files/.internal (files) (:skin editor-config))))
-         (set-markup-enabled! (data (Skin/.getFont @skin "default-font")) true)
-         (reset! editor-stage (->Stage (fit-viewport 1440 900 (orthographic-camera)) batch))
+        batch (SpriteBatch.)]
+         (reset! skin (Skin. ^FileHandle (Files/.internal Gdx/files (:skin editor-config))))
+         (set! (.markupEnabled ^BitmapFont$BitmapFontData (BitmapFont/.getData (Skin/.getFont @skin "default-font"))) true)
+         (reset! editor-stage (Stage. (ScalingViewport. Scaling/fit (float 1440) (float 900) (OrthographicCamera.)) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (new-sound (audio) (Files/.internal (files) path))])))
-         (reset! textures (create-textures #(Files/.internal (files) %) 
+                                [path (Audio/.newSound Gdx/audio (Files/.internal Gdx/files path))])))
+         (reset! textures (create-textures #(Files/.internal Gdx/files %) 
                                            (:textures editor-config)))
-         (set-input-processor! (input) @editor-stage)
-         (add-actor! @editor-stage (main-window))
+         (set-input-processor! Gdx/input @editor-stage)
+         (Stage/.addActor @editor-stage (main-window))
          {:dispose (fn []
-                     (run! dispose! (vals @sounds))
-                     (dispose! batch)
-                     (dispose! @skin)
-                     (run! dispose! (vals @textures)))
+                     (run! #(.dispose ^Disposable %) (vals @sounds))
+                     (.dispose ^Disposable batch)
+                     (.dispose ^Disposable @skin)
+                     (run! #(.dispose ^Disposable %) (vals @textures)))
           :render (fn []
-                    (clear! 0 0 0 0)
-                    (act! @editor-stage)
-                    (stage-draw! @editor-stage))
+                    (ScreenUtils/clear 0 0 0 0)
+                    (Stage/.act @editor-stage)
+                    (Stage/.draw @editor-stage))
           :resize (fn [width height]
-                    (vp-update! (get-viewport @editor-stage) width height true))}))
+                    (Viewport/.update (Stage/.getViewport @editor-stage) width height true))}))
 
 (defn fit-to-size! [camera tiled-map]
   (let [width (pget (get-properties tiled-map) "width")
         height (pget (get-properties tiled-map) "height")
-        pos (position camera)
+        pos (.position ^OrthographicCamera camera)
         px (float (/ width 2))
         py (float (/ height 2))
         x-diff (max (- px (float 0)) (- (float width) px))
         y-diff (max (- (float height) py) (- py (float 0)))
-        vp-ratio-w (/ (* x-diff 2) (viewport-width camera))
-        vp-ratio-h (/ (* y-diff 2) (viewport-height camera))]
+        vp-ratio-w (/ (* x-diff 2) (.viewportWidth ^OrthographicCamera camera))
+        vp-ratio-h (/ (* y-diff 2) (.viewportHeight ^OrthographicCamera camera))]
     (set-x! pos px)
     (set-y! pos py)
-    (set-zoom! camera (max vp-ratio-w vp-ratio-h))
-    (update! camera)))
+    (set! (.zoom ^OrthographicCamera camera) (max vp-ratio-w vp-ratio-h))
+    (.update ^OrthographicCamera camera)))
 
 (defn generate-tiled-map [level-fn db textures]
   (let [tiled-map (:tiled-map 
@@ -6011,21 +5594,21 @@
   [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
   (let [world-width (* width world-unit-scale)
         world-height (* height world-unit-scale)
-        files (files)
-        input (input)
-        batch (sprite-batch)
+        files Gdx/files
+        input Gdx/input
+        batch (SpriteBatch.)
         skin (Skin. ^FileHandle (Files/.internal files skin))
         textures (create-textures #(Files/.internal files %) textures)
-        camera (doto (orthographic-camera)
-                 (set-to-ortho! false world-width world-height))
-        viewport (fit-viewport world-width world-height camera)
+        camera (doto (OrthographicCamera.)
+                 (.setToOrtho false (float world-width) (float world-height)))
+        viewport (ScalingViewport. Scaling/fit (float world-width) (float world-height) camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (->Stage (fit-viewport stage-w stage-h (orthographic-camera)) batch)]
-    (add-actor! stage (let [^Window window (->Window "Tree" skin)
+        stage (Stage. (ScalingViewport. Scaling/fit (float stage-w) (float stage-h) (OrthographicCamera.)) batch)]
+    (Stage/.addActor stage (let [^Window window (->Window "Tree" skin)
                             ^Tree tree (Tree. ^Skin skin)
-                            pane (scroll-pane tree skin)
+                            pane (ScrollPane. ^Actor tree ^Skin skin)
                             fit-window! (fn []
-                                          (pack! window)
+                                          (Layout/.pack window)
                                           (.setSize window
                                                     (float (min (.getWidth window) (- stage-w 40)))
                                                     (float (min (.getHeight window) (- stage-h 40)))))]
@@ -6056,75 +5639,75 @@
                                            (proxy [ClickListener] []
                                              (clicked [_event _x _y]
                                                (fit-window!))))
-                        (doto (add-cell! window pane)
-                          (expand!)
-                          (fill-x!)
-                          (fill-y!))
+                        (doto (Table/.add window ^Actor pane)
+                          (Cell/.expand)
+                          (Cell/.fillX)
+                          (Cell/.fillY))
                         (.setResizable window true)
                         (fit-window!)
                         (Actor/.setPosition window (float 40) (float 40))
                         window))
-    (add-actor! stage (let [window (->Window "Edit" skin)] 
+    (Stage/.addActor stage (let [window (->Window "Edit" skin)] 
                         (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                   ["UF Caves" create-uf-caves]
                                                   ["Modules" create-modules-level]]]
-                          (add-cell! window (doto (->TextButton (str "Generate " label) skin)
-                                              (Actor/.addListener (change-listener
-                                                                   (fn [_event _actor]
-                                                                     ; oooh! an UI event is a full application event
+                          (Table/.add window ^Actor (doto (->TextButton (str "Generate " label) skin)
+                                              (Actor/.addListener (proxy [ChangeListener] []
+  (changed [_event _actor]
+    ; oooh! an UI event is a full application event
                                                                      ; so we should pass it to UI sys
-                                                                     (dispose! @tiled-map)
+                                                                     (.dispose ^Disposable @tiled-map)
                                                                      (reset! tiled-map (generate-tiled-map level-fn db textures))
                                                                      (fit-to-size! camera @tiled-map))))))
-                          (row! window))
-                        (pack! window)
+                          (Table/.row window))
+                        (Layout/.pack window)
                         window))
     (set-input-processor! input stage)
     (fit-to-size! camera @tiled-map)
     {:dispose (fn []
-                (dispose! batch)
-                (dispose! skin)
-                (run! dispose! (vals textures))
-                (dispose! @tiled-map))
+                (.dispose ^Disposable batch)
+                (.dispose ^Disposable skin)
+                (run! #(.dispose ^Disposable %) (vals textures))
+                (.dispose ^Disposable @tiled-map))
      :render (fn []
-               (clear! 0 0 0 0) 
-               (set-projection-matrix! batch (combined camera))
-               (begin batch)
+               (ScreenUtils/clear 0 0 0 0) 
+               (SpriteBatch/.setProjectionMatrix batch ^Matrix4 (.combined ^OrthographicCamera camera))
+               (SpriteBatch/.begin batch)
                (draw-tiled-map! @tiled-map
                                 batch
                                 (camera-view-bounds camera)
                                 (constantly white)
                                 world-unit-scale)
-               (end batch)
-               (doseq [[k f] {keys-minus (fn [camera]
-                                           (set-zoom! camera (max 0.1 (+ (zoom camera) 0.1)))
-                                           (update! camera))
-                              keys-equals (fn [camera]
-                                            (set-zoom! camera (max 0.1 (+ (zoom camera) -0.1)))
-                                            (update! camera))
-                              keys-left (fn [camera]
-                                          (let [pos (position camera)]
+               (SpriteBatch/.end batch)
+               (doseq [[k f] {Input$Keys/MINUS (fn [camera]
+                                           (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) 0.1)))
+                                           (.update ^OrthographicCamera camera))
+                              Input$Keys/EQUALS (fn [camera]
+                                            (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) -0.1)))
+                                            (.update ^OrthographicCamera camera))
+                              Input$Keys/LEFT (fn [camera]
+                                          (let [pos (.position ^OrthographicCamera camera)]
                                             (set-x! pos (- (vec3-x pos) 1))
-                                            (update! camera)))
-                              keys-right (fn [camera]
-                                           (let [pos (position camera)]
+                                            (.update ^OrthographicCamera camera)))
+                              Input$Keys/RIGHT (fn [camera]
+                                           (let [pos (.position ^OrthographicCamera camera)]
                                              (set-x! pos (+ (vec3-x pos) 1))
-                                             (update! camera)))
-                              keys-up (fn [camera]
-                                        (let [pos (position camera)]
+                                             (.update ^OrthographicCamera camera)))
+                              Input$Keys/UP (fn [camera]
+                                        (let [pos (.position ^OrthographicCamera camera)]
                                           (set-y! pos (+ (vec3-y pos) 1))
-                                          (update! camera)))
-                              keys-down (fn [camera]
-                                          (let [pos (position camera)]
+                                          (.update ^OrthographicCamera camera)))
+                              Input$Keys/DOWN (fn [camera]
+                                          (let [pos (.position ^OrthographicCamera camera)]
                                             (set-y! pos (- (vec3-y pos) 1))
-                                            (update! camera)))}]
+                                            (.update ^OrthographicCamera camera)))}]
                  (when (key-pressed? input k)
                    (f camera)))
-               (act! stage)
-               (stage-draw! stage))
+               (Stage/.act stage)
+               (Stage/.draw stage))
      :resize (fn [width height]
-               (vp-update! (get-viewport stage) width height true)
-               (vp-update! viewport width height false))}))
+               (Viewport/.update (Stage/.getViewport stage) width height true)
+               (Viewport/.update viewport width height false))}))
 
 (defn listener-bind-state [create!]
   (let [state (atom nil)]
