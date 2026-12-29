@@ -1,5 +1,5 @@
 (ns cdq.editor
-  (:import (com.badlogic.gdx Audio Files Gdx Input Input$Keys)
+  (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx Input Input$Keys)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.files FileHandle)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
@@ -20,7 +20,6 @@
                                          create-db
                                          create-textures
                                          get-texture-region
-                                         listener-bind-state
                                          malli-form
                                          malli-schema
                                          safe-get
@@ -810,8 +809,19 @@
                     (Viewport/.update (Stage/.getViewport @editor-stage) width height true))}))
 
 (defn -main []
-  (Lwjgl3Application. (listener-bind-state editor-application)
-                      (doto (Lwjgl3ApplicationConfiguration.)
-                        (.setTitle "Editor")
-                        (.setWindowedMode 1440 900)
-                        (.setForegroundFPS 60))))
+  (let [app (atom nil)]
+    (Lwjgl3Application. (reify ApplicationListener
+                          (create [_]
+                            (reset! app (editor-application)))
+                          (dispose [_]
+                            ((:dispose @app)))
+                          (render [_]
+                            ((:render @app)))
+                          (resize [_ width height]
+                            ((:resize @app) width height))
+                          (pause [_])
+                          (resume [_]))
+                        (doto (Lwjgl3ApplicationConfiguration.)
+                          (.setTitle "Editor")
+                          (.setWindowedMode 1440 900)
+                          (.setForegroundFPS 60)))))

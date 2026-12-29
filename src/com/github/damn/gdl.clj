@@ -4553,23 +4553,20 @@
                  (Viewport/.update stage-viewport width height true)
                  (Viewport/.update viewport width height false))})))
 
-(defn listener-bind-state [create!]
-  (let [state (atom nil)]
-    (reify ApplicationListener
-      (create [_]
-        (reset! state (create!)))
-      (dispose [_]
-        ((:dispose @state)))
-      (render [_]
-        ((:render @state)))
-      (resize [_ width height]
-        ((:resize @state) width height))
-      (pause [_])
-      (resume [_]))))
-
 (defn game! []
-  (Lwjgl3Application. (listener-bind-state game-application)
-                      (doto (Lwjgl3ApplicationConfiguration.)
-                        (.setTitle "Moon")
-                        (.setWindowedMode 1440 900)
-                        (.setForegroundFPS 60))))
+  (let [app (atom nil)]
+    (Lwjgl3Application. (reify ApplicationListener
+                          (create [_]
+                            (reset! app (game-application)))
+                          (dispose [_]
+                            ((:dispose @app)))
+                          (render [_]
+                            ((:render @app)))
+                          (resize [_ width height]
+                            ((:resize @app) width height))
+                          (pause [_])
+                          (resume [_]))
+                        (doto (Lwjgl3ApplicationConfiguration.)
+                          (.setTitle "Moon")
+                          (.setWindowedMode 1440 900)
+                          (.setForegroundFPS 60)))))

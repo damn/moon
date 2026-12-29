@@ -1,5 +1,5 @@
 (ns cdq.levelgen
-  (:import (com.badlogic.gdx Files Gdx Input Input$Keys)
+  (:import (com.badlogic.gdx ApplicationListener Files Gdx Input Input$Keys)
            (com.badlogic.gdx.files FileHandle)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics OrthographicCamera)
@@ -23,7 +23,6 @@
                                          create-vampire-level
                                          draw-tiled-map!
                                          get-texture-region
-                                         listener-bind-state
                                          prepare-creature-tiles]]))
 
 (defn fit-to-size! [camera tiled-map]
@@ -176,20 +175,29 @@
                (Viewport/.update viewport width height false))}))
 
 (defn -main []
-  (Lwjgl3Application. (listener-bind-state 
-                        (fn []
-                          (levelgen-application
-                            {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
-                                            (-> "properties.edn" io/resource slurp edn/read-string)) 
-                             :world-unit-scale (/ 48)
-                             :width 1440
-                             :height 900
-                             :skin "skin/uiskin.json"
-                             :textures {:folder "resources/"
-                                        :extensions #{"png" "bmp"}}
-                             :stage-w 1440
-                             :stage-h 900})))
-                      (doto (Lwjgl3ApplicationConfiguration.)
-                        (.setTitle "Levelgen")
-                        (.setWindowedMode 1440 900)
-                        (.setForegroundFPS 60))))
+  (let [app (atom nil)]
+    (Lwjgl3Application. (reify ApplicationListener
+                          (create [_]
+                            (reset! app (levelgen-application
+                                          {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string)
+                                                          (-> "properties.edn" io/resource slurp edn/read-string))
+                                           :world-unit-scale (/ 48)
+                                           :width 1440
+                                           :height 900
+                                           :skin "skin/uiskin.json"
+                                           :textures {:folder "resources/"
+                                                      :extensions #{"png" "bmp"}}
+                                           :stage-w 1440
+                                           :stage-h 900})))
+                          (dispose [_]
+                            ((:dispose @app)))
+                          (render [_]
+                            ((:render @app)))
+                          (resize [_ width height]
+                            ((:resize @app) width height))
+                          (pause [_])
+                          (resume [_]))
+                        (doto (Lwjgl3ApplicationConfiguration.)
+                          (.setTitle "Levelgen")
+                          (.setWindowedMode 1440 900)
+                          (.setForegroundFPS 60)))))
