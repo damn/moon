@@ -6254,9 +6254,3 @@
                        :width 1440 
                        :height 900 
                        :fps 60}))
-
-(defn smoke-test []
-  (draw-text-demo!)
-  (levelgen!)
-  (game!)
-  (editor!))
