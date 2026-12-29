@@ -1,21 +1,9 @@
 # How to start
 
 ```
-lein game
-lein levelgen
-lein editor
-lein draw-text
-lein hiera :layout :horizontal
-lein test
-lein deps :tree
-lein clean
-```
-
-Clojure CLI equivalent of `lein game`:
-
-```
 clojure -M:prep
 clojure -M:game
+./smoke
 ```
 
 # Screenshot
