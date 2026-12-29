@@ -25,20 +25,23 @@
                                          get-texture-region
                                          prepare-creature-tiles]]))
 
-(defn fit-to-size! [camera tiled-map]
-  (let [width (MapProperties/.get ^MapProperties (TiledMap/.getProperties tiled-map) "width")
-        height (MapProperties/.get ^MapProperties (TiledMap/.getProperties tiled-map) "height")
-        pos (.position ^OrthographicCamera camera)
+(set! *warn-on-reflection* true)
+
+(defn fit-to-size!
+  [^OrthographicCamera camera ^TiledMap tiled-map]
+  (let [width (.get (.getProperties tiled-map) "width")
+        height (.get (.getProperties tiled-map) "height")
+        pos (.position camera)
         px (float (/ width 2))
         py (float (/ height 2))
         x-diff (max (- px (float 0)) (- (float width) px))
         y-diff (max (- (float height) py) (- py (float 0)))
-        vp-ratio-w (/ (* x-diff 2) (.viewportWidth ^OrthographicCamera camera))
-        vp-ratio-h (/ (* y-diff 2) (.viewportHeight ^OrthographicCamera camera))]
-    (set! (.x ^Vector3 pos) px)
-    (set! (.y ^Vector3 pos) py)
-    (set! (.zoom ^OrthographicCamera camera) (max vp-ratio-w vp-ratio-h))
-    (.update ^OrthographicCamera camera)))
+        vp-ratio-w (/ (* x-diff 2) (.viewportWidth camera))
+        vp-ratio-h (/ (* y-diff 2) (.viewportHeight camera))]
+    (set! (.x pos) px)
+    (set! (.y pos) py)
+    (set! (.zoom camera) (max vp-ratio-w vp-ratio-h))
+    (.update camera)))
 
 (defn generate-tiled-map [level-fn db textures]
   (let [tiled-map (:tiled-map 
