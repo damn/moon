@@ -6170,55 +6170,26 @@
      :resize (fn [width height]
                (.update viewport width height true))}))
 
-(defn lwjgl3-application-configuration
-  ^Lwjgl3ApplicationConfiguration 
-  [{:keys [title 
-           width 
-           height 
-           fps]}]
-  (doto (Lwjgl3ApplicationConfiguration.)
-    (.setTitle title)
-    (.setWindowedMode width height)
-    (.setForegroundFPS fps)))
-
-(defn application-listener
-  ^ApplicationListener 
-  [{:keys [create! dispose! render! resize! pause! resume!]}]
-  (reify ApplicationListener
-    (create [_]
-      (create!))
-    (dispose [_]
-      (dispose!))
-    (render [_]
-      (render!))
-    (resize [_ width height]
-      (resize! width height))
-    (pause [_]
-      (pause!))
-    (resume [_]
-      (resume!))))
-
 (defn listener-bind-state [create!]
-  (application-listener
-    (let [state (atom nil)]
-      {:create! (fn [] 
-                  (reset! state (create!)))
-       :dispose! (fn []
-                   ((:dispose @state)))
-       :render!  (fn []
-                   ((:render @state)))
-       :resize!  (fn [width height]
-                   ((:resize @state) width height))
-       :pause! (fn [])
-       :resume! (fn [])})))
+  (let [state (atom nil)]
+    (reify ApplicationListener
+      (create [_]
+        (reset! state (create!)))
+      (dispose [_]
+        ((:dispose @state)))
+      (render [_]
+        ((:render @state)))
+      (resize [_ width height]
+        ((:resize @state) width height))
+      (pause [_])
+      (resume [_]))))
 
 (defn draw-text-demo! []
   (Lwjgl3Application. (listener-bind-state draw-text-application)
-                      (lwjgl3-application-configuration
-                        {:title "draw-text! demo"
-                         :width 1440
-                         :height 900
-                         :fps 60})))
+                      (doto (Lwjgl3ApplicationConfiguration.)
+                        (.setTitle "draw-text! demo")
+                        (.setWindowedMode 1440 900)
+                        (.setForegroundFPS 60))))
 
 (defn levelgen! []
   (Lwjgl3Application. (listener-bind-state 
@@ -6234,24 +6205,21 @@
                                         :extensions #{"png" "bmp"}}
                              :stage-w 1440
                              :stage-h 900})))
-                      (lwjgl3-application-configuration
-                        {:title "Levelgen"
-                         :width 1440
-                         :height 900
-                         :fps 60})))
+                      (doto (Lwjgl3ApplicationConfiguration.)
+                        (.setTitle "Levelgen")
+                        (.setWindowedMode 1440 900)
+                        (.setForegroundFPS 60))))
 
 (defn game! []
   (Lwjgl3Application. (listener-bind-state game-application)
-                      (lwjgl3-application-configuration
-                        {:title "Moon"
-                         :width 1440 
-                         :height 900 
-                         :fps 60})))
+                      (doto (Lwjgl3ApplicationConfiguration.)
+                        (.setTitle "Moon")
+                        (.setWindowedMode 1440 900)
+                        (.setForegroundFPS 60))))
 
 (defn editor! []
   (Lwjgl3Application. (listener-bind-state editor-application)
-                      (lwjgl3-application-configuration
-                        {:title "Editor"
-                         :width 1440 
-                         :height 900 
-                         :fps 60})))
+                      (doto (Lwjgl3ApplicationConfiguration.)
+                        (.setTitle "Editor")
+                        (.setWindowedMode 1440 900)
+                        (.setForegroundFPS 60))))
