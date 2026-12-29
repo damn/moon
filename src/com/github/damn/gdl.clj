@@ -5216,19 +5216,6 @@
                  (vp-update! stage-viewport width height true)
                  (vp-update! viewport width height false))})))
 
-(defn listener-bind-state [create!]
-  (let [state (atom nil)]
-    {:create! (fn [] 
-                (reset! state (create!)))
-     :dispose! (fn []
-                 ((:dispose @state)))
-     :render!  (fn []
-                 ((:render @state)))
-     :resize!  (fn [width height]
-                 ((:resize @state) width height))
-     :pause! (fn [])
-     :resume! (fn [])}))
-
 (defn map-form-k->properties
   "Given a map schema gives a map of key to key properties (like :optional)."
   [map-schema]
@@ -6211,19 +6198,30 @@
     (resume [_]
       (resume!))))
 
-(defn lwjgl3-application [listener config]
-  (Lwjgl3Application. (application-listener listener) 
-                      (lwjgl3-application-configuration config)))
+(defn listener-bind-state [create!]
+  (application-listener
+    (let [state (atom nil)]
+      {:create! (fn [] 
+                  (reset! state (create!)))
+       :dispose! (fn []
+                   ((:dispose @state)))
+       :render!  (fn []
+                   ((:render @state)))
+       :resize!  (fn [width height]
+                   ((:resize @state) width height))
+       :pause! (fn [])
+       :resume! (fn [])})))
 
 (defn draw-text-demo! []
-  (lwjgl3-application (listener-bind-state draw-text-application)
-                      {:title "draw-text! demo"
-                       :width 1440
-                       :height 900
-                       :fps 60}))
+  (Lwjgl3Application. (listener-bind-state draw-text-application)
+                      (lwjgl3-application-configuration
+                        {:title "draw-text! demo"
+                         :width 1440
+                         :height 900
+                         :fps 60})))
 
 (defn levelgen! []
-  (lwjgl3-application (listener-bind-state 
+  (Lwjgl3Application. (listener-bind-state 
                         (fn []
                           (levelgen-application
                             {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string) 
@@ -6236,21 +6234,24 @@
                                         :extensions #{"png" "bmp"}}
                              :stage-w 1440
                              :stage-h 900})))
-                      {:title "Levelgen"
-                       :width 1440
-                       :height 900
-                       :fps 60}))
+                      (lwjgl3-application-configuration
+                        {:title "Levelgen"
+                         :width 1440
+                         :height 900
+                         :fps 60})))
 
 (defn game! []
-  (lwjgl3-application (listener-bind-state game-application)
-                      {:title "Moon"
-                       :width 1440 
-                       :height 900 
-                       :fps 60}))
+  (Lwjgl3Application. (listener-bind-state game-application)
+                      (lwjgl3-application-configuration
+                        {:title "Moon"
+                         :width 1440 
+                         :height 900 
+                         :fps 60})))
 
 (defn editor! []
-  (lwjgl3-application (listener-bind-state editor-application)
-                      {:title "Editor"
-                       :width 1440 
-                       :height 900 
-                       :fps 60}))
+  (Lwjgl3Application. (listener-bind-state editor-application)
+                      (lwjgl3-application-configuration
+                        {:title "Editor"
+                         :width 1440 
+                         :height 900 
+                         :fps 60})))
