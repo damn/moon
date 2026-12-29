@@ -6134,42 +6134,6 @@
                (vp-update! (get-viewport stage) width height true)
                (vp-update! viewport width height false))}))
 
-(defn draw-text-application []
-  (let [viewport-width 1440
-        viewport-height 900
-        batch (SpriteBatch.)
-        generator (FreeTypeFontGenerator. (.internal Gdx/files "fonts/films.EXL_____.ttf"))
-        font (.generateFont generator (let [p (FreeTypeFontGenerator$FreeTypeFontParameter.)]
-                                        (set! (.size p) 16)
-                                        (set! (.minFilter p) Texture$TextureFilter/Linear)
-                                        (set! (.magFilter p) Texture$TextureFilter/Linear)
-                                        p))
-        _ (.dispose generator)
-        _ (set! (.markupEnabled (.getData font)) true)
-        viewport (ScalingViewport. Scaling/fit
-                                   viewport-width
-                                   viewport-height
-                                   (doto (OrthographicCamera.)
-                                     (.setToOrtho false viewport-width viewport-height)))]
-    {:dispose (fn []
-                (.dispose batch)
-                (.dispose font))
-     :render (fn []
-               (ScreenUtils/clear 0.08 0.08 0.1 1)
-               (.setProjectionMatrix batch (.combined (.getCamera viewport)))
-               (.begin batch)
-               (.draw font
-                      batch 
-                      "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
-                      220
-                      240
-                      0
-                      com.badlogic.gdx.utils.Align/center
-                      false)
-               (.end batch))
-     :resize (fn [width height]
-               (.update viewport width height true))}))
-
 (defn listener-bind-state [create!]
   (let [state (atom nil)]
     (reify ApplicationListener
@@ -6183,13 +6147,6 @@
         ((:resize @state) width height))
       (pause [_])
       (resume [_]))))
-
-(defn draw-text-demo! []
-  (Lwjgl3Application. (listener-bind-state draw-text-application)
-                      (doto (Lwjgl3ApplicationConfiguration.)
-                        (.setTitle "draw-text! demo")
-                        (.setWindowedMode 1440 900)
-                        (.setForegroundFPS 60))))
 
 (defn levelgen! []
   (Lwjgl3Application. (listener-bind-state 
