@@ -6150,39 +6150,38 @@
 (defn draw-text-application []
   (let [viewport-width 1440
         viewport-height 900
-        batch (sprite-batch)
-        font (let [generator (free-type-font-generator (internal (files) "fonts/films.EXL_____.ttf"))
-                   parameter (doto (font-parameter)
-                               (set-size! 16)
-                               (set-min-filter! :texture.filter/linear)
-                               (set-mag-filter! :texture.filter/linear))
-                   font (generate-font generator parameter)]
-               (dispose! generator)
-               (set-markup-enabled! (data font) true)
-               font)
-
-        viewport (fit-viewport viewport-width
-                               viewport-height
-                               (doto (orthographic-camera)
-                                 (set-to-ortho! false viewport-width viewport-height)))]
+        batch (SpriteBatch.)
+        generator (FreeTypeFontGenerator. (.internal Gdx/files "fonts/films.EXL_____.ttf"))
+        font (.generateFont generator (let [p (FreeTypeFontGenerator$FreeTypeFontParameter.)]
+                                        (set! (.size p) 16)
+                                        (set! (.minFilter p) Texture$TextureFilter/Linear)
+                                        (set! (.magFilter p) Texture$TextureFilter/Linear)
+                                        p))
+        _ (.dispose generator)
+        _ (set! (.markupEnabled (.getData font)) true)
+        viewport (ScalingViewport. Scaling/fit
+                                   viewport-width
+                                   viewport-height
+                                   (doto (OrthographicCamera.)
+                                     (.setToOrtho false viewport-width viewport-height)))]
     {:dispose (fn []
-                (dispose! batch)
-                (dispose! font))
+                (.dispose batch)
+                (.dispose font))
      :render (fn []
-               (clear! 0.08 0.08 0.1 1)
-               (set-projection-matrix! batch (combined (vp-camera viewport)))
-               (begin batch)
-               (draw! font
+               (ScreenUtils/clear 0.08 0.08 0.1 1)
+               (.setProjectionMatrix batch (.combined (.getCamera viewport)))
+               (.begin batch)
+               (.draw font
                       batch 
                       "[RED]red[] [GREEN]green[] [GOLD]gold[]\nNEWLINW\nFOOZBAZ.!"
                       220
                       240
                       0
-                      :align/center
+                      com.badlogic.gdx.utils.Align/center
                       false)
-               (end batch))
+               (.end batch))
      :resize (fn [width height]
-               (vp-update! viewport width height true))}))
+               (.update viewport width height true))}))
 
 (defn lwjgl3-application-configuration
   ^Lwjgl3ApplicationConfiguration 
