@@ -1,16 +1,17 @@
 (ns com.github.damn.gdl
-  (:import (com.badlogic.gdx ApplicationListener Audio Gdx Graphics Input Input$Keys Input$Buttons)
+  (:import (com.badlogic.gdx ApplicationListener Audio Files Gdx Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
+           (com.badlogic.gdx.files FileHandle)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
-           (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
-           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
+           (com.badlogic.gdx.graphics Camera Color Colors OrthographicCamera Pixmap Pixmap$Format Texture Texture$TextureFilter)
+           (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch TextureRegion)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
            (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector2 Vector3)
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
            (com.badlogic.gdx.scenes.scene2d Actor Event Group Stage Touchable)
-           (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
+           (com.badlogic.gdx.scenes.scene2d.ui Button ButtonGroup ScrollPane Skin Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable ChangeListener)
            (com.badlogic.gdx.utils.viewport ScalingViewport Viewport)
            (com.badlogic.gdx.utils Align Disposable ScreenUtils Scaling)
@@ -27,11 +28,6 @@
             [malli.error :as me]
             [reduce-fsm :as fsm]))
 
-(require '[quest.cyberdungeon.gdx.file-handle :as file-handle])
-(require '[quest.cyberdungeon.gdx.texture :as texture])
-(require '[quest.cyberdungeon.gdx.texture-region :as texture-region])
-(require '[quest.cyberdungeon.gdx.skin :as skin])
-(require '[quest.cyberdungeon.gdx.files :refer [internal]])
 
 (defn dispose!
   [^Disposable disposable]
@@ -122,7 +118,7 @@
     (.clearChildren group)))
 
 (defn scroll-pane [actor skin]
-  (ScrollPane. ^Actor actor (skin/as skin)))
+  (ScrollPane. ^Actor actor ^Skin skin))
 
 (defn batch-coerce ^Batch [x]
   x)
@@ -194,7 +190,7 @@
 (extend-type Audio
   PAudio
   (new-sound [audio file-handle]
-    (.newSound audio (file-handle/as file-handle))))
+    (.newSound audio ^FileHandle file-handle)))
 
 (defn as-matrix4 ^Matrix4 [x]
   x)
@@ -213,12 +209,12 @@
     (.setProjectionMatrix batch (as-matrix4 matrix)))
   (draw
     ([batch texture verts offset count]
-     (.draw batch (texture/as texture) ^floats verts (int offset) (int count)))
+     (.draw batch ^Texture texture ^floats verts (int offset) (int count)))
     ([batch texture-region x y w h]
-     (.draw batch (texture-region/as texture-region) (float x) (float y) (float w) (float h)))
+     (.draw batch ^TextureRegion texture-region (float x) (float y) (float w) (float h)))
     ([batch texture-region x y origin-x origin-y w h scale-x scale-y rotation]
      (.draw batch
-            (texture-region/as texture-region)
+            ^TextureRegion texture-region
             (float x)
             (float y)
             (float origin-x)
@@ -251,7 +247,7 @@
     (set! (.markupEnabled font-data) v)))
 
 (defn free-type-font-generator [file-handle]
-  (FreeTypeFontGenerator. (file-handle/as file-handle)))
+  (FreeTypeFontGenerator. ^FileHandle file-handle))
 
 (defn font-parameter []
   (FreeTypeFontGenerator$FreeTypeFontParameter.))
@@ -453,11 +449,11 @@
     (draw [_batch _parent-alpha])))
 
 (defn ->Label [^String text skin]
-  (Label. text (skin/as skin)))
+  (Label. text ^Skin skin))
 
 (defn create-from-texture
   [texture]
-  (Image. (texture/as texture)))
+  (Image. ^Texture texture))
 
 (defn as-drawable ^Drawable [x]
   x)
@@ -468,7 +464,7 @@
 
 (defn create-from-texture-region
   [texture-region]
-  (Image. (texture-region/as texture-region)))
+  (Image. ^TextureRegion texture-region))
 
 (defn- add-upd-label!
   ([skin tbl text-fn icon]
@@ -491,13 +487,13 @@
        (expand-x!)))))
 
 (defn ->Window [^String title skin]
-  (Window. title (skin/as skin)))
+  (Window. title ^Skin skin))
 
 (defn title-table [^Window window]
   (.getTitleTable window))
 
 (defn ->TextButton [^String text skin]
-  (TextButton. text (skin/as skin)))
+  (TextButton. text ^Skin skin))
 
 (defn- main-table [skin menus update-labels]
   (let [table (->Table)]
@@ -856,7 +852,7 @@
 
 (defn static-tiled-map-tile
   [texture-region]
-  (StaticTiledMapTile. (texture-region/as texture-region)))
+  (StaticTiledMapTile. ^TextureRegion texture-region))
 
 (defn create-static-tiled-map-tile
   [{:keys [tile/id
@@ -889,7 +885,10 @@
       (set-cell! layer x y tile))
     (add! (get-layers tiled-map) layer)))
 
-(require '[quest.cyberdungeon.gdx.color :refer [float-bits]])
+(defn float-bits
+  ^Float
+  [[r g b a]]
+  (Color/toFloatBits (float r) (float g) (float b) (float a)))
 
 (defn- draw-tile!
   [x
@@ -904,12 +903,12 @@
   (let [region (.getTextureRegion tile)
         x1 (+ x (* (.getOffsetX tile) unit-scale))
         y1 (+ y (* (.getOffsetY tile) unit-scale))
-        x2 (+ x1 (* (texture-region/region-width region) unit-scale))
-        y2 (+ y1 (* (texture-region/region-height region) unit-scale))
-        u1 (texture-region/u region)
-        v1 (texture-region/v2 region)
-        u2 (texture-region/u2 region)
-        v2 (texture-region/v region)
+        x2 (+ x1 (* (TextureRegion/.getRegionWidth region) unit-scale))
+        y2 (+ y1 (* (TextureRegion/.getRegionHeight region) unit-scale))
+        u1 (TextureRegion/.getU region)
+        v1 (TextureRegion/.getV2 region)
+        u2 (TextureRegion/.getU2 region)
+        v2 (TextureRegion/.getV region)
         color11 (float-bits (color-setter batch-color x1 y1))
         color12 (float-bits (color-setter batch-color x1 y2))
         color22 (float-bits (color-setter batch-color x2 y2))
@@ -935,7 +934,7 @@
     (aset-float verts U4 u2)
     (aset-float verts V4 v1)
     (draw batch
-                (texture-region/get-texture region)
+                (TextureRegion/.getTexture region)
                 verts
                 0
                 num-vertices)))
@@ -1032,16 +1031,16 @@
                       world-unit-scale)))
 
 (defn- recursively-search [handle extensions]
-  (loop [[handle & remaining] (file-handle/list handle)
+  (loop [[handle & remaining] (FileHandle/.list handle)
          result []]
     (cond (nil? handle)
           result
 
-          (file-handle/directory? handle)
-          (recur (concat remaining (file-handle/list handle)) result)
+          (FileHandle/.isDirectory handle)
+          (recur (concat remaining (FileHandle/.list handle)) result)
 
-          (extensions (file-handle/extension handle))
-          (recur remaining (conj result (file-handle/path handle)))
+          (extensions (FileHandle/.extension handle))
+          (recur remaining (conj result (FileHandle/.path handle)))
 
           :else
           (recur remaining result))))
@@ -1051,7 +1050,7 @@
   (into {}
         (for [path (->> (recursively-search (internal folder) extensions)
                         (map #(str/replace-first % folder "")))]
-          [path (texture/create (internal path))])))
+          [path (Texture. ^FileHandle (internal path))])))
 
 (defn safe-get [m k]
   (assert (contains? m k) (str "Cannot find key " (pr-str k)))
@@ -1061,8 +1060,8 @@
   (assert file)
   (let [texture (safe-get textures file)]
     (if-let [[x y w h] bounds]
-      (texture-region/create texture x y w h)
-      (texture-region/create texture))))
+      (TextureRegion. ^Texture texture (int x) (int y) (int w) (int h))
+      (TextureRegion. ^Texture texture))))
 
 (defn timer-increment [timer duration]
   (update timer :stop-time + duration))
@@ -1894,11 +1893,11 @@
                       (memoize
                        (fn [& {:keys [sprite-idx movement]}]
                          {:pre [#{"all" "air" "none"} movement]}
-                         (let [texture-region (texture-region/create texture
-                                                                     (* (sprite-idx 0) tile-size)
-                                                                     (* (sprite-idx 1) tile-size)
-                                                                     tile-size
-                                                                     tile-size)
+                         (let [texture-region (TextureRegion. ^Texture texture
+                                                                     (int (* (sprite-idx 0) tile-size))
+                                                                     (int (* (sprite-idx 1) tile-size))
+                                                                     (int tile-size)
+                                                                     (int tile-size))
                                tile (static-tiled-map-tile texture-region)]
                            (put! (TiledMapTile/.getProperties tile) "movement" movement)
                            tile))))
@@ -2016,19 +2015,18 @@
        first))
 
 (defn texture-region-drawable [texture-region]
-  (TextureRegionDrawable. (texture-region/as texture-region)))
+  (TextureRegionDrawable. ^TextureRegion texture-region))
 
-(require '[quest.cyberdungeon.gdx.color :as color])
 
 (defn tint!
-  [^TextureRegionDrawable drawable color]
-  (.tint drawable (color/as color)))
+  [^TextureRegionDrawable drawable [r g b a]]
+  (.tint drawable (Color. r g b a)))
 
 (defn set-min-size! [^TextureRegionDrawable drawable width height]
   (.setMinSize drawable width height))
 
 (defn text-tooltip [^String text skin]
-  (TextTooltip. text (skin/as skin)))
+  (TextTooltip. text ^Skin skin))
 
 (defn set-drawable!
   [^Image image drawable]
@@ -2055,7 +2053,6 @@
 (defn image-button [drawable]
   (ImageButton. (as-drawable drawable)))
 
-(require '[quest.cyberdungeon.gdx.button-group :as button-group])
 
 (defn add-skill!
   [action-bar
@@ -2068,12 +2065,12 @@
         button-group (Actor/.getUserObject horizontal-group)
         button (doto (image-button
                       (doto (texture-region-drawable texture-region)
-                        (set-min-size! (* scale (texture-region/region-width texture-region))
-                                                               (* scale (texture-region/region-height texture-region)))))
+                        (set-min-size! (* scale (TextureRegion/.getRegionWidth texture-region))
+                                                               (* scale (TextureRegion/.getRegionHeight texture-region)))))
                  (Actor/.addListener (text-tooltip tooltip-text skin))
                  (Actor/.setUserObject skill-id))]
     (add-actor! horizontal-group button)
-    (button-group/add! button-group button)
+    (ButtonGroup/.add button-group button)
     nil))
 
 #_(defn remove-skill!
@@ -2082,7 +2079,7 @@
         button-group (Actor/.getUserObject horizontal-group)
         button (get horizontal-group skill-id)]
     (Actor/.remove button)
-    (button-group/remove! button-group button)
+    (ButtonGroup/.remove button-group button)
     nil))
 
 (defn inventory-window-remove-item!* [inventory-window cell]
@@ -2591,13 +2588,12 @@
         (aset arr x y (boolean (blocks-vision? cell)))))
     [arr width height]))
 
-(require '[quest.cyberdungeon.gdx.button :as button])
 
 (defn- button?
   [actor]
-  (or (button/button? actor)
+  (or (instance? Button actor)
       (when-let [parent (Actor/.getParent actor)]
-        (button/button? parent))))
+        (instance? Button parent))))
 
 (defn label? [x]
   (instance? Label x))
@@ -2674,13 +2670,12 @@
                 (swap! explored-tile-corners assoc-in (mapv int position) true))
               visible-tile-color))))))
 
-(require '[quest.cyberdungeon.gdx.pixmap :as pixmap])
 
 (defn- white-pixel-texture []
-  (let [pixmap (doto (pixmap/create 1 1 :pixmap.format/rgba8888)
-                 (pixmap/set-color! 1 1 1 1)
-                 (pixmap/draw-pixel! 0 0))
-        texture (texture/from-pixmap pixmap)]
+  (let [pixmap (doto (Pixmap. 1 1 Pixmap$Format/RGBA8888)
+                 (Pixmap/.setColor (float 1) (float 1) (float 1) (float 1))
+                 (Pixmap/.drawPixel (int 0) (int 0)))
+        texture (Texture. ^Pixmap pixmap)]
     (dispose! pixmap)
     texture))
 
@@ -2714,8 +2709,8 @@
     (set-scale! font-data old-scale)))
 
 (defn- draw-texture-region! [batch unit-scale texture-region [x y] & {:keys [center? rotation]}]
-  (let [[w h] (let [dimensions [(texture-region/region-width texture-region)
-                                (texture-region/region-height texture-region)]]
+  (let [[w h] (let [dimensions [(TextureRegion/.getRegionWidth texture-region)
+                                (TextureRegion/.getRegionHeight texture-region)]]
                 (if (= unit-scale 1)
                   dimensions
                   (mapv (comp float (partial * unit-scale))
@@ -2883,14 +2878,14 @@
                                  :already-hit-bodies #{}}})
 
 (defn create-skin! [file-handle]
-  (let [s (skin/create file-handle)]
+  (let [s (Skin. ^FileHandle file-handle)]
     (set-markup-enabled!
-     (data (skin/get-font s "default-font"))
+     (data (Skin/.getFont s "default-font"))
      true)
     s))
 
 (defn create-default-font! [{:keys [path size quality-scaling use-integer-positions?]}]
-  (let [generator (free-type-font-generator (internal (files) path))
+  (let [generator (free-type-font-generator (Files/.internal (files) path))
         parameter (doto (font-parameter)
                     (set-size! (* size quality-scaling))
                     (set-min-filter! :texture.filter/linear)
@@ -3718,7 +3713,7 @@
     (pad! (cell-defaults table) 2)
     (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
                               (Actor/.setName "moon.ui.action-bar.horizontal-group")
-                              (Actor/.setUserObject (button-group/create))))
+                              (Actor/.setUserObject (doto (ButtonGroup.) (.setMaxCheckCount 1) (.setMinCheckCount 0)))))
       (expand!)
       (bottom!))
     (row! table)
@@ -3756,7 +3751,7 @@
 (defn selected-skill [action-bar]
   (let [horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
         button-group (Actor/.getUserObject horizontal-group)]
-    (when-let [skill-button (button-group/checked button-group)]
+    (when-let [skill-button (ButtonGroup/.getChecked button-group)]
       (Actor/.getUserObject skill-button))))
 
 (defn validate-hum [schema value]
@@ -4688,11 +4683,10 @@
 (defn show-player-message! [message]
   (reset! player-message {:text message :counter 0}))
 
-(require '[quest.cyberdungeon.gdx.colors :as colors])
 
 (defn game-application []
 
-  (colors/put! "PRETTY_NAME" [0.84 0.8 0.52 1])
+  (Colors/put "PRETTY_NAME" (Color. 0.84 0.8 0.52 1))
 
   (set! (.initialTime (TooltipManager/getInstance)) 0)
 
@@ -4708,7 +4702,7 @@
 
         cursors (update-vals (-> "cursors.edn" io/resource slurp edn/read-string)
                              (fn [[path [hotspot-x hotspot-y]]]
-                               (let [pixmap (pixmap/create (internal (files) path))
+                               (let [pixmap (Pixmap. ^FileHandle (Files/.internal (files) path))
                                      cursor (new-cursor (graphics) pixmap hotspot-x hotspot-y)]
                                  (dispose! pixmap)
                                  cursor)))
@@ -4716,11 +4710,11 @@
         stage-viewport (fit-viewport 1440 900 (orthographic-camera))
         sounds (into {} 
                      (for [path (-> "sounds.edn" io/resource slurp edn/read-string)] 
-                       [path (new-sound (audio) (internal (files) path))]))
-        skin (create-skin! (internal (files) "skin/uiskin.json"))
+                       [path (new-sound (audio) (Files/.internal (files) path))]))
+        skin (create-skin! (Files/.internal (files) "skin/uiskin.json"))
         batch (sprite-batch)
         shape-drawer-texture (white-pixel-texture)
-        shape-drawer (ShapeDrawer. batch (texture-region/create shape-drawer-texture 1 0 1 1))
+        shape-drawer (ShapeDrawer. batch (TextureRegion. ^Texture shape-drawer-texture (int 1) (int 0) (int 1) (int 1)))
         filled-rect! (fn [& params]
                        (apply filled-rectangle! shape-drawer params))
         draw-rect! (fn [x y w h color]
@@ -4759,7 +4753,7 @@
                                                 :text text
                                                 :scale 2.5
                                                 :up? true}))))
-        textures (create-textures #(internal (files) %)
+        textures (create-textures #(Files/.internal (files) %)
                                   {:folder "resources/"
                                    :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
@@ -5318,8 +5312,8 @@
           (run! #(add-actor! stack %)
                 [(doto (image-button
                          (doto (texture-region-drawable texture-region)
-                           (set-min-size! (* image-scale (texture-region/region-width texture-region))
-                                                                  (* image-scale (texture-region/region-height texture-region)))))
+                           (set-min-size! (* image-scale (TextureRegion/.getRegionWidth texture-region))
+                                                                  (* image-scale (TextureRegion/.getRegionHeight texture-region)))))
                    (Actor/.addListener (change-listener
                                           (fn [event actor]
                                             (clicked-id-fn actor (:property/id property)))))
@@ -5349,8 +5343,8 @@
 (defn scaled-image-button [texture-region scale]
   (image-button
    (doto (texture-region-drawable texture-region)
-     (set-min-size! (* scale (texture-region/region-width texture-region))
-                                            (* scale (texture-region/region-height texture-region))))))
+     (set-min-size! (* scale (TextureRegion/.getRegionWidth texture-region))
+                                            (* scale (TextureRegion/.getRegionHeight texture-region))))))
 
 (defn create-image-widget [image get-texture-region]
   (scaled-image-button (get-texture-region image) 2))
@@ -5372,7 +5366,7 @@
   (checked? widget))
 
 (defn- create-boolean-widget [checked? skin]
-  (doto (CheckBox. "" (skin/as skin))
+  (doto (CheckBox. "" ^Skin skin)
     (.setChecked checked?)))
 
 (defn- default-widget-value [widget]
@@ -5396,7 +5390,7 @@
   (edn/read-string (get-selected widget)))
 
 (defn- create-enum-widget [schema v skin]
-  (doto (SelectBox. (skin/as skin))
+  (doto (SelectBox. ^Skin skin)
     (.setItems ^"[Ljava.lang.Object;" (into-array (map pr-str (rest schema))))
     (.setSelected (pr-str v))))
 
@@ -5408,7 +5402,7 @@
   (edn/read-string (get-text widget)))
 
 (defn ->TextField [^String text skin]
-  (TextField. text (skin/as skin)))
+  (TextField. text ^Skin skin))
 
 (defn- create-number-widget [schema v skin]
   (doto (->TextField (pr-str v) skin)
@@ -5961,13 +5955,13 @@
                         (pack! window)
                         window))
         batch (sprite-batch)]
-         (reset! skin (skin/create (internal (files) (:skin editor-config))))
-         (set-markup-enabled! (data (skin/get-font @skin "default-font")) true)
+         (reset! skin (Skin. ^FileHandle (Files/.internal (files) (:skin editor-config))))
+         (set-markup-enabled! (data (Skin/.getFont @skin "default-font")) true)
          (reset! editor-stage (->Stage (fit-viewport 1440 900 (orthographic-camera)) batch))
          (reset! sounds (into {}
                               (for [path (-> (:sounds editor-config) io/resource slurp edn/read-string)]
-                                [path (new-sound (audio) (internal (files) path))])))
-         (reset! textures (create-textures #(internal (files) %) 
+                                [path (new-sound (audio) (Files/.internal (files) path))])))
+         (reset! textures (create-textures #(Files/.internal (files) %) 
                                            (:textures editor-config)))
          (set-input-processor! (input) @editor-stage)
          (add-actor! @editor-stage (main-window))
@@ -6020,15 +6014,15 @@
         files (files)
         input (input)
         batch (sprite-batch)
-        skin (skin/create (internal files skin))
-        textures (create-textures #(internal files %) textures)
+        skin (Skin. ^FileHandle (Files/.internal files skin))
+        textures (create-textures #(Files/.internal files %) textures)
         camera (doto (orthographic-camera)
                  (set-to-ortho! false world-width world-height))
         viewport (fit-viewport world-width world-height camera)
         tiled-map (atom (generate-tiled-map create-uf-caves db textures))
         stage (->Stage (fit-viewport stage-w stage-h (orthographic-camera)) batch)]
     (add-actor! stage (let [^Window window (->Window "Tree" skin)
-                            ^Tree tree (Tree. (skin/as skin))
+                            ^Tree tree (Tree. ^Skin skin)
                             pane (scroll-pane tree skin)
                             fit-window! (fn []
                                           (pack! window)
