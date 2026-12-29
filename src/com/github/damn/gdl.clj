@@ -5,15 +5,15 @@
            (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
            (com.badlogic.gdx.graphics.g2d Batch BitmapFont BitmapFont$BitmapFontData SpriteBatch)
            (com.badlogic.gdx.graphics.g2d.freetype FreeTypeFontGenerator FreeTypeFontGenerator$FreeTypeFontParameter)
-           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector3)
+           (com.badlogic.gdx.math Frustum Intersector Circle Rectangle Matrix4 Vector2 Vector3)
            (com.badlogic.gdx.maps MapProperties MapLayer MapLayers)
            (com.badlogic.gdx.maps.tiled TiledMap TiledMapTile TiledMapTileLayer TiledMapTileLayer$Cell TmxMapLoader)
            (com.badlogic.gdx.maps.tiled.tiles StaticTiledMapTile)
-           (com.badlogic.gdx.scenes.scene2d Event Group Stage)
+           (com.badlogic.gdx.scenes.scene2d Actor Event Group Stage Touchable)
            (com.badlogic.gdx.scenes.scene2d.ui ScrollPane Table Cell CheckBox HorizontalGroup Image ImageButton Label SelectBox Stack TextButton TextField TextTooltip TooltipManager Tree Tree$Node Widget Window)
            (com.badlogic.gdx.scenes.scene2d.utils ClickListener Drawable Layout TextureRegionDrawable ChangeListener)
            (com.badlogic.gdx.utils.viewport ScalingViewport Viewport)
-           (com.badlogic.gdx.utils Disposable ScreenUtils Scaling)
+           (com.badlogic.gdx.utils Align Disposable ScreenUtils Scaling)
            (java.util Random)
            (space.earlygrey.shapedrawer ShapeDrawer))
   (:require [clj-commons.pretty.repl :as pretty-repl]
@@ -31,8 +31,6 @@
 (require '[quest.cyberdungeon.gdx.texture :as texture])
 (require '[quest.cyberdungeon.gdx.texture-region :as texture-region])
 (require '[quest.cyberdungeon.gdx.skin :as skin])
-(require '[quest.cyberdungeon.gdx.actor :as actor :refer [set-visible! visible? hit stage->local-coordinates parent set-name! set-user-object! user-object set-touchable! remove!]])
-
 (require '[quest.cyberdungeon.gdx.files :refer [internal]])
 
 (defn dispose!
@@ -114,7 +112,7 @@
 (extend-type Group
   AddActor
   (add-actor! [group actor]
-    (.addActor group (actor/as actor)))
+    (.addActor group ^Actor actor))
   PGroup
   (find-actor [group actor-name]
     (.findActor group actor-name))
@@ -124,7 +122,7 @@
     (.clearChildren group)))
 
 (defn scroll-pane [actor skin]
-  (ScrollPane. (actor/as actor) (skin/as skin)))
+  (ScrollPane. ^Actor actor (skin/as skin)))
 
 (defn batch-coerce ^Batch [x]
   x)
@@ -155,13 +153,13 @@
 (extend-type Stage
   AddActor
   (add-actor! [stage actor]
-    (.addActor stage (actor/as actor))))
+    (.addActor stage ^Actor actor)))
 
 (defn ->Table []
   (Table.))
 
 (defn add-cell! [table actor]
-  (Table/.add table (actor/as actor)))
+  (Table/.add table ^Actor actor))
 
 (defn row! [table]
   (Table/.row table))
@@ -171,8 +169,6 @@
 
 (defn set-fill-parent! [table flag?]
   (Table/.setFillParent table flag?))
-
-(require '[quest.cyberdungeon.gdx.align :as align])
 
 (extend-type BitmapFont
   PBitmapFont
@@ -185,7 +181,7 @@
            (float x) 
            (float y) 
            (float target-width) 
-           (align/as align) 
+           (int align) 
            wrap?))
   (line-height [font]
     (.getLineHeight font))
@@ -331,10 +327,8 @@
 (defn vp-camera [^Viewport viewport]
   (.getCamera viewport))
 
-(require '[quest.cyberdungeon.gdx.vector2 :as vector2])
-
 (defn unproject! [^Viewport viewport v2]
-  (.unproject viewport (vector2/as v2)))
+  (.unproject viewport ^Vector2 v2))
 
 (defn vp-update! [^Viewport viewport width height center-camera?]
   (.update viewport width height center-camera?))
@@ -450,13 +444,13 @@
   (.setText label text))
 
 (defn- set-label-text-actor [label-widget text-fn]
-  (actor/create
-    {:act!
-     (fn [this _delta]
-       (when (actor/get-stage this)
-         (set-text! label-widget (text-fn))))
-     :draw!
-     (fn [_this _batch _parent-alpha])}))
+  (proxy [Actor] []
+    (act [delta]
+      (when (Actor/.getStage this)
+        (set-text! label-widget (text-fn)))
+      (let [^Actor this this]
+        (proxy-super act delta)))
+    (draw [_batch _parent-alpha])))
 
 (defn ->Label [^String text skin]
   (Label. text (skin/as skin)))
@@ -510,23 +504,23 @@
     (doseq [cell (for [{:keys [label items]} menus]
                    {:actor
                     (doto (->TextButton label skin)
-                      (actor/add-listener! (change-listener
+                      (Actor/.addListener (change-listener
                                        (fn [event actor]
                                          (let [stage (event-get-stage event)]
                                            (add-actor! stage
                                                       (let [window (->Window label skin)]
                                                         (doseq [{:keys [label on-click]} items]
                                                           (add-cell! window (doto (->TextButton label skin)
-                                                                         (actor/add-listener! (change-listener
+                                                                         (Actor/.addListener (change-listener
                                                                                           (fn [_event _actor]
                                                                                             (on-click)))))))
                                                         (row! window)
                                                         (pack! window)
                                                         (add-cell! (title-table window)
                                                               (doto (->TextButton "X" skin)
-                                                                (actor/add-listener! (change-listener
+                                                                (Actor/.addListener (change-listener
                                                                                  (fn [_event _actor]
-                                                                                   (actor/remove! window))))))
+                                                                                   (Actor/.remove window))))))
                                                         window)))))))})]
       (add-cell! table (:actor cell)))
     (row! table)
@@ -1315,9 +1309,9 @@
        (filter #(= property-type (keyword "properties" (namespace (:property/id %)))))))
 
 (defn unproject [vp [x y]]
-  (let [v2 (vector2/create x y)]
+  (let [v2 (Vector2. x y)]
     (unproject! vp v2)
-    [(vector2/x v2) (vector2/y v2)]))
+    [(.x ^Vector2 v2) (.y ^Vector2 v2)]))
 
 (defn ->Widget [{:keys [draw!]}]
   (proxy [Widget] []
@@ -1328,18 +1322,18 @@
   (->Widget
     {:draw!
      (fn [this _batch _parent-alpha]
-       (let [stage-mouse-coords (unproject (get-viewport (actor/get-stage this)) (get-input-position))
-             local (let [v2 (stage->local-coordinates this (vector2/create (stage-mouse-coords 0) (stage-mouse-coords 1)))]
-                     [(vector2/x v2) (vector2/y v2)])]
-         (draw-cell-rect! (actor/get-x this)
-                          (actor/get-y this)
-                          (hit this (local 0) (local 1) true)
+       (let [stage-mouse-coords (unproject (get-viewport (Actor/.getStage this)) (get-input-position))
+             local (let [v2 (Actor/.stageToLocalCoordinates this (Vector2. (stage-mouse-coords 0) (stage-mouse-coords 1)))]
+                     [(.x ^Vector2 v2) (.y ^Vector2 v2)])]
+         (draw-cell-rect! (Actor/.getX this)
+                          (Actor/.getY this)
+                          (Actor/.hit this (float (local 0)) (float (local 1)) true)
                           cell)))}))
 
 (defn inventory-window-cell-image-widget [background-drawable cell-size]
   (doto (create-from-drawable background-drawable)
-    (set-name! "image-widget")
-    (set-user-object! {:background-drawable background-drawable
+    (Actor/.setName "image-widget")
+    (Actor/.setUserObject {:background-drawable background-drawable
                        :cell-size cell-size})))
 
 (defn add-actors! [g actors]
@@ -1356,14 +1350,14 @@
 (defn- inv-window-cell [actors name cell on-click-cell]
   (doto (->Stack)
     (add-actors! actors)
-    (actor/add-listener! (click-listener
+    (Actor/.addListener (click-listener
                            (fn [event _x _y]
                              (on-click-cell event cell))))
-    (set-name! name)
-    (set-user-object! cell)))
+    (Actor/.setName name)
+    (Actor/.setUserObject cell)))
 
 (defn toggle-visible! [obj]
-  (set-visible! obj (not (visible? obj))))
+  (Actor/.setVisible obj (not (Actor/.isVisible obj))))
 
 (defn- build-inventory-cell-table [rows name]
   (let [cell-table (->Table)]
@@ -1372,7 +1366,7 @@
         (add-cell! cell-table actor))
       (row! cell-table))
     (pack! cell-table)
-    (set-name! cell-table name)
+    (Actor/.setName cell-table name)
     cell-table))
 
 (defn- build-inventory-window
@@ -1383,10 +1377,10 @@
       (pad! pad))
     (row! window)
     (pack! window)
-    (set-name! window name)
-    (set-visible! window visible?)
+    (Actor/.setName window name)
+    (Actor/.setVisible window visible?)
     (let [[x y] position]
-      (actor/set-position! window x y))
+      (Actor/.setPosition window (float x) (float y)))
     window))
 
 (defn create-content-grid [width height cell-size]
@@ -2018,7 +2012,7 @@
 
 (defn- inv-get-cell [inventory-window cell]
   (->> (children (find-actor inventory-window "inventory-cell-table"))
-       (filter #(= (user-object %) cell))
+       (filter #(= (Actor/.getUserObject %) cell))
        first))
 
 (defn texture-region-drawable [texture-region]
@@ -2043,10 +2037,10 @@
 (defn set-item!* [inventory-window cell {:keys [texture-region tooltip-text]} skin]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (find-actor cell-widget "image-widget")
-        cell-size (:cell-size (user-object image-widget))]
+        cell-size (:cell-size (Actor/.getUserObject image-widget))]
     (set-drawable! image-widget (doto (texture-region-drawable texture-region)
                                         (set-min-size! cell-size cell-size)))
-    (actor/add-listener! cell-widget (text-tooltip tooltip-text skin))
+    (Actor/.addListener cell-widget (text-tooltip tooltip-text skin))
     nil))
 
 (defn item-info-text [item]
@@ -2071,13 +2065,13 @@
    skin]
   (let [scale 2
         horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (user-object horizontal-group)
+        button-group (Actor/.getUserObject horizontal-group)
         button (doto (image-button
                       (doto (texture-region-drawable texture-region)
                         (set-min-size! (* scale (texture-region/region-width texture-region))
                                                                (* scale (texture-region/region-height texture-region)))))
-                 (actor/add-listener! (text-tooltip tooltip-text skin))
-                 (set-user-object! skill-id))]
+                 (Actor/.addListener (text-tooltip tooltip-text skin))
+                 (Actor/.setUserObject skill-id))]
     (add-actor! horizontal-group button)
     (button-group/add! button-group button)
     nil))
@@ -2085,16 +2079,16 @@
 #_(defn remove-skill!
   [action-bar skill-id]
   (let [horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (user-object horizontal-group)
+        button-group (Actor/.getUserObject horizontal-group)
         button (get horizontal-group skill-id)]
-    (actor/remove! button)
+    (Actor/.remove button)
     (button-group/remove! button-group button)
     nil))
 
 (defn inventory-window-remove-item!* [inventory-window cell]
   (let [cell-widget (inv-get-cell inventory-window cell)
         image-widget (find-actor cell-widget "image-widget")]
-    (set-drawable! image-widget (:background-drawable (user-object image-widget)))
+    (set-drawable! image-widget (:background-drawable (Actor/.getUserObject image-widget)))
     ; !! TODO FIXME FIXME FIXME !!!
     ;(.removeListener actor (.getListeners actor))
     ; ... first find the listener
@@ -2108,7 +2102,7 @@
 
 (defn close-windows!* [stage]
   (->> (children (find-actor (get-root stage) "moon.ui.windows"))
-       (run! #(set-visible! % false))))
+       (run! #(Actor/.setVisible % false))))
 
 (defn toggle-entity-info!* [stage]
   (-> (get-root stage)
@@ -2126,18 +2120,18 @@
     (add-cell! window (->Label text skin))
     (row! window)
     (add-cell! window (doto (->TextButton button-text skin)
-                   (actor/add-listener! (change-listener
+                   (Actor/.addListener (change-listener
                                     (fn [_event _actor]
-                                      (actor/remove! (find-actor (get-root stage) "moon.ui.modal-window"))
+                                      (Actor/.remove (find-actor (get-root stage) "moon.ui.modal-window"))
                                       (on-click))))))
     (row! window)
     (pack! window)
     (set-modal! window true)
-    (set-name! window "moon.ui.modal-window")
-    (actor/set-position! window
-                  (/ (world-width (get-viewport stage)) 2)
-                  (* (world-height (get-viewport stage)) (/ 3 4))
-                  :align/center)
+    (Actor/.setName window "moon.ui.modal-window")
+    (Actor/.setPosition window
+                  (float (/ (world-width (get-viewport stage)) 2))
+                  (float (* (world-height (get-viewport stage)) (/ 3 4)))
+                  (int Align/center))
     (add-actor! stage window)))
 
 (defn- create-info-window
@@ -2154,18 +2148,18 @@
     (expand! c)
     (row! window)
     (pack! window)
-    (set-name! window actor-name)
-    (set-visible! window visible?)
+    (Actor/.setName window actor-name)
+    (Actor/.setVisible window visible?)
     (let [[x y] position]
-      (actor/set-position! window x y))
-    (add-actor! window (actor/create
-                               {:act!
-                                (fn [this _delta]
-                                  (when (actor/get-stage this)
-                                    (set-text! label (set-label-text!)))
-                                  (pack! window))
-                                :draw!
-                                (fn [_this _batch _parent-alpha])}))
+      (Actor/.setPosition window (float x) (float y)))
+    (add-actor! window (proxy [Actor] []
+                         (act [delta]
+                           (when (Actor/.getStage this)
+                             (set-text! label (set-label-text!)))
+                           (pack! window)
+                           (let [^Actor this this]
+                             (proxy-super act delta)))
+                         (draw [_batch _parent-alpha])))
     window))
 
 (defn nearest-entity [cell faction]
@@ -2602,7 +2596,7 @@
 (defn- button?
   [actor]
   (or (button/button? actor)
-      (when-let [parent (parent actor)]
+      (when-let [parent (Actor/.getParent actor)]
         (button/button? parent))))
 
 (defn label? [x]
@@ -2615,16 +2609,16 @@
   (instance? Window x))
 
 (defn mouseover-actor-info* [actor]
-  (let [inventory-slot (and (parent actor)
-                            (= "inventory-cell" (actor/name (parent actor)))
-                            (user-object (parent actor)))]
+  (let [inventory-slot (and (Actor/.getParent actor)
+                            (= "inventory-cell" (Actor/.getName (Actor/.getParent actor)))
+                            (Actor/.getUserObject (Actor/.getParent actor)))]
     (cond
       inventory-slot
       [:mouseover-actor/inventory-cell inventory-slot]
 
       (when (label? actor)
-        (when-let [p (parent actor)]
-          (when-let [p (parent p)]
+        (when-let [p (Actor/.getParent actor)]
+          (when-let [p (Actor/.getParent p)]
             (and (window? p)
                  (= (title-label p) actor)))))
       [:mouseover-actor/window-title-bar]
@@ -2715,7 +2709,7 @@
                                  (* (line-height font)))
                              0)))
                (float target-width)
-               :align/center
+               Align/center
                wrap?)
     (set-scale! font-data old-scale)))
 
@@ -3723,15 +3717,15 @@
   (let [table (->Table)]
     (pad! (cell-defaults table) 2)
     (doto (add-cell! table (doto (->HorizontalGroup :space 2 :pad 2)
-                              (set-name! "moon.ui.action-bar.horizontal-group")
-                              (set-user-object! (button-group/create))))
+                              (Actor/.setName "moon.ui.action-bar.horizontal-group")
+                              (Actor/.setUserObject (button-group/create))))
       (expand!)
       (bottom!))
     (row! table)
     (doto table
       (pack!)
       (set-fill-parent! true)
-      (set-name! "moon.ui.action-bar"))))
+      (Actor/.setName "moon.ui.action-bar"))))
 
 (defn destroy-entities
   [game-db entity-ids generate-id!]
@@ -3761,9 +3755,9 @@
 
 (defn selected-skill [action-bar]
   (let [horizontal-group (find-actor action-bar "moon.ui.action-bar.horizontal-group")
-        button-group (user-object horizontal-group)]
+        button-group (Actor/.getUserObject horizontal-group)]
     (when-let [skill-button (button-group/checked button-group)]
-      (user-object skill-button))))
+      (Actor/.getUserObject skill-button))))
 
 (defn validate-hum [schema value]
   (when-not (m/validate schema value)
@@ -4754,30 +4748,34 @@
                             (world-width stage-viewport))
         ui-viewport-height (fn []
                              (world-height stage-viewport))
-        player-message-actor (actor/create
-                               {:act! (fn [_this _delta])
-                                :draw! (fn [_this _batch _parent-alpha]
-                                         (when-let [text (:text @player-message)]
-                                           (draw-text! {:x (/ (ui-viewport-width) 2)
-                                                        :y (+ (/ (ui-viewport-height) 2) 200)
-                                                        :text text
-                                                        :scale 2.5
-                                                        :up? true})))})
+        player-message-actor (proxy [Actor] []
+                               (act [delta]
+                                 (let [^Actor this this]
+                                   (proxy-super act delta)))
+                               (draw [_batch _parent-alpha]
+                                 (when-let [text (:text @player-message)]
+                                   (draw-text! {:x (/ (ui-viewport-width) 2)
+                                                :y (+ (/ (ui-viewport-height) 2) 200)
+                                                :text text
+                                                :scale 2.5
+                                                :up? true}))))
         textures (create-textures #(internal (files) %)
                                   {:folder "resources/"
                                    :extensions #{"png" "bmp"}})
         image->texture-region #(get-texture-region textures %)
         ui-viewport-mouse-position (fn []
                                      (unproject stage-viewport (get-input-position)))
-        item-on-cursor-actor (actor/create 
-                               {:act! (fn [_this _delta])
-                                :draw! (fn [_this _batch _parent-alpha]
-                                         (when-let [item (:entity/item-on-cursor @(player-eid))]
-                                           (draw-texture-region! batch
-                                                                 (get-unit-scale)
-                                                                 (image->texture-region (:entity/image item))
-                                                                 (ui-viewport-mouse-position)
-                                                                 {:center? true})))})
+        item-on-cursor-actor (proxy [Actor] []
+                               (act [delta]
+                                 (let [^Actor this this]
+                                   (proxy-super act delta)))
+                               (draw [_batch _parent-alpha]
+                                 (when-let [item (:entity/item-on-cursor @(player-eid))]
+                                   (draw-texture-region! batch
+                                                         (get-unit-scale)
+                                                         (image->texture-region (:entity/image item))
+                                                         (ui-viewport-mouse-position)
+                                                         {:center? true}))))
         info-window* (create-info-window 
                        {:title "Entity Info"
                         :actor-name "moon.ui.windows.entity-info"
@@ -4899,7 +4897,7 @@
                                                             :pad 4
                                                             :name "moon.ui.windows.inventory"
                                                             :visible? false})])
-                     (set-name! "moon.ui.windows"))
+                     (Actor/.setName "moon.ui.windows"))
         draw-bar! (fn [rahmenw rahmenh rahmen-file default-font image->texture-region get-unit-scale batch x y content-file minmaxval name]
                     (draw-texture-region! batch
                                           (get-unit-scale)
@@ -4922,37 +4920,37 @@
                                   :x (+ x 75)
                                   :y (+ y 2)
                                   :up? true}))
-        hp-mana-bars (actor/create
-                       {:act!
-                        (fn [_this _delta])
-                        :draw!
-                        (fn [_this batch _parent-alpha]
-                          (let [stats (:entity/stats @(player-eid))
-                                bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
-                            (draw-bar! rahmenw 
-                                       rahmenh 
-                                       rahmen-file 
-                                       font
-                                       image->texture-region 
-                                       get-unit-scale 
-                                       batch 
-                                       bar-x 
-                                       y-hp 
-                                       hpcontent-file 
-                                       (get-hitpoints stats) 
-                                       "HP")
-                            (draw-bar! rahmenw 
-                                       rahmenh 
-                                       rahmen-file 
-                                       font
-                                       image->texture-region 
-                                       get-unit-scale 
-                                       batch 
-                                       bar-x 
-                                       y-mana 
-                                       manacontent-file 
-                                       (get-mana stats)
-                                       "MP")))})
+        hp-mana-bars (proxy [Actor] []
+                       (act [delta]
+                         (let [^Actor this this]
+                           (proxy-super act delta)))
+                       (draw [batch _parent-alpha]
+                         (let [stats (:entity/stats @(player-eid))
+                               bar-x (- (/ (ui-viewport-width) 2) (/ rahmenw 2))]
+                           (draw-bar! rahmenw 
+                                      rahmenh 
+                                      rahmen-file 
+                                      font
+                                      image->texture-region 
+                                      get-unit-scale 
+                                      batch 
+                                      bar-x 
+                                      y-hp 
+                                      hpcontent-file 
+                                      (get-hitpoints stats) 
+                                      "HP")
+                           (draw-bar! rahmenw 
+                                      rahmenh 
+                                      rahmen-file 
+                                      font
+                                      image->texture-region 
+                                      get-unit-scale 
+                                      batch 
+                                      bar-x 
+                                      y-mana 
+                                      manacontent-file 
+                                      (get-mana stats)
+                                      "MP"))))
 
         game-update-labels [{:label "elapsed-time"
                              :update-fn (fn [] 
@@ -4994,7 +4992,7 @@
                      (colspan! 1))
                    (row! table)
                    (doto (add-cell! table (doto (->Label "" skin)
-                                            (set-touchable! :touchable/disabled)))
+                                            (Actor/.setTouchable Touchable/disabled)))
                      (expand!)
                      (fill-x!)
                      (fill-y!))
@@ -5012,7 +5010,7 @@
                                 selected-skill)
         inventory-visible? #(-> (get-root stage)
                                 (find-actor "moon.ui.windows.inventory")
-                                visible?)
+                                Actor/.isVisible)
         world-mouse-position #(unproject viewport (get-input-position))
         ]
     (doseq [actor [(create-action-bar) 
@@ -5322,14 +5320,14 @@
                          (doto (texture-region-drawable texture-region)
                            (set-min-size! (* image-scale (texture-region/region-width texture-region))
                                                                   (* image-scale (texture-region/region-height texture-region)))))
-                   (actor/add-listener! (change-listener
+                   (Actor/.addListener (change-listener
                                           (fn [event actor]
                                             (clicked-id-fn actor (:property/id property)))))
-                   (actor/add-listener! (text-tooltip (binding [*print-level* 2]
+                   (Actor/.addListener (text-tooltip (binding [*print-level* 2]
                                                         (with-out-str
                                                           (pprint/pprint property))))))
                  (doto (new-label (extra-info-text property))
-                   (set-touchable! :touchable/disabled))])
+                   (Actor/.setTouchable Touchable/disabled))])
           stack)))))
 
 (defn property-overview-window [property-type clicked-id-fn {:keys [editor/new-window
@@ -5342,9 +5340,9 @@
     (pack! window)
     (add-cell! (title-table window)
           (doto (new-text-button "X")
-            (actor/add-listener! (change-listener
+            (Actor/.addListener (change-listener
                              (fn [_event _actor]
-                               (actor/remove! window))))))
+                               (Actor/.remove window))))))
     (set-modal! window true)
     window))
 
@@ -5378,7 +5376,7 @@
     (.setChecked checked?)))
 
 (defn- default-widget-value [widget]
-  ((user-object widget) 1))
+  ((Actor/.getUserObject widget) 1))
 
 (defn- truncate ^String [s limit]
   (if (> (count s) limit)
@@ -5414,21 +5412,21 @@
 
 (defn- create-number-widget [schema v skin]
   (doto (->TextField (pr-str v) skin)
-    (actor/add-listener! (text-tooltip (str schema) skin))))
+    (Actor/.addListener (text-tooltip (str schema) skin))))
 
 (defn- string-widget-value [widget]
   (get-text widget))
 
 (defn- create-string-widget [schema v skin]
   (doto (->TextField (str v) skin)
-    (actor/add-listener! (text-tooltip (str schema) skin))))
+    (Actor/.addListener (text-tooltip (str schema) skin))))
 
 (defn- val-max-widget-value [widget]
   (edn/read-string (get-text widget)))
 
 (defn- create-val-max-widget [schema v skin]
   (doto (->TextField (pr-str v) skin)
-    (actor/add-listener! (text-tooltip (str schema) skin))))
+    (Actor/.addListener (text-tooltip (str schema) skin))))
 
 (defn- list-sounds-table [pad rows]
   (let [table (->Table)]
@@ -5445,21 +5443,21 @@
     (pad! (cell-defaults table) 5)
     (letfn [(play-sound-button [sound-name]
               (doto (->TextButton "play!" skin)
-                (actor/add-listener! (change-listener
+                (Actor/.addListener (change-listener
                                  (fn [event _actor]
                                    (play-sound! sound-name))))))
             (choose-sound-button [sound-name]
               (doto (->TextButton sound-name skin)
-                (actor/add-listener! (change-listener
+                (Actor/.addListener (change-listener
                                  (fn [event actor]
                                    (clear-children! table)
                                    (doseq [cell (sound-columns-fn sound-name)]
                                      (add-cell! table (:actor cell)))
                                    (row! table)
-                                   (actor/remove! (actor/first-ascendant actor Window))
-                                   (pack! (actor/first-ascendant table Window))
-                                   (let [[k _] (user-object table)]
-                                     (set-user-object! table [k sound-name])))))))
+                                   (Actor/.remove (Actor/.firstAscendant actor Window))
+                                   (pack! (Actor/.firstAscendant table Window))
+                                   (let [[k _] (Actor/.getUserObject table)]
+                                     (Actor/.setUserObject table [k sound-name])))))))
             (choose-sound-window []
               (let [list-table (list-sounds-table
                                  5
@@ -5468,21 +5466,21 @@
                                     (play-sound-button sound-name)]))
                     window (->Window "Choose" skin)]
                 (doto (add-cell! window (scroll-pane list-table skin))
-                  (width! (+ (actor/get-width list-table) 50))
+                  (width! (+ (Actor/.getWidth list-table) 50))
                   (height! (min (- (world-height stage-viewport) 50)
-                                (actor/get-height list-table))))
+                                (Actor/.getHeight list-table))))
                 (row! window)
                 (pack! window)
                 (add-cell! (title-table window)
                       (doto (->TextButton "X" skin)
-                        (actor/add-listener! (change-listener
+                        (Actor/.addListener (change-listener
                                          (fn [_event _actor]
-                                           (actor/remove! window))))))
+                                           (Actor/.remove window))))))
                 (set-modal! window true)
                 window))
             (sound-columns-fn [sound-name]
               [{:actor (doto (->TextButton sound-name skin)
-                         (actor/add-listener! (change-listener
+                         (Actor/.addListener (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}
                {:actor (play-sound-button sound-name)}])
@@ -5492,7 +5490,7 @@
                      (sound-columns-fn sound-name)
                      [{:actor
                        (doto (->TextButton "No sound" skin)
-                         (actor/add-listener! (change-listener
+                         (Actor/.addListener (change-listener
                                           (fn [_event _actor]
                                             (open-select-fn)))))}])]
         (add-cell! table (:actor cell)))
@@ -5501,7 +5499,7 @@
 
 (defn- one-to-one-widget-value [widget]
   (->> (children widget)
-       (keep user-object)
+       (keep #(Actor/.getUserObject %))
        first))
 
 (defn- create-one-to-one-widget [[_ property-type] property-id editor]
@@ -5511,17 +5509,17 @@
               (let [redo-rows (fn [id]
                                 (clear-children! table)
                                 (add-one-to-one-rows id)
-                                (pack! (actor/first-ascendant table Window)))]
+                                (pack! (Actor/.firstAscendant table Window)))]
                 (doseq [row (cond-> []
                               (not property-id) ; can even be nil?
                               (conj [{:actor (doto ((:editor/new-text-button editor) "+")
-                                               (actor/add-listener! (change-listener
+                                               (Actor/.addListener (change-listener
                                                                 (fn [event _actor]
                                                                   ((:editor/add-actor! editor)
                                                                    (property-overview-window
                                                                      property-type
                                                                      (fn [actor id]
-                                                                       (actor/remove! (actor/first-ascendant actor Window))
+                                                                       (Actor/.remove (Actor/.firstAscendant actor Window))
                                                                        (redo-rows id))
                                                                      editor))))))}])
                               property-id
@@ -5531,13 +5529,13 @@
                                                (doto (create-from-texture-region ((:editor/get-texture-region editor) 
                                                                             (or (:entity/image property)
                                                                                 (first (:animation/frames (:entity/animation property))))))
-                                                 (actor/add-listener! ((:editor/text-tooltip editor) 
+                                                 (Actor/.addListener ((:editor/text-tooltip editor) 
                                                                  (binding [*print-level* 2]
                                                                    (with-out-str
                                                                      (pprint/pprint property)))))
-                                                 (set-user-object! property-id)))}]
+                                                 (Actor/.setUserObject property-id)))}]
                                     [{:actor (doto ((:editor/new-text-button editor) "-")
-                                               (actor/add-listener! (change-listener
+                                               (Actor/.addListener (change-listener
                                                                 (fn [event _actor]
                                                                   (redo-rows nil)))))}]))]
                   (doseq [cell row]
@@ -5549,7 +5547,7 @@
 
 (defn- one-to-many-widget-value [widget]
   (->> (children widget)
-       (keep user-object)
+       (keep #(Actor/.getUserObject %))
        set))
 
 (defn- create-one-to-many-widget [[_ property-type] property-ids skin editor]
@@ -5560,17 +5558,17 @@
                                 (clear-children! table)
                                 (add-one-to-many-rows property-ids)
                                 ; editor window callback instead ? 
-                                (pack! (actor/first-ascendant table Window))
+                                (pack! (Actor/.firstAscendant table Window))
                                 )]
                 (doseq [row
                         [[{:actor (doto (->TextButton "+" skin)
-                                    (actor/add-listener! (change-listener
+                                    (Actor/.addListener (change-listener
                                                      (fn [event _actor]
                                                        ((:editor/add-actor! editor)
                                                         (property-overview-window
                                                           property-type
                                                           (fn [actor id]
-                                                            (actor/remove! (actor/first-ascendant actor Window))
+                                                            (Actor/.remove (Actor/.firstAscendant actor Window))
                                                             (redo-rows (conj property-ids id)))
                                                           editor))))))}]
                          (for [property-id property-ids]
@@ -5578,14 +5576,14 @@
                              {:actor (doto (create-from-texture-region ((:editor/get-texture-region editor) 
                                                                   (or (:entity/image property)
                                                                       (first (:animation/frames (:entity/animation property))))))
-                                       (actor/add-listener! (text-tooltip (binding [*print-level* 2]
+                                       (Actor/.addListener (text-tooltip (binding [*print-level* 2]
                                                                       (with-out-str
                                                                         (pprint/pprint property)))
                                                                     skin))
-                                       (set-user-object! property-id))}))
+                                       (Actor/.setUserObject property-id))}))
                          (for [id property-ids]
                            {:actor (doto (->TextButton "-" skin)
-                                     (actor/add-listener! (change-listener
+                                     (Actor/.addListener (change-listener
                                                       (fn [event _actor]
                                                         (redo-rows (disj property-ids id))))))})]]
                   (doseq [cell row]
@@ -5612,15 +5610,15 @@
     (pad! (cell-defaults window) 5)
     (add-cell! (title-table window)
           (doto (->TextButton "X" skin)
-            (actor/add-listener! (change-listener
+            (Actor/.addListener (change-listener
                              (fn [_event _actor]
-                               (actor/remove! window))))))
+                               (Actor/.remove window))))))
     (set-modal! window true)
     (doseq [{:keys [text f]} columns]
       (add-cell! window (doto (->TextButton text skin)
-                     (actor/add-listener! (change-listener
+                     (Actor/.addListener (change-listener
                                       (fn [event _actor]
-                                        (actor/remove! window)
+                                        (Actor/.remove window)
                                         (f))))))
       (row! window))
     (pack! window)
@@ -5641,7 +5639,7 @@
            map-schema-keys
            ]}]
   (let [table (doto (->Table)
-                (set-name! "moon.db.schema.map.ui.widget"))
+                (Actor/.setName "moon.db.schema.map.ui.widget"))
         component-row-table (fn
                               [{:keys [display-remove-component-button?
                                        k]}]
@@ -5649,11 +5647,11 @@
                                 (pad! (cell-defaults table) 2)
                                 (doto (add-cell! row-table (when display-remove-component-button?
                                                         (doto (->TextButton "-" skin)
-                                                          (actor/add-listener! (change-listener
+                                                          (Actor/.addListener (change-listener
                                                                            (fn [event _actor]
-                                                                             (actor/remove! (first (filter (fn [actor]
-                                                                                                       (and (user-object actor)
-                                                                                                            (= k ((user-object actor) 0))))
+                                                                             (Actor/.remove (first (filter (fn [actor]
+                                                                                                       (and (Actor/.getUserObject actor)
+                                                                                                            (= k ((Actor/.getUserObject actor) 0))))
                                                                                                      (children table))))
                                                                              (rebuild-editor-window!)))))
                                                         (->Label "." skin)))
@@ -5690,7 +5688,7 @@
     (pad! (cell-defaults table) 5)
     (when opt?
       (doto (add-cell! table (doto (->TextButton "Add component" skin)
-                          (actor/add-listener! (change-listener
+                          (Actor/.addListener (change-listener
                                            (fn [_event _actor]
                                              (open-add-component-window!))))))
         (colspan! colspan))
@@ -5711,12 +5709,12 @@
       (colspan! 2))
     (row! table)
     (doto (add-cell! table (doto (->TextButton "Save [LIGHT_GRAY](ENTER)[]" skin)
-                        (actor/add-listener! (change-listener
+                        (Actor/.addListener (change-listener
                                          (fn [event actor]
                                            (on-save actor))))))
       (center!))
     (doto (add-cell! table (doto (->TextButton "Delete" skin)
-                        (actor/add-listener! (change-listener
+                        (Actor/.addListener (change-listener
                                          (fn [event actor]
                                            (on-delete actor))))))
       (center!))
@@ -5827,8 +5825,8 @@
                                                         :s/enum (enum-widget-value widget)
                                                         :s/image (default-widget-value widget)
                                                         :s/map (into {}
-                                                                     (for [widget (filter (comp vector? user-object) (children widget))
-                                                                           :let [[k _] (user-object widget)]]
+                                                                     (for [widget (filter (comp vector? #(Actor/.getUserObject %)) (children widget))
+                                                                           :let [[k _] (Actor/.getUserObject widget)]]
                                                                        [k (widget-value (get schemas k) widget)]))
                                                         :s/number (number-widget-value widget)
                                                         :s/one-to-many (one-to-many-widget-value widget)
@@ -5843,7 +5841,7 @@
                                                                                  (find-actor "moon.ui.clojure.editor-window"))
                                                                       map-widget-table (find-actor window "moon.db.schema.map.ui.widget")
                                                                       property (widget-value schema map-widget-table)]
-                                                                  (actor/remove! window)
+                                                                  (Actor/.remove window)
                                                                   (add-actor! @editor-stage (property-editor-window property))))
                                        create-map-widget (fn [schema m build-widget]
                                                            (map-widget-table-create
@@ -5879,7 +5877,7 @@
                                                          :s/map (create-map-widget schema v
                                                                                    (fn build-widget [schema k v] 
                                                                                      (let [widget (create-widget schema v)]
-                                                                                       (set-user-object! widget [k v])
+                                                                                       (Actor/.setUserObject widget [k v])
                                                                                        widget)))
                                                          :s/number (create-number-widget schema v @skin)
                                                          :s/one-to-many (create-one-to-many-widget schema v @skin editor)
@@ -5901,7 +5899,7 @@
                                                            (fn [actor]
                                                              (try
                                                                (swap! db f)
-                                                               (actor/remove! (actor/first-ascendant actor Window))
+                                                               (Actor/.remove (Actor/.firstAscendant actor Window))
                                                                (catch Throwable t
                                                                  (binding [*print-level* 3]
                                                                    (pretty-repl/pretty-pst t 24))))))
@@ -5926,31 +5924,31 @@
                                        window (->Window "[SKY]Property[]" @skin)]
                                    (pad! (cell-defaults window) 5)
                                    (let [c (add-cell! window (scroll-pane table @skin))]
-                                     (width! c (+ (actor/get-width table) 50))
+                                     (width! c (+ (Actor/.getWidth table) 50))
                                      (height! c (min (- scroll-pane-height 50)
-                                                     (actor/get-height table))))
+                                                     (Actor/.getHeight table))))
                                    (row! window)
                                    (pack! window)
                                    (add-cell! (title-table window)
                                          (doto (->TextButton "X" @skin)
-                                           (actor/add-listener! (change-listener
+                                           (Actor/.addListener (change-listener
                                                             (fn [_event _actor]
-                                                              (actor/remove! window))))))
+                                                              (Actor/.remove window))))))
                                    (set-modal! window true)
-                                   (add-actor! window (actor/create
-                                                              {:act!
-                                                               (fn [this _delta]
-                                                                 (when (key-just-pressed? (input) keys-enter)
-                                                                   (on-save this)))
-                                                               :draw!
-                                                               (fn [_this _batch _parent-alpha])}))
-                                   (set-name! window "moon.ui.clojure.editor-window")
+                                   (add-actor! window (proxy [Actor] []
+                                                        (act [delta]
+                                                          (when (key-just-pressed? (input) keys-enter)
+                                                            (on-save this))
+                                                          (let [^Actor this this]
+                                                            (proxy-super act delta)))
+                                                        (draw [_batch _parent-alpha])))
+                                   (Actor/.setName window "moon.ui.clojure.editor-window")
                                    window))
         main-window (fn []
                       (let [window (->Window "Edit" @skin)]
                         (doseq [property-type property-types]
                           (add-cell! window (doto (->TextButton (str/capitalize (name property-type)) @skin)
-                                         (actor/add-listener! (change-listener
+                                         (Actor/.addListener (change-listener
                                                           (fn [_event _actor]
                                                             (add-actor! @editor-stage
                                                                         (property-overview-window
@@ -6060,7 +6058,7 @@
                                        (.add node (tree-node (->Label (str (name k) " - " (class v)) skin))))
                                      node))
                         (.add tree (tree-node (->Label "stage" skin)))
-                        (actor/add-listener! tree
+                        (Actor/.addListener tree
                                            (proxy [ClickListener] []
                                              (clicked [_event _x _y]
                                                (fit-window!))))
@@ -6070,14 +6068,14 @@
                           (fill-y!))
                         (.setResizable window true)
                         (fit-window!)
-                        (actor/set-position! window 40 40)
+                        (Actor/.setPosition window (float 40) (float 40))
                         window))
     (add-actor! stage (let [window (->Window "Edit" skin)] 
                         (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                   ["UF Caves" create-uf-caves]
                                                   ["Modules" create-modules-level]]]
                           (add-cell! window (doto (->TextButton (str "Generate " label) skin)
-                                              (actor/add-listener! (change-listener
+                                              (Actor/.addListener (change-listener
                                                                    (fn [_event _actor]
                                                                      ; oooh! an UI event is a full application event
                                                                      ; so we should pass it to UI sys
