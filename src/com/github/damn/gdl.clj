@@ -1,6 +1,5 @@
 (ns com.github.damn.gdl
-  (:import (clojure RayCaster)
-           (com.badlogic.gdx ApplicationListener Audio Gdx Graphics Input Input$Keys Input$Buttons)
+  (:import (com.badlogic.gdx ApplicationListener Audio Gdx Graphics Input Input$Keys Input$Buttons)
            (com.badlogic.gdx.audio Sound)
            (com.badlogic.gdx.backends.lwjgl3 Lwjgl3Application Lwjgl3ApplicationConfiguration)
            (com.badlogic.gdx.graphics Camera OrthographicCamera Texture$TextureFilter)
@@ -35,7 +34,6 @@
 (require '[quest.cyberdungeon.gdx.actor :as actor :refer [set-visible! visible? hit stage->local-coordinates parent set-name! set-user-object! user-object set-touchable! remove!]])
 
 (require '[quest.cyberdungeon.gdx.files :refer [internal]])
-
 
 (defn dispose!
   [^Disposable disposable]
@@ -1186,7 +1184,7 @@
     int-height]
    [start-x start-y]
    [target-x target-y]]
-  (RayCaster/rayBlocked (double start-x)
+  (clojure.RayCaster/rayBlocked (double start-x)
                         (double start-y)
                         (double target-x)
                         (double target-y)
