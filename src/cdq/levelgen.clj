@@ -27,6 +27,8 @@
 
 (set! *warn-on-reflection* true)
 
+(def world-unit-scale (/ 48))
+
 (defn fit-to-size!
   [^OrthographicCamera camera ^TiledMap tiled-map]
   (let [width (.get (.getProperties tiled-map) "width")
@@ -58,51 +60,74 @@
 
 (def white [1 1 1 1])
 
-(defn levelgen-application 
-  [{:keys [db world-unit-scale width height skin textures stage-w stage-h]}]
+(def ^:dynamic *batch*)
+(def ^:dynamic *skin*)
+(def ^:dynamic *textures*)
+(def ^:dynamic *camera*)
+(def ^:dynamic *viewport*)
+(def ^:dynamic *tiled-map*)
+(def ^:dynamic *stage*)
+
+(defn create
+  [{:keys [db width height skin textures stage-w stage-h]}]
   (let [world-width (* width world-unit-scale)
+
         world-height (* height world-unit-scale)
+
         files Gdx/files
-        input Gdx/input
-        batch (SpriteBatch.)
-        skin (Skin. ^FileHandle (Files/.internal files skin))
-        textures (create-textures #(Files/.internal files %) textures)
-        camera (doto (OrthographicCamera.)
-                 (.setToOrtho false (float world-width) (float world-height)))
-        viewport (ScalingViewport. Scaling/fit (float world-width) (float world-height) camera)
-        tiled-map (atom (generate-tiled-map create-uf-caves db textures))
-        stage (Stage. (ScalingViewport. Scaling/fit (float stage-w) (float stage-h) (OrthographicCamera.)) batch)]
-    (Stage/.addActor stage (let [^Window window (Window. "Tree" ^Skin skin)
-                            ^Tree tree (Tree. ^Skin skin)
-                            pane (ScrollPane. ^Actor tree ^Skin skin)
+
+        input Gdx/input]
+
+    (set! *batch* (SpriteBatch.))
+
+    (set! *skin* (Skin. ^FileHandle (Files/.internal files skin)))
+
+    (set! *textures* (create-textures #(Files/.internal files %) textures))
+
+    (set! *camera* (doto (OrthographicCamera.)
+                     (.setToOrtho false (float world-width) (float world-height))))
+
+    (set! *viewport* (ScalingViewport. Scaling/fit (float world-width) (float world-height) *camera*))
+
+    (set! *tiled-map* (generate-tiled-map create-uf-caves db *textures*))
+
+    (set! *stage* (Stage. (ScalingViewport. Scaling/fit 
+                                            (float stage-w)
+                                            (float stage-h) 
+                                            (OrthographicCamera.)) 
+                          *batch*))
+
+    (Stage/.addActor *stage* (let [^Window window (Window. "Tree" ^Skin *skin*)
+                            ^Tree tree (Tree. ^Skin *skin*)
+                            pane (ScrollPane. ^Actor tree ^Skin *skin*)
                             fit-window! (fn []
                                           (Layout/.pack window)
                                           (.setSize window
                                                     (float (min (.getWidth window) (- stage-w 40)))
                                                     (float (min (.getHeight window) (- stage-h 40)))))]
-                        (.add tree (let [^Tree$Node node (tree-node (Label. "db" ^Skin skin))]
+                        (.add tree (let [^Tree$Node node (tree-node (Label. "db" ^Skin *skin*))]
                                      ; all properties!
                                      #_(doseq [k (keys db)]
-                                       (.add node (tree-node (Label. ^String (name k) ^Skin skin))))
+                                       (.add node (tree-node (Label. ^String (name k) ^Skin *skin*))))
                                      node))
-                        (.add tree (tree-node (Label. "files" ^Skin skin)))
-                        (.add tree (tree-node (Label. "input" ^Skin skin)))
-                        (.add tree (let [^Tree$Node node (tree-node (Label. "batch" ^Skin skin))]
-                                     (doseq [k (keys (bean batch))]
-                                       (.add node (tree-node (Label. ^String (name k) ^Skin skin))))
+                        (.add tree (tree-node (Label. "files" ^Skin *skin*)))
+                        (.add tree (tree-node (Label. "input" ^Skin *skin*)))
+                        (.add tree (let [^Tree$Node node (tree-node (Label. "batch" ^Skin *skin*))]
+                                     (doseq [k (keys (bean *batch*))]
+                                       (.add node (tree-node (Label. ^String (name k) ^Skin *skin*))))
                                      node))
-                        (.add tree (tree-node (Label. "world-unit-scale" ^Skin skin)))
-                        (.add tree (tree-node (Label. "skin" ^Skin skin)))
-                        (.add tree (tree-node (Label. "textures" ^Skin skin)))
-                        (.add tree (tree-node (Label. "camera" ^Skin skin)))
-                        (.add tree (tree-node (Label. "viewport" ^Skin skin)))
-                        (.add tree (let [^Tree$Node node (tree-node (Label. ^String (str "tiled-map" "-" (class @tiled-map)) ^Skin skin))
-                                         data (bean @tiled-map)]
+                        (.add tree (tree-node (Label. "world-unit-scale" ^Skin *skin*)))
+                        (.add tree (tree-node (Label. "skin" ^Skin *skin*)))
+                        (.add tree (tree-node (Label. "textures" ^Skin *skin*)))
+                        (.add tree (tree-node (Label. "camera" ^Skin *skin*)))
+                        (.add tree (tree-node (Label. "viewport" ^Skin *skin*)))
+                        (.add tree (let [^Tree$Node node (tree-node (Label. ^String (str "tiled-map" "-" (class *tiled-map*)) ^Skin *skin*))
+                                         data (bean *tiled-map*)]
                                      (println data)
                                      (doseq [[k v] data]
-                                       (.add node (tree-node (Label. ^String (str (name k) " - " (class v)) ^Skin skin))))
+                                       (.add node (tree-node (Label. ^String (str (name k) " - " (class v)) ^Skin *skin*))))
                                      node))
-                        (.add tree (tree-node (Label. "stage" ^Skin skin)))
+                        (.add tree (tree-node (Label. "stage" ^Skin *skin*)))
                         (Actor/.addListener tree
                                            (proxy [ClickListener] []
                                              (clicked [_event _x _y]
@@ -115,89 +140,95 @@
                         (fit-window!)
                         (Actor/.setPosition window (float 40) (float 40))
                         window))
-    (Stage/.addActor stage (let [window (Window. "Edit" ^Skin skin)] 
+    (Stage/.addActor *stage* (let [window (Window. "Edit" ^Skin *skin*)] 
                         (doseq [[label level-fn] [["Vampire" create-vampire-level]
                                                   ["UF Caves" create-uf-caves]
                                                   ["Modules" create-modules-level]]]
-                          (Table/.add window ^Actor (doto (TextButton. ^String (str "Generate " label) ^Skin skin)
-                                              (Actor/.addListener (proxy [ChangeListener] []
-  (changed [_event _actor]
-    ; oooh! an UI event is a full application event
-                                                                     ; so we should pass it to UI sys
-                                                                     (.dispose ^Disposable @tiled-map)
-                                                                     (reset! tiled-map (generate-tiled-map level-fn db textures))
-                                                                     (fit-to-size! camera @tiled-map))))))
+                          (Table/.add window ^Actor (doto (TextButton. ^String (str "Generate " label) ^Skin *skin*)
+                                                      (Actor/.addListener (proxy [ChangeListener] []
+                                                                            (changed [_event _actor]
+                                                                              (.dispose ^Disposable *tiled-map*)
+                                                                              (set! *tiled-map* (generate-tiled-map level-fn db *textures*))
+                                                                              (fit-to-size! *camera* *tiled-map*))))))
                           (Table/.row window))
                         (Layout/.pack window)
                         window))
-    (Input/.setInputProcessor input stage)
-    (fit-to-size! camera @tiled-map)
-    {:dispose (fn []
-                (.dispose ^Disposable batch)
-                (.dispose ^Disposable skin)
-                (run! #(.dispose ^Disposable %) (vals textures))
-                (.dispose ^Disposable @tiled-map))
-     :render (fn []
-               (ScreenUtils/clear 0 0 0 0) 
-               (SpriteBatch/.setProjectionMatrix batch ^Matrix4 (.combined ^OrthographicCamera camera))
-               (SpriteBatch/.begin batch)
-               (draw-tiled-map! @tiled-map
-                                batch
-                                (camera-view-bounds camera)
-                                (constantly white)
-                                world-unit-scale)
-               (SpriteBatch/.end batch)
-               (doseq [[k f] {Input$Keys/MINUS (fn [camera]
-                                           (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) 0.1)))
-                                           (.update ^OrthographicCamera camera))
-                              Input$Keys/EQUALS (fn [camera]
-                                            (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) -0.1)))
-                                            (.update ^OrthographicCamera camera))
-                              Input$Keys/LEFT (fn [camera]
-                                          (let [pos (.position ^OrthographicCamera camera)]
-                                            (set! (.x ^Vector3 pos) (- (.x ^Vector3 pos) 1))
-                                            (.update ^OrthographicCamera camera)))
-                              Input$Keys/RIGHT (fn [camera]
-                                           (let [pos (.position ^OrthographicCamera camera)]
-                                             (set! (.x ^Vector3 pos) (+ (.x ^Vector3 pos) 1))
-                                             (.update ^OrthographicCamera camera)))
-                              Input$Keys/UP (fn [camera]
-                                        (let [pos (.position ^OrthographicCamera camera)]
-                                          (set! (.y ^Vector3 pos) (+ (.y ^Vector3 pos) 1))
-                                          (.update ^OrthographicCamera camera)))
-                              Input$Keys/DOWN (fn [camera]
-                                          (let [pos (.position ^OrthographicCamera camera)]
-                                            (set! (.y ^Vector3 pos) (- (.y ^Vector3 pos) 1))
-                                            (.update ^OrthographicCamera camera)))}]
-                 (when (Input/.isKeyPressed input k)
-                   (f camera)))
-               (Stage/.act stage)
-               (Stage/.draw stage))
-     :resize (fn [width height]
-               (Viewport/.update (Stage/.getViewport stage) width height true)
-               (Viewport/.update viewport width height false))}))
+    (Input/.setInputProcessor input *stage*)
+    (fit-to-size! *camera* *tiled-map*)))
+
+(defn dispose []
+  (.dispose ^Disposable *batch*)
+  (.dispose ^Disposable *skin*)
+  (run! #(.dispose ^Disposable %) (vals *textures*))
+  (.dispose ^Disposable *tiled-map*))
+
+(defn render []
+  (ScreenUtils/clear 0 0 0 0) 
+  (SpriteBatch/.setProjectionMatrix *batch* ^Matrix4 (.combined ^OrthographicCamera *camera*))
+  (SpriteBatch/.begin *batch*)
+  (draw-tiled-map! *tiled-map*
+                   *batch*
+                   (camera-view-bounds *camera*)
+                   (constantly white)
+                   world-unit-scale)
+  (SpriteBatch/.end *batch*)
+  (doseq [[k f] {Input$Keys/MINUS (fn [camera]
+                                    (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) 0.1)))
+                                    (.update ^OrthographicCamera camera))
+                 Input$Keys/EQUALS (fn [camera]
+                                     (set! (.zoom ^OrthographicCamera camera) (max 0.1 (+ (.zoom ^OrthographicCamera camera) -0.1)))
+                                     (.update ^OrthographicCamera camera))
+                 Input$Keys/LEFT (fn [camera]
+                                   (let [pos (.position ^OrthographicCamera camera)]
+                                     (set! (.x ^Vector3 pos) (- (.x ^Vector3 pos) 1))
+                                     (.update ^OrthographicCamera camera)))
+                 Input$Keys/RIGHT (fn [camera]
+                                    (let [pos (.position ^OrthographicCamera camera)]
+                                      (set! (.x ^Vector3 pos) (+ (.x ^Vector3 pos) 1))
+                                      (.update ^OrthographicCamera camera)))
+                 Input$Keys/UP (fn [camera]
+                                 (let [pos (.position ^OrthographicCamera camera)]
+                                   (set! (.y ^Vector3 pos) (+ (.y ^Vector3 pos) 1))
+                                   (.update ^OrthographicCamera camera)))
+                 Input$Keys/DOWN (fn [camera]
+                                   (let [pos (.position ^OrthographicCamera camera)]
+                                     (set! (.y ^Vector3 pos) (- (.y ^Vector3 pos) 1))
+                                     (.update ^OrthographicCamera camera)))}]
+    (when (.isKeyPressed Gdx/input k)
+      (f *camera*)))
+  (Stage/.act *stage*)
+  (Stage/.draw *stage*))
+
+(defn resize [width height]
+  (Viewport/.update (Stage/.getViewport *stage*) width height true)
+  (Viewport/.update *viewport* width height false))
 
 (defn -main []
-  (let [app (atom nil)]
+  (binding [*batch* nil
+            *skin* nil
+            *textures* nil
+            *camera* nil
+            *viewport* nil
+            *tiled-map* nil
+            *stage* nil]
     (Lwjgl3Application. (reify ApplicationListener
                           (create [_]
-                            (reset! app (levelgen-application
-                                          {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string)
-                                                          (-> "properties.edn" io/resource slurp edn/read-string))
-                                           :world-unit-scale (/ 48)
-                                           :width 1440
-                                           :height 900
-                                           :skin "skin/uiskin.json"
-                                           :textures {:folder "resources/"
-                                                      :extensions #{"png" "bmp"}}
-                                           :stage-w 1440
-                                           :stage-h 900})))
+                            (create
+                              {:db (create-db (-> "schema.edn" io/resource slurp edn/read-string)
+                                              (-> "properties.edn" io/resource slurp edn/read-string))
+                               :width 1440
+                               :height 900
+                               :skin "skin/uiskin.json"
+                               :textures {:folder "resources/"
+                                          :extensions #{"png" "bmp"}}
+                               :stage-w 1440
+                               :stage-h 900}))
                           (dispose [_]
-                            ((:dispose @app)))
+                            (dispose))
                           (render [_]
-                            ((:render @app)))
+                            (render))
                           (resize [_ width height]
-                            ((:resize @app) width height))
+                            (resize width height))
                           (pause [_])
                           (resume [_]))
                         (doto (Lwjgl3ApplicationConfiguration.)
